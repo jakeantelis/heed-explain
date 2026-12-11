@@ -1,0 +1,20 @@
+name: Bug
+description: Something in Heed doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat it
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where (browser and version, or Mac app version)

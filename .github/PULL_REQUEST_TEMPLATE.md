@@ -1,0 +1,4 @@
+- [ ] Includes a test
+- [ ] No new dependency (or an issue approved it)
+- [ ] Commits are signed off (`git commit -s`)
+- [ ] The tool still never runs a command, uses the network, or calls anything safe

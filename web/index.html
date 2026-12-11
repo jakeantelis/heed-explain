@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heed: the pause before you click, tap or paste</title>
+<meta name="description" content="Paste a message, link or Terminal command and Heed points out what to notice, in plain words. It reads the text on your device. Nothing is run, sent or saved.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="./" aria-label="Heed"><span class="mark-dot" aria-hidden="true"></span>Heed</a>
+  <nav class="nav" aria-label="StillSentry">
+    <a href="https://stillsentry.com/learn/">Learn</a>
+    <a href="https://stillsentry.com/training/">Training</a>
+    <a class="from" href="https://stillsentry.com">A StillSentry tool <span aria-hidden="true">→</span></a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">Plain-words check for messages, links and commands</p>
+    <h1>The pause before<br>you click, tap<br>or paste.</h1>
+    <p class="lede">Got a message, link or command that feels off? Put it here first. Heed reads it on your device and points out, in plain words, what to notice.</p>
+  </section>
+
+  <section class="workbench" aria-label="Explain a command">
+    <div class="card input-card">
+      <div class="tabs" role="tablist" aria-label="What to check">
+        <button class="tab" role="tab" aria-selected="true" data-mode="message" type="button">Message</button>
+        <button class="tab" role="tab" aria-selected="false" data-mode="link" type="button">Link</button>
+        <button class="tab" role="tab" aria-selected="false" data-mode="command" type="button">Command</button>
+      </div>
+      <label for="cmd" class="label" id="label">Paste a text or email</label>
+      <textarea id="cmd" spellcheck="false" autocomplete="off" autocapitalize="off" rows="4"></textarea>
+      <div class="actions">
+        <button id="go" class="btn primary" type="button">Check it <kbd>⌘↵</kbd></button>
+        <button id="clear" class="btn quiet" type="button">Clear</button>
+        <span class="spacer"></span>
+        <span class="try-label">Try an example</span>
+        <span id="chips" class="chips"></span>
+      </div>
+    </div>
+
+    <div id="result" class="result" aria-live="polite" hidden>
+      <div class="result-head">
+        <h2 id="result-title">What to notice</h2>
+        <p class="proof" id="proof">Nothing leaves this page.</p>
+      </div>
+
+      <div class="grid">
+        <div id="left"></div>
+        <aside class="notice" id="notice">
+          <h3 id="notice-title">Things to notice</h3>
+          <ul id="warnings"></ul>
+          <p id="addresses" class="addresses" hidden></p>
+        </aside>
+      </div>
+
+      <div class="instead">
+        <h3>If someone is pressuring you</h3>
+        <ol>
+          <li><strong>Don’t reply, click or run it.</strong> Close the message or page.</li>
+          <li><strong>Ask someone you trust</strong> to look first, or contact the company using a number or site you already have.</li>
+          <li><strong>Take your time.</strong> Real help never rushes you.</li>
+        </ol>
+        <a class="more" href="https://stillsentry.com/learn/">Learn why scammers ask for this <span aria-hidden="true">→</span></a>
+      </div>
+
+      <div class="already">
+        <h3>Already clicked, paid or shared a code?</h3>
+        <p>It happens to careful people. Act quickly and calmly: call your bank or card company using the number on your card, and change the password for that account from a device you trust.</p>
+        <ul>
+          <li><a href="https://stillsentry.com/learn/#web-giftcard">Paid with gift cards</a></li>
+          <li><a href="https://stillsentry.com/learn/#web-recovery">Gave a password or code</a></li>
+          <li><a href="https://stillsentry.com/learn/#remote-access-sessions">Let someone onto your computer</a></li>
+          <li><a href="https://stillsentry.com/learn/#attack-phishing">Clicked a link</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="deeper" aria-label="Go further with StillSentry">
+    <h2>Go further with StillSentry</h2>
+    <div class="deeper-grid">
+      <a href="https://stillsentry.com/learn/"><strong>Learn</strong><span>A practical security guide: understand a risk, verify a request, choose a sensible next step.</span></a>
+      <a href="https://stillsentry.com/guides/"><strong>Guides</strong><span>Longer reads on real situations: what to do, why it matters, and where to read more.</span></a>
+      <a href="https://stillsentry.com/training/"><strong>Training</strong><span>Short, practical modules for real jobs, about ten minutes each, with no blame.</span></a>
+      <a href="https://stillsentry.com/tips/"><strong>Tips</strong><span>Short, practical tips you can act on today.</span></a>
+    </div>
+  </section>
+
+  <section class="trust" aria-label="How Heed works">
+    <div><h3>Nothing leaves your device</h3><p>Heed reads the text in this page. It never runs a command, sends it anywhere or saves it.</p></div>
+    <div><h3>Describes, never approves</h3><p>Heed can miss things or get them wrong. It will never tell you a message, link or command is safe.</p></div>
+    <div><h3>Plain words</h3><p>Short sentences, no jargon. Made to be easy to read when you’re worried.</p></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p class="limits" id="limits">This describes the text. It is not a safety check, and it can miss things or get them wrong.</p>
+  <p class="made">Made by <a href="https://stillsentry.com">StillSentry</a>, an Antelis Labs product. <a href="https://stillsentry.com/learn/">Learn</a> · <a href="https://stillsentry.com/guides/">Guides</a> · <a href="https://stillsentry.com/training/">Training</a> · <a href="https://stillsentry.com/tips/">Tips</a></p>
+</footer>
+
+<script src="../src/data/psl-data.js"></script>
+<script src="../src/psl.js"></script>
+<script src="../src/data/confusables-data.js"></script>
+<script src="../src/lookalike.js"></script>
+<script src="../src/link-check.js"></script>
+<script src="../src/message-check.js"></script>
+<script src="../src/paste-check.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+// Run: node test/check-message.cjs  (or: npm test)
+// Fictional messages only; addresses use reserved example domains and documentation ranges.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { checkLink } = require('../src/link-check.js');
+const LIMIT = 5000;
+const { checkMessage, CATEGORIES } = require('../src/message-check.js');
+
+const ids = m => m.matches.map(x => x.id);
+
+// Every category flags a scam-shaped message.
+const scams = [
+  ['hurry', 'Your payment is due. Act now or lose your discount. Final notice.'],
+  ['secret', 'Please do not tell anyone about this, keep it between us.'],
+  ['pay', 'To fix this, buy gift cards and send the numbers.'],
+  ['alarm', 'Security alert: your account has been suspended.'],
+  ['takeover', 'Please call 555-0100 and stay on the line.'],
+  ['remote', 'Install AnyDesk so we can help you fix the problem.'],
+  ['code', 'Please read me the 6-digit code we just sent you.'],
+  ['person', 'Hi Gran, I lost my phone, this is my new number. Need money fast.'],
+  ['delivery', 'Your package could not be delivered. Pay a small fee to reschedule.'],
+  ['prize', 'Congratulations, you have won! Claim your prize today.'],
+  ['authority', 'This is the fraud department. Your case number is 4471 and there is an unpaid balance.'],
+  ['attachment', 'Please open the attached invoice.zip right now.'],
+  ['renewal', 'You were charged $499 for your protection plan. Call 555-0100 to cancel.'],
+  ['job', 'Earn $300 a day from home. No experience needed, message our recruiter on WhatsApp.'],
+  ['invest', 'Join our trading group for guaranteed profits. Double your money this month.'],
+  ['romance', 'Sorry, wrong number! But you seem nice. Can we chat?'],
+  ['toll', 'You have an unpaid toll. Pay now to avoid a late fee: example.invalid/pay'],
+  ['refund', 'You are owed a refund. Click the link to claim it before it expires.'],
+  ['threat', 'I have a video of you. Pay me or I will send it to your contacts.'],
+  ['signin', 'Please approve the sign-in on your phone now.'],
+  ['cutoff', 'Your electricity will be disconnected today unless you pay.'],
+  ['qr', 'Scan this QR code to verify your account.']
+];
+for (const [id, text] of scams) assert.ok(ids(checkMessage(text)).includes(id), id + ' should flag: ' + text);
+assert.equal(new Set(scams.map(s => s[0])).size, CATEGORIES.length, 'every category has a test');
+
+// Genuine-looking messages stay quiet.
+const genuine = [
+  'Hi Sam, your table for two is booked for Friday at 7pm. See you there!',
+  'Reminder: school pictures are Thursday. Please send the form back by Friday.',
+  'Your package has been delivered to the front door. Thanks for shopping with us.',
+  'Can you pick up milk on the way home? My phone is at 5% so call the house.',
+  'Your statement is ready. Sign in to the app to view it when you have a moment.',
+  'Dinner at 6? Let me know.',
+  'The team meeting moved to 3pm. Please reply when you can.',
+  'Reply Y to confirm your appointment on Tuesday at 10am.',
+  'Scan the QR code on the table to see the menu.',
+  'Your refund of $12.00 has been processed to your card ending in 4242.',
+  'Your subscription has been renewed for $9.99. Manage it any time in Settings.',
+  'Planned power work in your street on Tuesday, 9 to 11am. Sorry for any trouble.',
+  'Your order has shipped and will arrive Thursday.',
+  'Thanks for applying. We would like to set up a call on Wednesday about the role.'
+];
+for (const text of genuine) assert.deepEqual(ids(checkMessage(text)), [], 'should stay quiet: ' + text);
+
+// Phrases come back with positions that match the text.
+const sample = 'Hello. Act now, please.';
+const hit = checkMessage(sample).matches[0].phrases[0];
+assert.equal(sample.slice(hit.start, hit.end), hit.text);
+
+// Links.
+const link = text => checkLink(text).links[0];
+assert.equal(link('https://paypal.com.account-check.example/login').site, 'account-check.example');
+assert.equal(link('https://paypal.com.account-check.example/login').flagged, true);
+assert.match(link('https://paypal.com.account-check.example/login').notes.join(' '), /only a name placed in front/);
+assert.equal(link('https://shop.example.co.uk/a').flagged, false);
+assert.equal(link('https://www.example.com/a').flagged, false);
+assert.match(link('https://shop.account-check.example/login').notes.join(' '), /really belongs to account-check\.example/);
+assert.match(link('http://192.0.2.7/x').notes.join(' '), /bare number address/);
+assert.match(link('http://192.0.2.7/x').notes.join(' '), /unprotected/);
+assert.equal(link('https://example.com@evil.example/x').site, 'evil.example');
+assert.match(link('https://example.com@evil.example/x').notes.join(' '), /before the real address/);
+assert.match(link('https://xn--pypal-4ve.example/').notes.join(' '), /other alphabets[^.]*\. Read as plain letters, it would say “paypal\.example”/);
+assert.equal(link('https://xn--pypal-4ve.example/').flagged, true);
+assert.match(link('https://p\u0430ypal.example/').notes.join(' '), /would say “paypal\.example”/);
+assert.match(link('https://g\u03bfogle.com/').notes.join(' '), /would say “google\.com”/);
+assert.equal(link('https://example.com/caf\u00e9').flagged, false);
+assert.match(link('https://bit.ly/3xYz12').notes.join(' '), /shortened link/);
+assert.match(link('javascript:alert(1)').notes.join(' '), /not a normal web address/);
+assert.equal(link('https://shop.example.co.uk/a').site, 'example.co.uk');
+assert.equal(link('https://example.com/path').flagged, false);
+assert.equal(link('paypal.com.account-check.example').site, 'account-check.example');
+assert.match(link('https://example.com:8081/x').notes.join(' '), /unusual connection number/);
+assert.equal(checkLink('').empty, true);
+assert.ok(checkMessage('Open http://192.0.2.7/x now').links.length === 1);
+
+
+// Public Suffix List: the real website behind an address.
+const { registrableDomain, publicSuffix } = require('../src/psl.js');
+const { skeleton, toUnicodeHost } = require('../src/lookalike.js');
+for (const [host, want] of [['shop.example.co.uk', 'example.co.uk'], ['example.com', 'example.com'], ['a.b.example.com', 'example.com'], ['x.example.com.au', 'example.com.au'], ['a.b.github.io', 'b.github.io'], ['www.ck', 'www.ck'], ['a.b.ck', 'a.b.ck'], ['localhost', 'localhost'], ['192.0.2.7', '192.0.2.7'], ['EXAMPLE.COM.', 'example.com'], ['evil.example', 'evil.example']]) assert.equal(registrableDomain(host), want, host);
+assert.equal(publicSuffix('foo.co.uk'), 'co.uk');
+assert.equal(link('https://a.b.github.io/x').site, 'b.github.io');
+assert.equal(link('https://shop.example.com.au/x').site, 'example.com.au');
+
+// Lookalike letters from other alphabets.
+assert.equal(toUnicodeHost('xn--pypal-4ve.example'), 'p\u0430ypal.example');
+assert.equal(skeleton('p\u0430ypal.example').text, 'paypal.example');
+assert.equal(skeleton('plain.example').changed, 0);
+assert.equal(toUnicodeHost('xn--not valid'), 'xn--not valid');
+for (const bad of ['xn--', 'xn--zzzzzzzzzzzzzzzz', 'xn--\u0430']) assert.doesNotThrow(() => toUnicodeHost(bad + '.example'));
+
+// Never a verdict, in any output.
+const VERDICT = /\bsafe to\b|\bis (a )?scam\b|\bis (genuine|legit|legitimate|fake|real|trustworthy)\b|\bnot a scam\b|\byou can trust\b|\bis safe\b/i;
+const everything = [...scams.map(s => s[1]), ...genuine, 'https://example.com/path', 'http://192.0.2.7/x', 'https://bit.ly/x', 'javascript:alert(1)'];
+for (const text of everything) {
+  assert.doesNotMatch(JSON.stringify(checkMessage(text)), VERDICT, text);
+  assert.doesNotMatch(JSON.stringify(checkLink(text)), VERDICT, text);
+}
+for (const c of CATEGORIES) assert.doesNotMatch(c.note + c.label, VERDICT, c.id);
+
+// Odd and long input does not crash and stays quick.
+const started = Date.now();
+for (const long of ['a'.repeat(100000), 'act now '.repeat(2000), 'call 555'.repeat(3000), '\u200b'.repeat(6000), 'https://'.repeat(2000), 'gift card '.repeat(1000), 'http://' + 'a.'.repeat(3000) + 'example']) { checkMessage(long); checkLink(long); }
+assert.ok(Date.now() - started < 3000, 'long input took too long');
+assert.ok(checkMessage('x'.repeat(LIMIT + 1)).truncated);
+assert.match(checkMessage('hi\u200bthere').general.join(' '), /invisible/);
+let seed = 7; const next = n => (seed = (seed * 48271) % 2147483647) % n;
+const bits = ['http://', 'https://', 'www.', '@', '.', ':', 'a', '\u00e9', '\u043f', ' ', 'act now', 'gift card', 'xn--', '%', '/', '#', '?', '\u202e'];
+for (let i = 0; i < 5000; i++) { let t = ''; for (let j = 1 + next(20); j > 0; j--) t += bits[next(bits.length)]; assert.doesNotThrow(() => { checkMessage(t); checkLink(t); }, JSON.stringify(t)); }
+
+// The sources cannot send, store or render what was typed, and hide no invisible characters.
+for (const file of ['src/link-check.js', 'src/message-check.js', 'src/psl.js', 'src/lookalike.js', 'src/data/psl-data.js', 'src/data/confusables-data.js', 'tools/build-data.cjs', 'test/check-message.cjs']) {
+  const src = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+  assert.doesNotMatch(src, /\p{Cf}/u, file);
+  if (file.startsWith('src/')) for (const banned of ['fetch(', 'XMLHttpRequest', 'sendBeacon', 'WebSocket', 'localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', 'innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval(', 'new Function', 'new Image', 'window.open']) assert.ok(!src.includes(banned), file + ' must not use ' + banned);
+}
+
+console.log('PASS: ' + scams.length + ' scam-shaped messages flagged, ' + genuine.length + ' genuine ones quiet, links and no verdict words checked');

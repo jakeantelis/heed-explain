@@ -1,0 +1,23 @@
+name: Wrong or unclear explanation
+description: Heed explained a command wrongly or confusingly
+labels: [explanation]
+body:
+  - type: textarea
+    id: command
+    attributes:
+      label: The command you pasted
+      description: Only paste commands that are safe to share publicly. Remove anything private.
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What Heed said
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What it should have said
+    validations:
+      required: true

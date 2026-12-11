@@ -1,0 +1,10 @@
+{
+  "name": "heed-explain",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Plain-words explainer for pasted Terminal commands. Describes text only; never runs anything.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node test/check-paste.cjs && node test/check-message.cjs"
+  }
+}

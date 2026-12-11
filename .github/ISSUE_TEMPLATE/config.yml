@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Anything else (questions, ideas, security)
+    url: https://stillsentry.com
+    about: Please use the contact form on stillsentry.com. Issues here are for bugs and wrong explanations only.

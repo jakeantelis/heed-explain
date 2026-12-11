@@ -1,0 +1,108 @@
+// Heed message check: points out pressure signs in a pasted text or email, in plain words.
+// It only reads the text. Nothing is sent or saved, and it never says a message is genuine or a scam.
+(function (root) {
+  'use strict';
+
+  const LIMIT = 5000;
+  const LIMITS = 'This describes the text. It is not a safety check, and it can miss things or get them wrong. Real messages sometimes do these things too. If you are unsure, don’t reply or click. Contact the company or person using a number or website you already trust.';
+  const linkApi = typeof module !== 'undefined' ? require('./link-check.js') : root.HeedLink;
+
+  // Each category: a plain label, a short note, a Learn topic id, and short phrase patterns.
+  const CATEGORIES = [
+    { id: 'hurry', label: 'Hurry up', learn: 'attack-phishing',
+      note: 'Real organisations rarely need an answer this minute. Rushing is a way to stop you from thinking it over.',
+      re: /\b(act (now|fast|immediately)|(respond|reply|call|pay) (now|immediately|today)|immediate (action|attention)|right away|within (the next )?\d+ (hours?|minutes?)|final (notice|warning)|last (warning|chance)|today only|expires? (today|tonight|soon))\b/gi },
+    { id: 'secret', label: 'Keep it secret', learn: 'attack-spear',
+      note: 'Being asked to keep quiet stops the people who could help you check.',
+      re: /\b(don'?t tell (anyone|anybody|your (family|bank|wife|husband|kids))|do not (tell|share this with) (anyone|anybody)|keep (this|it) (a )?(secret|between us|confidential)|don'?t (call|talk to|contact) (your )?(bank|family))\b/gi },
+    { id: 'pay', label: 'Unusual ways to pay', learn: 'attack-bec',
+      note: 'Few real bills or fees are paid this way, and payments made this way are hard to get back.',
+      re: /\b(gift ?cards?|itunes cards?|google play cards?|steam cards?|prepaid cards?|wire (transfer|money|the money)|western union|moneygram|bitcoin|crypto(currency)?)\b/gi },
+    { id: 'alarm', label: 'Fake alarm', learn: 'attack-phishing',
+      note: 'Alarms are used to make you click before you check.',
+      re: /\b(your (account|card|access|apple id|icloud|bank account|mac|computer|device|phone) (has been|is|was|will be) (locked|suspended|limited|disabled|closed|compromised|hacked|infected|blocked)|unusual (sign.?in|activity|login)|suspicious (activity|login|sign.?in)|security alert|virus (was )?(found|detected))\b/gi },
+    { id: 'takeover', label: 'Take over the conversation', learn: 'attack-fake-support',
+      note: 'A phone number or contact inside a message may not belong to who it claims. Use a number you already have.',
+      re: /\b(call (us |this number |our (support|team|helpline) )?(now |immediately |today |at |on )?[:+(]?\d[\d\s().-]{6,}|stay on the line|(do not|don'?t) hang up)/gi },
+    { id: 'remote', label: 'Let us onto your computer', learn: 'remote-access-sessions',
+      note: 'Giving someone remote access lets them see and do things on your computer.',
+      re: /\b(anydesk|teamviewer|quick ?assist|screen ?connect|connectwise|remote (support|access|desktop|session)|share (your )?screen|let (us|me) (access|connect to|control) your (computer|mac|pc|device)|install (this|the) (app|software|program|tool)[^.]{0,40}(help|fix|support))\b/gi },
+    { id: 'code', label: 'Asks for a code or password', learn: 'safety-passwords',
+      note: 'A code sent to you is meant for you only. No genuine company needs you to read it back to them.',
+      re: /\b((read|tell|give|share|send|forward|reply with) (me |us )?(back )?(the |your )?(\d.?digit )?(verification |security |one.?time |login )?(code|pin|passcode|password)|(verification|security|one.?time|login) code[^.]{0,60}(read|tell|give|share|send|forward|reply))\b/gi },
+    { id: 'person', label: 'Someone you know in trouble', learn: 'attack-spear',
+      note: 'Check with the person using a number you already have, not the one in the message.',
+      re: /\b(lost my phone|dropped my phone|this is my new number|my new number|(grandma|grandpa|gran|grandson|granddaughter|mom|mum|dad)\b[^.]{0,80}\b(jail|arrested|accident|hospital|bail|stranded)|(in (a bit of )?trouble|need money (now|fast|today)|need help (now|fast))\b)/gi },
+    { id: 'delivery', label: 'Delivery or payment trouble', learn: 'attack-phishing',
+      note: 'Go to the company’s own app or website by typing it yourself, not through this message.',
+      re: /\b((package|parcel|delivery|shipment)\b[^.]{0,80}\b(could not|couldn'?t|unable to|failed|on hold|undeliverable|held)|(re-?delivery|customs|shipping) fee|update your (delivery )?address|small (re-?delivery |shipping )?fee)\b/gi },
+    { id: 'prize', label: 'Too good to be true', learn: 'attack-too-good',
+      note: 'Prizes you did not enter for and sure-thing offers are a common hook.',
+      re: /\b(you('ve| have)? (won|been selected)|claim your (prize|reward|gift)|congratulations[^.]{0,30}(winner|won|selected))/gi },
+    { id: 'authority', label: 'Pretending to be an authority', learn: 'attack-bec',
+      note: 'Anyone can claim a title. Check by calling the number you already have for that organisation.',
+      re: /\b(this is (the |your )?(fraud|security) (department|team)|(irs|tax (office|agency)|social security|police|sheriff|fbi|customs|medicare)\b[^.]{0,60}\b(warrant|arrest|owe|unpaid|suspended|case number)|(bank'?s?|bank) (fraud|security) (team|department)|(ceo|boss|manager)\b[^.]{0,40}\b(gift cards?|urgent task|are you available))\b/gi },
+    { id: 'renewal', label: 'A charge you don’t recognise', learn: 'attack-vishing',
+      note: 'Fake invoices and “your subscription renewed” notices push you to call a number to cancel. The call is the trap. Check your own account or card statement instead.',
+      re: /\b((charged|billed|debited)\s+\$?\d+[^.]{0,80}(call|phone|contact us)|call\b[^.]{0,40}to (cancel|dispute|refund)|to (cancel|dispute) (this |the )?(charge|payment|order|subscription)[^.]{0,40}call)/gi },
+    { id: 'job', label: 'A job that sounds easy', learn: 'web-job-scams',
+      note: 'Easy money for little work, no experience needed, or moving the chat to a messaging app are common signs of fake job offers.',
+      re: /\b((earn|make) \$?\d[\d,]*\+?\s*(a|per|\/) ?(day|hour|week)|no experience (needed|required|necessary)|(simple|easy) (online )?tasks?|(contact|message|text|reach) (me|us|our (hr|recruiter|manager)) (on|via) (whatsapp|telegram|signal))/gi },
+    { id: 'invest', label: 'Investment promises', learn: 'web-investment',
+      note: 'Promises of guaranteed profit, or a private group that says it will grow your money, are common in investment scams. Real investments can lose money.',
+      re: /\b((guaranteed|risk.?free|sure.?thing|can'?t lose)\s+(returns?|profits?|investments?|income)|(double|triple) your (money|investment|crypto|savings)|(insider|secret) (tip|trading|strategy)|(trading|investment) (platform|group|signals?)[^.]{0,60}(join|invite|profit|returns)|withdrawal fee)/gi },
+    { id: 'romance', label: 'A friendly stranger', learn: 'web-romance',
+      note: 'A “wrong number” that turns into friendly chat, or someone far away who needs money for a trip, can be how scam conversations start. It is fine not to reply.',
+      re: /\b(wrong number|i('m| am) (currently )?(deployed|overseas|stationed|on an oil rig)|(send|wire) (me )?(money|funds)[^.]{0,40}(ticket|visit|customs|flight))/gi },
+    { id: 'toll', label: 'An unpaid toll or fine', learn: 'attack-smishing',
+      note: 'Texts about unpaid tolls, tickets or fines often lead to fake payment pages. Check on the official site by typing the address yourself.',
+      re: /\b((unpaid|outstanding|overdue) (toll|tolls|fine|fines|ticket|parking|violation)s?|(toll|parking|ez.?pass)[^.]{0,30}(balance|fee|violation)[^.]{0,60}(pay|link|late fee)|late fees? (will|may) (apply|be added))/gi },
+    { id: 'refund', label: 'A refund you didn’t ask for', learn: 'attack-phishing',
+      note: 'Real refunds go back to how you paid. They never need you to send money, or click a link, first.',
+      re: /\b(you('re| are) (owed|due|eligible for|entitled to) (a )?refund|refund (is|has been) (waiting|pending|ready|approved)[^.]{0,40}(claim|click|link|verify)|overpa(id|yment)[^.]{0,60}(send|return|refund|difference)|send (back )?the (difference|extra|balance))/gi },
+    { id: 'threat', label: 'A threat to share something', learn: 'web-sextortion',
+      note: 'Threats like this are often sent to many people at once. You don’t have to answer or pay. If it worries you, talk to someone you trust.',
+      re: /\b((i|we) (have|recorded|filmed|captured) (a )?(video|videos|photos?|footage|recording)[^.]{0,60}\b(you|your)\b|(pay|send)[^.]{0,40}(or|otherwise|else) (i|we)('ll| will) (send|share|post|release|expose|leak)|(hacked|accessed|got into) your (webcam|camera|device|computer|phone)|i know your password)/gi },
+    { id: 'signin', label: 'Asks you to approve a sign-in', learn: 'web-push-spam',
+      note: 'If you did not just try to sign in, do not approve it. Approval prompts that keep arriving are a known way to wear people down.',
+      re: /\b((approve|accept|confirm) (the |this |your )?(sign.?in|login|log.?in)[^.]{0,40}(phone|device|app)|tap (yes|approve|accept)[^.]{0,30}(phone|app)|was this you\??)/gi },
+    { id: 'cutoff', label: 'A threat to cut something off', learn: 'attack-phishing',
+      note: 'Threats to shut off power, benefits or service are used to rush you into paying. Contact the company using a number you already have.',
+      re: /\b((power|electricity|gas|water|internet|service)\b[^.]{0,20}(will be|is going to be|is about to be) (shut off|disconnected|cut off|terminated|suspended)|(disconnection|shut.?off) notice|(benefits?|social security|medicare|unemployment)[^.]{0,40}(suspended|cancel+ed|terminated|on hold)|(government|federal) (grant|stimulus|relief))/gi },
+    { id: 'qr', label: 'Scan this code', learn: 'web-qr',
+      note: 'A QR code hides the address it opens. Be careful with codes that ask you to verify, pay or sign in.',
+      re: /\b(scan (this|the) (qr )?code[^.]{0,40}(verify|confirm|pay|payment|log.?in|sign.?in|account|refund|claim))/gi },
+    { id: 'attachment', label: 'An attachment you didn’t expect', learn: 'attack-malware',
+      note: 'Don’t open attachments you were not expecting, even if they look like a bill or a document.',
+      re: /\b((open|see|view|download) (the )?attach(ed|ment)s?|\w+\.(zip|exe|dmg|pkg|scr|js|iso|jar))\b/gi }
+  ];
+
+  function checkMessage(input) {
+    const result = { empty: false, truncated: false, matches: [], links: [], general: [], limits: LIMITS };
+    let text = String(input == null ? '' : input);
+    if (!text.trim()) { result.empty = true; return result; }
+    if (text.length > LIMIT) { text = text.slice(0, LIMIT); result.truncated = true; }
+    result.text = text;
+
+    for (const cat of CATEGORIES) {
+      const phrases = [];
+      cat.re.lastIndex = 0;
+      for (const m of text.matchAll(cat.re)) {
+        if (phrases.length >= 5) break;
+        const t = m[0].replace(/\s+$/, ''); phrases.push({ text: t, start: m.index, end: m.index + t.length });
+      }
+      if (phrases.length) result.matches.push({ id: cat.id, label: cat.label, note: cat.note, learn: cat.learn, phrases });
+    }
+
+    if (linkApi) for (const l of linkApi.checkLink(text).links) if (l.host || l.flagged) result.links.push(l);
+
+    if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(text)) result.general.push('It contains invisible or control characters, which can make it read differently from how it looks.');
+    else if (/[^\x00-\x7f]/.test(text) && /\b[a-z]*[Ѐ-ӿͰ-Ͽ][a-z]*\b/i.test(text)) result.general.push('Some letters are from other alphabets that look like ordinary ones. That can be used to imitate a name.');
+    if (result.truncated) result.general.push('Only the first ' + LIMIT + ' characters were read. The rest was not checked.');
+    return result;
+  }
+
+  const api = { checkMessage, CATEGORIES, LIMIT, LIMITS };
+  if (typeof module !== 'undefined') { module.exports = api; return; }
+  root.HeedMessage = api;
+})(typeof window !== 'undefined' ? window : globalThis);
