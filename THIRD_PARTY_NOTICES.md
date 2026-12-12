@@ -49,7 +49,7 @@ Every other borrowed file, list or library goes here with its name, link, author
 - Used for: writing down what is said in a voice note, on the device, so the normal message check can read the words (`web/voice.js`).
 - Transformers.js 4.3.2, https://github.com/huggingface/transformers.js. Apache-2.0 (`licences/transformers-js-Apache-2.0.txt`). It bundles @huggingface/jinja (MIT, `licences/huggingface-jinja-MIT.txt`) and @huggingface/tokenizers (Apache-2.0, `licences/huggingface-tokenizers-Apache-2.0.txt`).
 - ONNX Runtime Web 1.31.1, https://github.com/microsoft/onnxruntime. MIT, Copyright Microsoft Corporation (`licences/onnxruntime-web-MIT.txt`). Its CPU WebAssembly file is copied unchanged.
-- Whisper tiny English model, int8 ONNX version `Xenova/whisper-tiny.en` on Hugging Face. OpenAI's original is MIT on GitHub (https://github.com/openai/whisper) and tagged Apache-2.0 on its Hugging Face model card; both are permissive, and the Apache-2.0 notice is the stricter one. Copyright OpenAI.
+- Whisper tiny English model, int8 ONNX version `Xenova/whisper-tiny.en` on Hugging Face. OpenAI's original is MIT on GitHub (https://github.com/openai/whisper) and tagged Apache-2.0 on its Hugging Face model card; both are permissive, and the Apache-2.0 notice is the stricter one. Copyright (c) 2022 OpenAI (`licences/whisper-MIT.txt`). The Hugging Face (Xenova) ONNX conversions are tagged Apache-2.0 (`licences/Apache-2.0.txt`). The larger optional models (`whisper-base.en`, `whisper-small.en`) are the same Whisper family from the same source and carry the same notices.
 - Changes: none to the model. The build script bundles the engine into one file and points it at this page's own folder; remote models and downloads are switched off.
 - Heed checks what is said. It does not decide whether a voice is real.
 
@@ -60,3 +60,11 @@ Every other borrowed file, list or library goes here with its name, link, author
 - Tesseract.js-core 7.0.0, the Tesseract OCR engine compiled to WebAssembly, Apache-2.0 (`licences/tesseract-js-core-Apache-2.0.txt`). It embeds the Leptonica image library (BSD-2-Clause style), plus libpng, libjpeg, zlib, libtiff and libwebp under their permissive licences; see the core package's README for the list.
 - English language data: "tessdata_best" (Apache-2.0, the Tesseract project), supplied by `@tesseract.js-data/eng` 1.0.0 (MIT).
 - Changes: none. `tools/build-ocr.sh` copies the files.
+
+## Apple frameworks (Mac app)
+
+- The Mac app uses frameworks that ship with macOS: JavaScriptCore (runs the shared engine), Vision (reads words and QR codes in pictures), AppKit and SwiftUI (the window), and Apple's own command-line tools `codesign`, `spctl`, `pkgutil` and `xattr` (read signing and download information). No third-party code is included for these. "Apple", "macOS" and the tool names belong to Apple Inc.; Heed is not made or endorsed by Apple.
+
+## Build and test tools (not shipped inside Heed)
+
+- esbuild (MIT) bundles the voice and content-credentials engines. Node.js runs the tests. `qrcode` (MIT) made the QR test pictures. These are used to build and test Heed and their code is not part of what people download. They are listed here for honesty.
