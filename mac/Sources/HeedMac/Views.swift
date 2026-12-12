@@ -27,6 +27,12 @@ final class Model: ObservableObject {
     var pickerOpen = false
     let engine = Engine()
 
+    /// Tells VoiceOver what just happened, in plain words. Used only after a button press, never while typing.
+    func announce(_ message: String) {
+        guard !message.isEmpty else { return }
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [.announcement: message, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+    }
+
     func check() {
         copied = false
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { outcome = nil; return }
@@ -36,7 +42,7 @@ final class Model: ObservableObject {
     /// Reads the clipboard only when you press the button. Words first, then a copied picture such as a screenshot.
     func checkClipboard() {
         note = ""
-        if let s = NSPasteboard.general.string(forType: .string), !s.isEmpty { text = s; check(); return }
+        if let s = NSPasteboard.general.string(forType: .string), !s.isEmpty { text = s; check(); announce(outcome?.headline ?? "Checked. Nothing it knows to point out."); return }
         if let image = NSImage(pasteboard: NSPasteboard.general) { checkPicture(image); return }
         text = ""; check()
         note = "There is nothing copied that Heed can read."
@@ -65,6 +71,7 @@ final class Model: ObservableObject {
                     self.text = ""; self.check()
                     self.note = "Heed could not find a QR code or readable words in that picture."
                 }
+                self.announce(self.outcome?.headline ?? self.note)
             }
         }
     }
@@ -130,6 +137,7 @@ final class Model: ObservableObject {
             DispatchQueue.main.async {
                 self.busy = false; self.outcome = result
                 self.note = "Checked " + url.lastPathComponent + ". Nothing was opened or run."
+                self.announce(result.headline ?? self.note)
             }
         }
     }
@@ -174,7 +182,7 @@ struct ContentView: View {
                 Text("Heed").font(.system(size: 17, weight: .semibold))
                 Text("by StillSentry").font(.system(size: 12)).foregroundColor(Look.muted)
                 Spacer()
-                Button("Clear") { model.clear() }.buttonStyle(.plain).foregroundColor(Look.muted).font(.system(size: 13))
+                Button("Clear") { model.clear() }.buttonStyle(.plain).foregroundColor(Look.muted).font(.system(size: 13)).accessibilityLabel("Clear everything").keyboardShortcut("k", modifiers: .command)
             }
 
             ZStack(alignment: .topLeading) {
@@ -183,6 +191,8 @@ struct ContentView: View {
                     .scrollContentBackground(.hidden)
                     .padding(6)
                     .frame(height: 96)
+                    .accessibilityLabel("Text to check")
+                    .accessibilityHint("Paste a message, link, phone number or Terminal command. Heed describes what to notice and never says whether it is real or fake.")
                     .background(Look.surface)
                     .cornerRadius(10)
                     .onChange(of: model.text) { _ in if model.showingFile && model.text.isEmpty { return }; model.showingFile = false; model.check() }
@@ -196,22 +206,22 @@ struct ContentView: View {
                 Button(action: { model.checkClipboard() }) {
                     Text("Check what I copied").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent).tint(Look.accent).foregroundColor(Look.canvas).controlSize(.large)
+                .buttonStyle(.borderedProminent).tint(Look.accent).foregroundColor(Look.canvas).controlSize(.large).keyboardShortcut("v", modifiers: [.command, .shift]).help("Check what I copied (Shift-Command-V)")
                 Button(action: { model.chooseFile() }) {
                     Text("Choose a file…").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
                 }
-                .controlSize(.large).disabled(model.busy)
+                .controlSize(.large).disabled(model.busy).keyboardShortcut("o", modifiers: .command).help("Choose a file (Command-O)")
             }
             Button(action: { model.toggleListening() }) {
                 Text(model.listening ? "Stop listening" : "Listen live (microphone)").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
             }
-            .controlSize(.large).tint(model.listening ? Look.gold : nil)
+            .controlSize(.large).tint(model.listening ? Look.gold : nil).keyboardShortcut("l", modifiers: .command).help("Listen live (Command-L)")
             if !model.note.isEmpty {
-                Text(model.note).font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                Text(model.note).font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true).accessibilityLabel(model.note)
             }
 
             if let out = model.outcome, !out.empty {
-                Text(out.headline ?? "").font(.system(size: 13, weight: .medium)).foregroundColor(Look.accent)
+                Text(out.headline ?? "").font(.system(size: 13, weight: .medium)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(out.blocks ?? []) { block in
@@ -219,10 +229,11 @@ struct ContentView: View {
                                 Text(block.title).font(.system(size: 13, weight: .semibold)).underline(true, color: Look.gold)
                                 Text(block.body).font(.system(size: 12.5)).foregroundColor(Look.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
                                 if let learn = block.learn, let url = URL(string: "https://stillsentry.com/learn/#" + learn) {
-                                    Link("Learn more", destination: url).font(.system(size: 12, weight: .semibold)).foregroundColor(Look.gold)
+                                    Link("Learn more", destination: url).accessibilityLabel("Learn more about " + block.title).font(.system(size: 12, weight: .semibold)).foregroundColor(Look.gold)
                                 }
                             }
                             .padding(10).frame(maxWidth: .infinity, alignment: .leading).background(Look.notice).cornerRadius(10)
+                            .accessibilityElement(children: .combine)
                         }
                     }
                 }.frame(height: min(340, max(70, CGFloat((out.blocks ?? []).count) * 100)))
@@ -234,6 +245,7 @@ struct ContentView: View {
                     .font(.system(size: 11)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
             .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
             .background(Look.gold.opacity(0.10)).overlay(Rectangle().fill(Look.gold).frame(width: 3), alignment: .leading).cornerRadius(8)
 
             VStack(alignment: .leading, spacing: 8) {

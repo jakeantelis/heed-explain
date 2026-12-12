@@ -146,6 +146,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(forName: .heedPickerDone, object: nil, queue: .main) { [weak self] _ in self?.panel?.makeKeyAndOrderFront(nil) }
         NSApp.servicesProvider = self // right-click or Services menu: "Check with Heed"
         NSUpdateDynamicServices()
+        // Opening Heed from Applications or Spotlight shows its window, so it never looks like nothing happened.
+        // (The menu-bar icon can hide behind the overflow arrow on a crowded menu bar.) `--background` keeps it quiet.
+        if !CommandLine.arguments.contains("--background") { DispatchQueue.main.async { self.showPopoverAtMouse() } }
+    }
+
+    /// Opening Heed again while it is already running brings its window back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showPopoverAtMouse(); return true
     }
 
     private func showPopover() {
