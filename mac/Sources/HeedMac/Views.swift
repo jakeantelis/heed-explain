@@ -577,7 +577,12 @@ struct AboutView: View {
             Text("Heed points out what to notice in messages, links, pictures and calls. It gives clues, not a verdict, and everything stays on this Mac.")
                 .font(.system(size: 12.5)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             Text("Made by StillSentry").font(.system(size: 13, weight: .semibold)).padding(.top, 8)
-            Link("stillsentry.com", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 12))
+            Link(destination: URL(string: "https://stillsentry.com")!) {
+                Label("stillsentry.com", systemImage: "arrow.up.right")
+                    .font(.system(size: 12.5, weight: .semibold)).foregroundColor(.white)
+                    .padding(.horizontal, 18).padding(.vertical, 8)
+                    .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961)))
+            }.accessibilityLabel("Open stillsentry.com")
             Text("© 2026 Antelis Labs LLC · Free and open source (MIT)").font(.system(size: 11)).foregroundColor(Look.muted).multilineTextAlignment(.center).padding(.top, 8)
         }
         .padding(30).frame(width: 340)
@@ -621,20 +626,21 @@ struct ContentView: View {
             Look.canvas
             VStack(alignment: .leading, spacing: 10) {
                 header
+                footer
+                Rectangle().fill(Look.line).frame(height: 1)
                 if panelOpen {
                     Button(action: { model.showSetup = false; model.showAfter = false; model.showPrivacy = false }) { Label("Back", systemImage: "chevron.left") }
                         .buttonStyle(.plain).foregroundColor(Look.accent).font(.system(size: 13, weight: .medium)).keyboardShortcut(.escape, modifiers: [])
                     if model.showSetup { setupView } else if model.showAfter { afterView } else { privacyView }
                 } else {
                     conversation
-                    chips
-                    composer
                     Text("Clues, not a verdict. Check another way, with a number you already have.")
                         .font(.system(size: 11)).foregroundColor(Look.muted).frame(maxWidth: .infinity).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    chips
+                    composer
                 }
-                footer
             }
-            .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 8)
+            .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 16)
         }
         .frame(minWidth: 440, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 760, maxHeight: .infinity)
         .foregroundColor(Look.ink)
@@ -786,21 +792,21 @@ struct ContentView: View {
     private var composer: some View {
         HStack(alignment: .bottom, spacing: 10) {
             roundIcon("paperclip", "Choose a file (Command-O)") { model.chooseFile() }.keyboardShortcut("o", modifiers: .command)
-            TextField("Message Heed… never passwords", text: $draft, axis: .vertical)
-                .textFieldStyle(.plain).font(.system(size: 14)).lineLimit(1...5).padding(.vertical, 6)
-                .focused($typing).onSubmit(send)
+            TextField("Ask Heed: paste or type it here…", text: $draft, axis: .vertical)
+                .textFieldStyle(.plain).font(.system(size: 15)).lineLimit(1...6).padding(.vertical, 8)
+                .focused($typing).onSubmit(send).onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { typing = true } }
                 .accessibilityLabel("Text to check").accessibilityHint("Type or paste a message, link, phone number or command, then press Return.")
             roundIcon(model.listening ? "stop.fill" : "mic.fill", "Listen live (Command-L)") { model.toggleListening() }.keyboardShortcut("l", modifiers: .command)
             Button(action: send) {
                 Image(systemName: "arrow.up").font(.system(size: 14, weight: .bold))
-                    .foregroundColor(draft.isEmpty ? Look.muted : .white).frame(width: 30, height: 30)
-                    .background(Circle().fill(draft.isEmpty ? Look.fill : Color(red: 0.271, green: 0.455, blue: 0.961)))
+                    .foregroundColor(.white).frame(width: 36, height: 36)
+                    .background(Circle().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(draft.isEmpty ? 0.55 : 1)))
             }.buttonStyle(.plain).disabled(draft.isEmpty).help("Check it").accessibilityLabel("Check it")
                 .scaleEffect(draft.isEmpty ? 0.9 : 1).animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.55), value: draft.isEmpty)
         }
-        .padding(6)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.surface))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(typing || !draft.isEmpty ? Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.7) : Look.line, lineWidth: 1))
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color.white.opacity(0.09)))
+        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(typing || !draft.isEmpty ? 0.9 : 0.45), lineWidth: 1.5))
         .shadow(color: Color(red: 0.271, green: 0.455, blue: 0.961).opacity(typing ? 0.28 : 0), radius: 10)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: typing)
     }
