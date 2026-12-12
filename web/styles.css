@@ -139,3 +139,7 @@ html.big{zoom:1.2}
 .assurance strong{display:block;font-size:15px;font-weight:650;margin-bottom:4px}
 .assurance p{margin:0;font-size:15px;line-height:1.6;max-width:78ch}
 .hint{margin:14px 2px 0;font-size:14px;color:var(--muted)}
+
+.result-head{flex-wrap:wrap;gap:10px 18px}
+.copy{font-size:14px;padding:7px 14px;margin-left:auto}
+.copy[data-done=true]{border-color:var(--gold)}

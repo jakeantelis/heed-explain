@@ -1,6 +1,6 @@
 // Heed demo page. Reads text, shows plain words. Nothing is run, sent or saved.
 (() => {
-  const { explain } = window.PasteCheck, { checkLink } = window.HeedLink, { checkMessage } = window.HeedMessage;
+  const { explain } = window.PasteCheck, { summarise } = window.HeedSummary, { checkLink } = window.HeedLink, { checkMessage } = window.HeedMessage;
   const $ = id => document.getElementById(id);
   const input = $('cmd'), result = $('result'), left = $('left'), warnings = $('warnings'), addresses = $('addresses'), chipsBox = $('chips');
   const make = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -28,6 +28,7 @@
         ['Everyday', 'ls -la ~/Documents']] }
   };
   let mode = 'message';
+  let last = null;
 
   function setMode(next) {
     mode = next;
@@ -111,6 +112,7 @@
     const text = input.value;
     const found = mode === 'command' ? explain(text) : mode === 'link' ? checkLink(text) : checkMessage(text);
     if (found.empty) { result.hidden = true; input.focus(); return; }
+    last = { mode, found };
     $('result-title').textContent = MODES[mode].title;
     const limits = mode === 'command' ? renderCommand(found) : mode === 'link' ? renderLink(found) : renderMessage(found);
     $('limits').textContent = limits;
@@ -133,6 +135,15 @@
   $('go').addEventListener('click', show);
   $('clear').addEventListener('click', () => { input.value = ''; result.hidden = true; input.focus(); });
   input.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); show(); } });
+  const copy = $('copy');
+  copy.addEventListener('click', async () => {
+    if (!last) return;
+    const text = summarise(last.mode, last.found);
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) { const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e2) { /* nothing more to try */ } t.remove(); }
+    copy.textContent = 'Copied'; copy.dataset.done = 'true';
+    setTimeout(() => { copy.textContent = 'Copy a short summary'; copy.dataset.done = 'false'; }, 2000);
+  });
   const size = $('size');
   size.addEventListener('click', () => { const on = document.documentElement.classList.toggle('big'); size.setAttribute('aria-pressed', String(on)); });
   setMode('message');
