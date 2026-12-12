@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// A small floating card with Heed's icon. System Settings has a "+" button, but dragging the icon into its list is easier.
+/// A small floating card with Heed's icon. System Settings has a "+" button, but dragging Heed into its list (from anywhere on the card) is easier.
 /// Shown only when you press a "Open settings" button. It never changes any setting itself.
 final class DragHelper {
     static var panel: NSPanel?
@@ -15,7 +15,7 @@ final class DragHelper {
         let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 340, height: 150), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.contentView = host
         p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true
-        p.level = .floating; p.isMovableByWindowBackground = true
+        p.level = .floating; p.isMovableByWindowBackground = false   // a drag anywhere on the card drags Heed, not the card
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         if let screen = NSScreen.main {
             let f = screen.visibleFrame
@@ -38,12 +38,10 @@ private struct DragCard: View {
                 .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
                 .offset(x: wiggle ? 4 : -4)
                 .animation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: wiggle)
-                .onDrag { NSItemProvider(contentsOf: Bundle.main.bundleURL) ?? NSItemProvider() }
-                .help("Drag this into the list in System Settings")
-                .accessibilityLabel("Heed app icon. Drag it into the list in System Settings, or use the plus button there.")
+                .accessibilityLabel("Heed app icon. Drag this card into the list in System Settings, or use the plus button there.")
             VStack(alignment: .leading, spacing: 5) {
                 Text("Drag Heed into the list").font(.system(size: 14, weight: .semibold))
-                Text("In System Settings, \(label): drag this icon into the list, or press the + button and choose Heed. Then switch it on.")
+                Text("In System Settings, \(label): drag from anywhere on this card into the list, or press the + button and choose Heed. Then switch it on.")
                     .font(.system(size: 12)).foregroundColor(Color(white: 0.7)).fixedSize(horizontal: false, vertical: true)
                 Button("Done", action: close).buttonStyle(.plain).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(red: 0.271, green: 0.455, blue: 0.961))
             }
@@ -52,6 +50,10 @@ private struct DragCard: View {
         .padding(18).frame(width: 340, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(red: 0.07, green: 0.08, blue: 0.11)))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
+        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .onDrag({ NSItemProvider(contentsOf: Bundle.main.bundleURL) ?? NSItemProvider() },
+                preview: { Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64) })
+        .help("Drag this into the list in System Settings")
         .onAppear { wiggle = true }
     }
 }

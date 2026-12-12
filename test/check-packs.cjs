@@ -25,5 +25,5 @@ assert.ok(crypto.verify(null, listBytes, key, sigBytes), 'packs.json is signed w
 assert.ok(!crypto.verify(null, Buffer.concat([listBytes, Buffer.from(' ')]), key, sigBytes), 'a changed list fails the signature');
 assert.ok(!fs.readdirSync(path.join(__dirname, '..')).some(f => /\.(pem|key)$/.test(f)), 'no private key file in the repo');
 const html = fs.readFileSync(path.join(__dirname, '..', 'web', 'index.html'), 'utf8');
-assert.match(html, /connect-src 'self'/, 'the page still allows connections only to itself');
+assert.equal((/connect-src ([^;"]*);/.exec(html) || [])[1], "'self' https://packs.stillsentry.com", 'the page may connect only to itself and Heed’s own pack host');
 console.log('PASS: packs list is within the size cap, every file has a hash, only data files, license and credit present');

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Heed: Pause. Look closer.</title>
 <meta name="description" content="Paste a message, link or Terminal command, or drop a photo, voice note or zip, and Heed points out what to notice, in plain words. It reads on your device. Nothing is run, sent or saved.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; font-src 'self'; worker-src 'self' blob:; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; font-src 'self'; worker-src 'self' blob:; manifest-src 'self'; connect-src 'self' https://packs.stillsentry.com; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
@@ -136,7 +136,7 @@
 
   <section class="packs" id="packs-section" aria-label="Optional downloads" hidden>
     <h2>Optional downloads</h2>
-    <p class="packs-intro">Heed already works without these. Add one only if you want it. Each one shows its size and license first, is checked before it is kept, stays on this device, and can be removed at any time.</p>
+    <p class="packs-intro">Heed already works without these. Add one only if you want it. Each one shows its size and license first, is checked before it is kept, stays on this device, and can be removed at any time. It downloads from packs.stillsentry.com only when you add it, and nothing you checked is sent.</p>
     <div id="packs-list"></div>
   </section>
 
