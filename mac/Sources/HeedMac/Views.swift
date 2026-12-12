@@ -4,18 +4,29 @@ import AVFoundation
 import ServiceManagement
 
 // Near-black with a green cast and a fine grain. Light sea-green and a dark green for fills, a warm gold only for small accents.
+/// Palette options for comparing looks. Chosen with the HEED_PALETTE environment variable (blue, forest, teal); blue is the default.
+enum Palette {
+    static let name = ProcessInfo.processInfo.environment["HEED_PALETTE"] ?? "teal"
+    static func c(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
+}
+
 enum Look {
-    // One flat system: near-black neutrals and a single blue accent. No gradients, no grain.
-    static let canvas = Color(red: 0.043, green: 0.051, blue: 0.067)
-    static let surface = Color(red: 0.071, green: 0.082, blue: 0.106)
-    static let fill = Color(red: 0.094, green: 0.110, blue: 0.141)
-    static let notice = Color(red: 0.075, green: 0.087, blue: 0.114)
+    // One flat system: near-black neutrals and a single accent. No gradients, no grain.
+    static let canvas = Palette.name == "forest" ? Palette.c(0.039, 0.063, 0.051) : Palette.name == "teal" ? Palette.c(0.035, 0.067, 0.063) : Color(red: 0.043, green: 0.051, blue: 0.067)
+    static let surface = Palette.name == "forest" ? Palette.c(0.067, 0.098, 0.082) : Palette.name == "teal" ? Palette.c(0.059, 0.102, 0.098) : Color(red: 0.071, green: 0.082, blue: 0.106)
+    static let fill = Palette.name == "forest" ? Palette.c(0.090, 0.129, 0.110) : Palette.name == "teal" ? Palette.c(0.078, 0.137, 0.133) : Color(red: 0.094, green: 0.110, blue: 0.141)
+    static let notice = Palette.name == "forest" ? Palette.c(0.067, 0.098, 0.082) : Palette.name == "teal" ? Palette.c(0.059, 0.102, 0.098) : Color(red: 0.075, green: 0.087, blue: 0.114)
     static let line = Color.white.opacity(0.08)
-    static let ink = Color(red: 0.933, green: 0.941, blue: 0.957)
-    static let muted = Color(red: 0.553, green: 0.584, blue: 0.647)
-    static let accent = Color(red: 0.271, green: 0.455, blue: 0.961)
-    static let deepGreen = Color.clear // unused glow (name kept)
-    static let gold = Color(red: 0.271, green: 0.455, blue: 0.961) // all emphasis uses the one accent
+    static let ink = Color(red: 0.933, green: 0.945, blue: 0.945)
+    static let muted = Palette.name == "forest" ? Palette.c(0.54, 0.60, 0.57) : Palette.name == "teal" ? Palette.c(0.54, 0.61, 0.60) : Color(red: 0.553, green: 0.584, blue: 0.647)
+    /// Text and highlights.
+    static let accent = Palette.name == "forest" ? Palette.c(0.247, 0.682, 0.494) : Palette.name == "teal" ? Palette.c(0.204, 0.702, 0.651) : Color(red: 0.271, green: 0.455, blue: 0.961)
+    /// Solid fills behind white text (buttons).
+    static let accentFill = Palette.name == "forest" ? Palette.c(0.122, 0.541, 0.369) : Palette.name == "teal" ? Palette.c(0.075, 0.541, 0.502) : Color(red: 0.271, green: 0.455, blue: 0.961)
+    /// The logo tile.
+    static let tile = Palette.name == "forest" ? Palette.c(0.090, 0.420, 0.290) : Palette.name == "teal" ? Palette.c(0.059, 0.420, 0.388) : Color(red: 0.169, green: 0.341, blue: 0.863)
+    static let deepGreen = Color.clear
+    static let gold = accent
 }
 
 /// A fine film grain, made once and tiled over the background.
@@ -42,7 +53,7 @@ struct HeedButton: ButtonStyle {
             .lineLimit(1).minimumScaleFactor(0.7)
             .padding(.vertical, compact ? 6 : 10).padding(.horizontal, compact ? 12 : 10).frame(maxWidth: compact ? nil : .infinity)
             .foregroundColor(prominent ? Color.white : Look.ink)
-            .background(Capsule().fill(prominent ? Look.accent : Look.fill))
+            .background(Capsule().fill(prominent ? Look.accentFill : Look.fill))
             .overlay(Capsule().stroke(prominent ? Color.clear : Look.line, lineWidth: 1))
             .opacity(enabled ? (configuration.isPressed ? 0.78 : 1) : 0.45)
     }
@@ -84,7 +95,7 @@ enum HeedMark {
             let inset = n * 0.098
             let t = rect.insetBy(dx: inset, dy: inset)
             let shape = NSBezierPath(roundedRect: t, xRadius: t.width * 0.225, yRadius: t.width * 0.225)
-            NSColor(red: 0.169, green: 0.341, blue: 0.863, alpha: 1).setFill(); shape.fill()
+            NSColor(Look.tile).setFill(); shape.fill()
             glyph(in: t, scale: 1, main: NSColor.white, bars: NSColor.white)
             return true
         }
