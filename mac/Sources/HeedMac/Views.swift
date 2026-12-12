@@ -4,27 +4,21 @@ import AVFoundation
 import ServiceManagement
 
 // Near-black with a green cast and a fine grain. Light sea-green and a dark green for fills, a warm gold only for small accents.
-/// Palette options for comparing looks. Chosen with the HEED_PALETTE environment variable (blue, forest, teal); blue is the default.
-enum Palette {
-    static let name = ProcessInfo.processInfo.environment["HEED_PALETTE"] ?? "teal"
-    static func c(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
-}
-
+/// The look follows stillsentry.com: deep teal-blue, soft pale primary buttons, mint-tinted text. One flat system, no gradients.
 enum Look {
-    // One flat system: near-black neutrals and a single accent. No gradients, no grain.
-    static let canvas = Palette.name == "forest" ? Palette.c(0.039, 0.063, 0.051) : Palette.name == "teal" ? Palette.c(0.035, 0.067, 0.063) : Color(red: 0.043, green: 0.051, blue: 0.067)
-    static let surface = Palette.name == "forest" ? Palette.c(0.067, 0.098, 0.082) : Palette.name == "teal" ? Palette.c(0.059, 0.102, 0.098) : Color(red: 0.071, green: 0.082, blue: 0.106)
-    static let fill = Palette.name == "forest" ? Palette.c(0.090, 0.129, 0.110) : Palette.name == "teal" ? Palette.c(0.078, 0.137, 0.133) : Color(red: 0.094, green: 0.110, blue: 0.141)
-    static let notice = Palette.name == "forest" ? Palette.c(0.067, 0.098, 0.082) : Palette.name == "teal" ? Palette.c(0.059, 0.102, 0.098) : Color(red: 0.075, green: 0.087, blue: 0.114)
-    static let line = Color.white.opacity(0.08)
-    static let ink = Color(red: 0.933, green: 0.945, blue: 0.945)
-    static let muted = Palette.name == "forest" ? Palette.c(0.54, 0.60, 0.57) : Palette.name == "teal" ? Palette.c(0.54, 0.61, 0.60) : Color(red: 0.553, green: 0.584, blue: 0.647)
+    static let canvas = Color(red: 0.043, green: 0.114, blue: 0.133)
+    static let surface = Color(red: 0.063, green: 0.165, blue: 0.188)
+    static let fill = Color(red: 0.082, green: 0.200, blue: 0.224)
+    static let notice = Color(red: 0.059, green: 0.157, blue: 0.180)
+    static let line = Color(red: 0.91, green: 0.94, blue: 0.93).opacity(0.14)
+    static let ink = Color(red: 0.933, green: 0.953, blue: 0.933)
+    static let muted = Color(red: 0.616, green: 0.725, blue: 0.694)
     /// Text and highlights.
-    static let accent = Palette.name == "forest" ? Palette.c(0.247, 0.682, 0.494) : Palette.name == "teal" ? Palette.c(0.204, 0.702, 0.651) : Color(red: 0.271, green: 0.455, blue: 0.961)
-    /// Solid fills behind white text (buttons).
-    static let accentFill = Palette.name == "forest" ? Palette.c(0.122, 0.541, 0.369) : Palette.name == "teal" ? Palette.c(0.075, 0.541, 0.502) : Color(red: 0.271, green: 0.455, blue: 0.961)
+    static let accent = Color(red: 0.561, green: 0.839, blue: 0.776)
+    /// Primary button fill (dark text on top).
+    static let accentFill = Color(red: 0.91, green: 0.94, blue: 0.925)
     /// The logo tile.
-    static let tile = Palette.name == "forest" ? Palette.c(0.090, 0.420, 0.290) : Palette.name == "teal" ? Palette.c(0.059, 0.420, 0.388) : Color(red: 0.169, green: 0.341, blue: 0.863)
+    static let tile = Color(red: 0.090, green: 0.376, blue: 0.408)
     static let deepGreen = Color.clear
     static let gold = accent
 }
@@ -49,12 +43,12 @@ struct HeedButton: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: compact ? 12 : 13, weight: .medium))
+            .font(.system(size: compact ? 12 : 13, weight: prominent ? .semibold : .medium))
             .lineLimit(1).minimumScaleFactor(0.7)
             .padding(.vertical, compact ? 6 : 10).padding(.horizontal, compact ? 12 : 10).frame(maxWidth: compact ? nil : .infinity)
-            .foregroundColor(prominent ? Color.white : Look.ink)
+            .foregroundColor(prominent ? Look.canvas : Look.ink)
             .background(Capsule().fill(prominent ? Look.accentFill : Color.white.opacity(0.03)))
-            .overlay(Capsule().stroke(prominent ? Color.clear : Color.white.opacity(0.12), lineWidth: 1))
+            .overlay(Capsule().stroke(prominent ? Color.clear : Look.line, lineWidth: 1))
             .opacity(enabled ? (configuration.isPressed ? 0.78 : 1) : 0.45)
     }
 }
@@ -96,7 +90,7 @@ enum HeedMark {
             let t = rect.insetBy(dx: inset, dy: inset)
             let shape = NSBezierPath(roundedRect: t, xRadius: t.width * 0.225, yRadius: t.width * 0.225)
             NSColor(Look.tile).setFill(); shape.fill()
-            glyph(in: t, scale: 1, main: NSColor.white, bars: NSColor.white)
+            glyph(in: t, scale: 1, main: NSColor(red: 0.91, green: 0.94, blue: 0.925, alpha: 1), bars: NSColor(red: 0.91, green: 0.94, blue: 0.925, alpha: 1))
             return true
         }
         return image
@@ -462,7 +456,7 @@ struct ContentView: View {
             Image(nsImage: HeedMark.tile(pixels: 160)).resizable().interpolation(.high)
             .frame(width: 38, height: 38).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text("HEED").font(.system(size: 19, weight: .bold)).tracking(5).foregroundColor(Look.ink)
+                Text("HEED").font(.system(size: 20, weight: .semibold)).tracking(4).foregroundColor(Look.ink)
                 Text("Pause. Look closer.").font(.system(size: 12)).foregroundColor(Look.muted)
             }
             Spacer()
