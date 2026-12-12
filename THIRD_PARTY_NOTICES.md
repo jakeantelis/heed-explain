@@ -37,3 +37,9 @@ Every other borrowed file, list or library goes here with its name, link, author
 - Copyright 2025 Adobe. Licence: MIT (`licences/c2pa-web-MIT.txt`).
 - The WebAssembly file inside it is built from the c2pa-rs engine and 100+ other Rust crates. Their licences were read from crates.io and are listed in `licences/c2pa-bundled-crates.txt`. All are permissive: MIT, Apache-2.0, BSD-3-Clause, Zlib, Unicode-3.0 or Unlicense. Texts: `licences/`.
 - Changes: none to the library. `tools/build-c2pa.sh` bundles it into one file. Heed switches off remote lookups and certificate fetching, and the page's security policy blocks outside connections.
+
+## jsQR (QR code reader)
+
+- Used for: reading a QR code from a picture on the web page (`web/vendor/jsQR.js`, wrapped by `src/qr.js`).
+- Source: https://github.com/cozmo/jsQR (version 1.4.0). Copyright cozmo and contributors.
+- Licence: Apache-2.0 (`licences/jsQR-Apache-2.0.txt`). Changes: none.

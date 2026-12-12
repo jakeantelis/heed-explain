@@ -152,6 +152,22 @@
     })().catch(e => { c2paLib = null; throw e; });
     return c2paLib;
   }
+  // QR codes: a picture may hold one. Heed reads what it holds, then runs the normal link or message check on it.
+  async function findQr(file, seq) {
+    if (!window.HeedQr || typeof createImageBitmap !== 'function') return;
+    let bmp; try { bmp = await createImageBitmap(file); } catch (e) { return; }
+    try {
+      const k = Math.min(1, window.HeedQr.MAX_SIDE / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, w, h);
+      const text = window.HeedQr.decode(g.getImageData(0, 0, w, h).data, w, h);
+      if (!text || seq !== fileSeq) return;
+      manual = false; input.value = text; showText();
+      objectUrl = URL.createObjectURL(file);
+      const box = make('div', '', 'preview'); const img = make('img'); img.alt = 'The picture that held the QR code'; img.src = objectUrl; box.appendChild(img); left.insertBefore(box, left.firstChild);
+      const li = make('li', 'This text was read from a QR code in your picture. A QR code is only a shortcut to text or a web address, and whoever made it chose where it leads.'); warnings.insertBefore(li, warnings.firstChild);
+      $('result-title').textContent = 'Inside the QR code';
+    } finally { if (bmp.close) bmp.close(); }
+  }
   const sniffType = b => b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b[0] === 0x52 && b[8] === 0x57 ? 'image/webp' : '';
   async function readCredentials(file, bytes, seq) {
     const type = sniffType(bytes); if (!type) return;
@@ -207,6 +223,7 @@
     finish(limits, found.kind === 'photo' ? TITLES.photo : found.kind === 'audio' ? TITLES.audio : 'This file');
     result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
     if (found.kind === 'photo' && found.found && found.found.credentials) readCredentials(file, bytes, seq);
+    if (found.kind === 'photo') findQr(file, seq).catch(() => {});
   }
 
   // Examples

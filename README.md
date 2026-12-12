@@ -11,7 +11,7 @@
 - **Message:** underlines pressure signs in a text or email (hurry-up, secrecy, odd ways to pay, fake alarms and more) and explains each one.
 - **Link:** shows the website a link really belongs to, and flags lookalike letters, shortened links and number addresses.
 - **Command:** describes a Terminal command in plain words and points out common tricks.
-- **Photo:** drop a picture to see the details stored inside it, such as where and when it was taken, the camera, and any program or prompt named in the file. Handy before you share a photo.
+- **Photo:** drop a picture to see the details stored inside it, such as where and when it was taken, the camera, and any program or prompt named in the file. Handy before you share a photo. If the picture holds a QR code, Heed reads what it holds and checks it like any link or message.
 - **Voice note or recording:** drop a sound file to see what is stored inside, play it, and get plain tips on what to listen for. Heed does not claim to detect computer-made voices.
 - It reads text only: nothing is run, sent or saved.
 - Links to short, free explanations at [stillsentry.com/learn](https://stillsentry.com/learn/).
@@ -38,6 +38,7 @@ The engines are plain JavaScript: `src/message-check.js`, `src/link-check.js` an
 ## Credits
 
 - Command descriptions are adapted from [tldr-pages](https://github.com/tldr-pages/tldr) (CC BY 4.0).
+- QR codes in pictures are read with [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0).
 - Content credentials in pictures are read with Adobe's [c2pa-web](https://github.com/contentauth/c2pa-js) (MIT), loaded only when a picture has them.
 
 Heed uses the Public Suffix List (Mozilla Public License 2.0) and Unicode confusables data (Unicode License v3) for the Link check, and the Inter typeface (SIL Open Font License 1.1). Details are in `THIRD_PARTY_NOTICES.md`.
