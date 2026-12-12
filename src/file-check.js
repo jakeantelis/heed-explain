@@ -228,11 +228,9 @@
   }
 
   const CLUES = [
-    'Breathing and small noises: a real person breathes, pauses and clears their throat. A voice that never does can be a clue.',
-    'Rhythm: oddly even pace, strange stresses, or answers that come back after a slightly too-long gap.',
-    'Sound of the room: a very clean voice with no room sound, or background noise that changes suddenly.',
-    'Words: the same phrases repeated, odd pronunciation of familiar names, or vague answers when you ask a personal question.',
-    'The ask: urgency, secrecy, or a request for money, codes or gift cards matters more than how the voice sounds.'
+    'The ask comes first: urgency, secrecy, or a request for money, codes or gift cards matters more than how the voice sounds.',
+    'A better test than listening: ask something only the real person would know, or say you will call them back on a number you already have.',
+    'Odd rhythm, repeated phrases or strange pronunciation can happen with computer-made voices, but good ones have none of these, and real people on bad lines have all of them. So hearing nothing odd proves nothing, and hearing something odd proves nothing either.'
   ];
 
   function describeAudio(format, info, size) {

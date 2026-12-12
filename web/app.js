@@ -141,7 +141,7 @@
       card.appendChild(dl); left.appendChild(card);
     }
     for (const n of found.notes) warnings.appendChild(make('li', n));
-    $('headline').textContent = isAudio ? 'Here is what is inside this recording, and what to listen for.' : isPhoto ? (found.sensitive ? 'This picture carries more than you might expect.' : 'Here is what is stored inside this picture.') : 'Heed can’t read this one.';
+    $('headline').textContent = isAudio ? 'Here is what is inside this recording, and what to notice.' : isPhoto ? (found.sensitive ? 'This picture carries more than you might expect.' : 'Here is what is stored inside this picture.') : 'Heed can’t read this one.';
     if (isAudio) {
       $('listen').hidden = false; for (const c of found.clues) $('clues').appendChild(make('li', c));
       $('instead-title').textContent = 'If a voice is pressuring you';

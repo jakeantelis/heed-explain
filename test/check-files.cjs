@@ -96,7 +96,7 @@ const tag = [...frame('TSSE', 'VoiceTool 2'), ...frame('TIT2', 'Hello')];
 const id3 = bytes([...str('ID3'), 3, 0, 0, 0, 0, (tag.length >> 7) & 127, tag.length & 127, ...tag, 0xff, 0xfb, 0x90, 0]);
 r = checkFile(id3);
 assert.equal(r.format, 'MP3'); assert.equal(get(r, 'Program that made it'), 'VoiceTool 2'); assert.equal(get(r, 'Title'), 'Hello');
-assert.ok(r.clues.length >= 4); assert.ok(r.next.length >= 3);
+assert.ok(r.clues.length >= 3); assert.ok(/proves nothing/.test(r.clues.join(" "))); assert.ok(r.next.length >= 3);
 assert.match(r.notes.join(' '), /cannot tell whether a voice belongs to a person/);
 const bare = checkFile(bytes([0xff, 0xfb, 0x90, 0, 0, 0, 0, 0]));
 assert.match(bare.notes.join(' '), /tells you nothing either way/);
