@@ -4,23 +4,23 @@ import AVFoundation
 import ServiceManagement
 
 // Near-black with a green cast and a fine grain. Light sea-green and a dark green for fills, a warm gold only for small accents.
-/// The look follows stillsentry.com: deep teal-blue, soft pale primary buttons, pale ink for emphasis, one quiet blue-teal for quotes from the user's message. One flat system, no gradients.
+/// The look follows stillsentry.com: neutral graphite, white text and a pale primary button; the only color is the logo tile. One flat system, no gradients.
 enum Look {
-    static let canvas = Color(red: 0.051, green: 0.137, blue: 0.161)
-    static let surface = Color(red: 0.075, green: 0.180, blue: 0.208)
-    static let fill = Color(red: 0.102, green: 0.227, blue: 0.259)
-    static let notice = Color(red: 0.067, green: 0.165, blue: 0.192)
-    static let line = Color(red: 0.165, green: 0.290, blue: 0.322)
-    static let ink = Color(red: 0.910, green: 0.941, blue: 0.925)
-    static let muted = Color(red: 0.576, green: 0.647, blue: 0.651)
+    static let canvas = Color(red: 0.055, green: 0.059, blue: 0.067)
+    static let surface = Color(red: 0.086, green: 0.094, blue: 0.106)
+    static let fill = Color(red: 0.114, green: 0.125, blue: 0.141)
+    static let notice = Color(red: 0.082, green: 0.090, blue: 0.102)
+    static let line = Color(red: 0.169, green: 0.180, blue: 0.200)
+    static let ink = Color(red: 0.945, green: 0.949, blue: 0.953)
+    static let muted = Color(red: 0.604, green: 0.624, blue: 0.651)
     /// Text and highlights.
-    static let accent = Color(red: 0.910, green: 0.941, blue: 0.925)
+    static let accent = Color(red: 0.945, green: 0.949, blue: 0.953)
     /// Primary button fill (dark text on top).
-    static let accentFill = Color(red: 0.910, green: 0.941, blue: 0.925)
+    static let accentFill = Color(red: 0.945, green: 0.949, blue: 0.953)
     /// The logo tile.
-    static let tile = Color(red: 0.122, green: 0.333, blue: 0.376)
+    static let tile = Color(red: 0.169, green: 0.341, blue: 0.863)
     /// Only for quotes from the user's own message ("Your words").
-    static let words = Color(red: 0.620, green: 0.769, blue: 0.788)
+    static let words = Color(red: 0.765, green: 0.784, blue: 0.816)
     static let deepGreen = Color.clear
     static let gold = accent
 }
@@ -92,7 +92,7 @@ enum HeedMark {
             let t = rect.insetBy(dx: inset, dy: inset)
             let shape = NSBezierPath(roundedRect: t, xRadius: t.width * 0.225, yRadius: t.width * 0.225)
             NSColor(Look.tile).setFill(); shape.fill()
-            glyph(in: t, scale: 1, main: NSColor(red: 0.91, green: 0.941, blue: 0.925, alpha: 1), bars: NSColor(red: 0.91, green: 0.941, blue: 0.925, alpha: 1))
+            glyph(in: t, scale: 1, main: NSColor.white, bars: NSColor.white)
             return true
         }
         return image

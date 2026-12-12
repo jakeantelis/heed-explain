@@ -2,15 +2,15 @@
    with its own signature: a gold underline and numbered badges on the words that matter. */
 @font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{
-  --bg:#0d2329;--bg2:#0d2329;--glow:transparent;
-  --card:rgba(255,255,255,.045);--card-solid:#132e35;--line:#2a4a52;--line2:rgba(255,255,255,.2);
-  --ink:#e8f0ec;--muted:#93a5a6;--accent:#e8f0ec;--gold:#9ec4c9;--on-accent:#0d2329;
-  --notice:#0f2830;--shadow:0 24px 60px rgba(0,0,0,.35);--focus:#9ec4c9;
+  --bg:#0e0f11;--bg2:#0e0f11;--glow:transparent;
+  --card:rgba(255,255,255,.045);--card-solid:#16181b;--line:#2b2e33;--line2:rgba(255,255,255,.2);
+  --ink:#f1f2f3;--muted:#9a9fa6;--accent:#f1f2f3;--gold:#c3c8d0;--on-accent:#0e0f11;
+  --notice:#15171a;--shadow:0 24px 60px rgba(0,0,0,.35);--focus:#c3c8d0;
   --mono:ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:dark light}
 @media (prefers-color-scheme:light){:root{
   --bg:#f4f5f8;--bg2:#f4f5f8;--glow:transparent;
   --card:rgba(255,255,255,.62);--card-solid:#fafbfd;--line:rgba(25,35,55,.14);--line2:rgba(25,35,55,.28);
-  --ink:#16202f;--muted:#566070;--accent:#0f5f66;--gold:#0f5f66;--on-accent:#fff;
+  --ink:#16202f;--muted:#566070;--accent:#1f2328;--gold:#4a5058;--on-accent:#fff;
   --notice:#dde4f2;--shadow:0 20px 50px rgba(25,35,55,.12)}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}html.big{zoom:1.2}
@@ -76,19 +76,19 @@ h2{margin:0;font-size:clamp(24px,3.4vw,34px);letter-spacing:-.04em;font-weight:6
 .notice li{padding:12px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.55}
 .notice li:first-child{border-top:0;padding-top:0}
 .notice li strong{font-weight:650}
-.notice li .n{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;margin-right:8px;font:650 11px Inter,sans-serif;background:#1f5560;color:#e8f0ec}
+.notice li .n{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;margin-right:8px;font:650 11px Inter,sans-serif;background:#2b2e33;color:#f1f2f3}
 .notice a{font-size:14px;font-weight:600}
 .addresses{margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .msg,.lcard,.facts,.preview{background:var(--card-solid);border:1px solid var(--line);border-radius:20px;padding:20px 22px}
 .msg{font-size:17px;line-height:1.95;white-space:pre-wrap;overflow-wrap:anywhere}
 mark{background:none;color:inherit;text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:6px}
-mark::after{content:attr(data-n);font:650 10px/1 Inter,sans-serif;vertical-align:super;margin-left:3px;padding:2px 6px;border-radius:999px;background:#1f5560;color:#e8f0ec}
+mark::after{content:attr(data-n);font:650 10px/1 Inter,sans-serif;vertical-align:super;margin-left:3px;padding:2px 6px;border-radius:999px;background:#2b2e33;color:#f1f2f3}
 .lcard{margin-top:14px}.lcard:first-child{margin-top:0}
 .lcard code{display:block;font:15px/1.7 var(--mono);overflow-wrap:anywhere;text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:5px}
 .lcard p{margin:10px 0 0;font-size:15px;color:var(--muted)}.lcard .site{color:var(--ink)}.lcard .site strong{font-weight:650}
 .steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
 .steps li{counter-increment:s;background:var(--card-solid);border:1px solid var(--line);border-radius:18px;padding:16px 18px 16px 58px;position:relative}
-.steps li::before{content:counter(s);position:absolute;left:18px;top:17px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:650 12px Inter,sans-serif;background:#1f5560;color:#e8f0ec}
+.steps li::before{content:counter(s);position:absolute;left:18px;top:17px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:650 12px Inter,sans-serif;background:#2b2e33;color:#f1f2f3}
 .steps .within{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .steps code{font:14.5px/1.7 var(--mono);text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:5px;overflow-wrap:anywhere}
 .steps p{margin:8px 0 0;font-size:15px;color:var(--muted)}.steps .inner{margin-left:18px}
