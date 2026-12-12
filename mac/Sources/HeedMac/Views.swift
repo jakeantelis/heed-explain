@@ -144,11 +144,11 @@ struct FootButton: View {
     @State private var over = false
     var body: some View {
         Button(action: run) {
-            VStack(spacing: 3) {
-                Image(systemName: icon).font(.system(size: 14)).frame(height: 16)
+            VStack(spacing: 2) {
+                Image(systemName: icon).font(.system(size: 13)).frame(height: 15)
                 Text(title).font(.system(size: 9.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .foregroundColor(over ? Look.ink : Look.muted).frame(maxWidth: .infinity).padding(.vertical, 6).contentShape(Rectangle())
+            .foregroundColor(over ? Look.ink : Look.muted).frame(maxWidth: .infinity).padding(.vertical, 3).contentShape(Rectangle())
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(over ? 0.07 : 0)))
         }
         .buttonStyle(.plain).onHover { over = $0 }.help(help).accessibilityLabel(help)
@@ -618,7 +618,7 @@ struct ContentView: View {
     private var mainBody: some View {
         ZStack {
             Look.canvas
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 10) {
                 header
                 if panelOpen {
                     Button(action: { model.showSetup = false; model.showAfter = false; model.showPrivacy = false }) { Label("Back", systemImage: "chevron.left") }
@@ -628,12 +628,12 @@ struct ContentView: View {
                     conversation
                     chips
                     composer
-                    Text("Clues, not a verdict. Check another way, using a number or website you already have.")
+                    Text("Clues, not a verdict. Check another way, with a number you already have.")
                         .font(.system(size: 11)).foregroundColor(Look.muted).frame(maxWidth: .infinity).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
                 footer
             }
-            .padding(24)
+            .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 8)
         }
         .frame(minWidth: 440, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 760, maxHeight: .infinity)
         .foregroundColor(Look.ink)
@@ -653,9 +653,9 @@ struct ContentView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
             Image(nsImage: HeedMark.tile(pixels: 160)).resizable().interpolation(.high)
-            .frame(width: 38, height: 38).accessibilityHidden(true)
+            .frame(width: 32, height: 32).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text("HEED").font(.system(size: 20, weight: .semibold)).tracking(4).foregroundColor(Look.ink)
+                Text("HEED").font(.system(size: 17, weight: .semibold)).tracking(4).foregroundColor(Look.ink)
                 Text("Pause. Look closer. · by StillSentry").font(.system(size: 12)).foregroundColor(Look.muted)
             }
             Spacer()
@@ -797,8 +797,8 @@ struct ContentView: View {
             }.buttonStyle(.plain).disabled(draft.isEmpty).help("Check it").accessibilityLabel("Check it")
                 .scaleEffect(draft.isEmpty ? 0.9 : 1).animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.55), value: draft.isEmpty)
         }
-        .padding(8)
-        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Look.surface))
+        .padding(6)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.surface))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(typing || !draft.isEmpty ? Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.7) : Look.line, lineWidth: 1))
         .shadow(color: Color(red: 0.271, green: 0.455, blue: 0.961).opacity(typing ? 0.28 : 0), radius: 10)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: typing)
