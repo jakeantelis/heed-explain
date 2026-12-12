@@ -31,6 +31,8 @@ Most tools answer "is this a scam?" That is the wrong question to hand to softwa
 
 Heed never says something is real, fake, safe or a scam. It gives clues, not verdicts, and it says so on every result.
 
+Heed is a mix of education and awareness. It is not a cloud service: nothing is uploaded, nothing is stored, and it does not watch your messages or your screen in the background. It only looks at what you hand it, when you hand it.
+
 ## What it checks
 
 | You give it | Heed points out |
