@@ -67,7 +67,17 @@ enum FileInspector {
     }
 
     /// `addressCheck` runs the shared link check on the download address (supplied by the app so this file stays on its own).
-    static func inspect(_ url: URL, addressCheck: ((String) -> Outcome?)? = nil) -> Outcome {
+    /// The last part of a zip, where its list of names is kept, and the size of the whole file. Only reads.
+    private static func zipTail(_ url: URL) -> (tail: Data, size: Int)? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let size = try? handle.seekToEnd() else { return nil }
+        let want: UInt64 = 4 * 1024 * 1024
+        guard (try? handle.seek(toOffset: size > want ? size - want : 0)) != nil, let tail = try? handle.readToEnd() else { return nil }
+        return (tail, Int(size))
+    }
+
+    static func inspect(_ url: URL, addressCheck: ((String) -> Outcome?)? = nil, zipCheck: ((Data, Int) -> ZipOutcome?)? = nil) -> Outcome {
         let path = url.path
         let ext = url.pathExtension.lowercased()
         let name = url.lastPathComponent
@@ -85,7 +95,14 @@ enum FileInspector {
             return Outcome(empty: false, mode: "file", headline: "Heed could not find that file.", blocks: [], limits: limits, summary: nil)
         }
 
-        if signable.contains(ext) {
+        var zip: ZipOutcome?
+        if ext == "zip", !isDir.boolValue, let part = zipTail(url) { zip = zipCheck?(part.tail, part.size) }
+
+        if let zip = zip {
+            for fact in zip.facts where fact.count == 2 && fact[0] != "Kind of file" { add(fact[0], fact[1], false) }
+            for note in zip.notes { add("What to notice", note, false) }
+            flagged += zip.flagged
+        } else if signable.contains(ext) {
             if ext == "pkg" || ext == "mpkg" {
                 inspectInstaller(path, add: add)
             } else {
@@ -94,7 +111,7 @@ enum FileInspector {
         } else {
             add("Kind of file", isDir.boolValue
                 ? "This is a folder or bundle Heed does not know how to read. It only shows where it came from, below."
-                : "Heed does not read inside this kind of file (." + (ext.isEmpty ? "no extension" : ext) + "). Apps, disk images (.dmg) and installers (.pkg) can be checked. It only shows where the file came from, below.", false)
+                : "Heed does not read inside this kind of file (." + (ext.isEmpty ? "no extension" : ext) + "). Apps, zips, disk images (.dmg) and installers (.pkg) can be checked. It only shows where the file came from, below.", false)
         }
 
         let h = history(path)
@@ -111,11 +128,15 @@ enum FileInspector {
         }
 
         let headline: String
-        if flagged > 0 { headline = flagged == 1 ? "One thing worth a second look" : "\(flagged) things worth a second look" }
+        if let zip = zip, flagged == 0 { headline = zip.headline }
+        else if flagged > 0 { headline = flagged == 1 ? "One thing worth a second look" : "\(flagged) things worth a second look" }
         else if signable.contains(ext) { headline = "Nothing it knows. That doesn’t mean it’s who it says." }
         else { headline = "Heed does not read this kind of file." }
-        let summary = "Heed looked at " + name + ":\n" + lines.map { "- " + $0 }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
-        return Outcome(empty: false, mode: "file", headline: headline, blocks: blocks, limits: limits, summary: summary)
+        let said = zip?.limits ?? limits
+        // The names found inside a zip stay out of the text people copy and send.
+        if zip != nil { lines = lines.filter { $0.hasPrefix("What to notice") || $0.hasPrefix("Where it came from") || $0.hasPrefix("About the download") } }
+        let summary = "Heed looked at " + name + ":\n" + lines.map { "- " + $0 }.joined(separator: "\n") + "\n(" + headline + " " + said + ")"
+        return Outcome(empty: false, mode: "file", headline: headline, blocks: blocks, limits: said, summary: summary)
     }
 
     private static func inspectSigned(_ path: String, ext: String, add: (String, String, Bool) -> Void) {

@@ -19,6 +19,15 @@ struct Outcome: Decodable {
     let summary: String?
 }
 
+/// What the shared zip lister found: the names' details and the notes about them.
+struct ZipOutcome: Decodable {
+    let headline: String
+    let flagged: Int
+    let facts: [[String]]
+    let notes: [String]
+    let limits: String
+}
+
 /// Runs the shared Heed engine (the same JavaScript the web page uses) inside Apple's JavaScriptCore.
 /// Nothing here opens a network connection, runs what you paste, or saves it.
 final class Engine {
@@ -49,6 +58,14 @@ final class Engine {
 
     func askNote(summary: String?) -> String? {
         context.objectForKeyedSubscript("heedAskText")?.call(withArguments: [summary ?? ""])?.toString()
+    }
+
+    /// Lists the names inside a zip from the end of the file. Nothing is unpacked.
+    func zip(tail: Data, size: Int) -> ZipOutcome? {
+        guard let text = String(data: tail, encoding: .isoLatin1),
+              let json = context.objectForKeyedSubscript("heedZipJSON")?.call(withArguments: [text, size])?.toString(),
+              let data = json.data(using: .utf8) else { return nil }
+        return try? JSONDecoder().decode(ZipOutcome.self, from: data)
     }
 
     func run(_ text: String) -> Outcome? {

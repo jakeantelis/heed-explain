@@ -258,10 +258,13 @@
     const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
     if (!b.length) return { empty: true };
     const size = totalSize || b.length;
+    // Zip files are read by zip-check.js, which only needs the list at the end of the file.
+    const Zip = root.HeedZip || (typeof require === 'function' ? require('./zip-check.js') : null);
+    if (Zip && Zip.isZip(b) && b.length >= size) return Zip.checkZip(b, size);
     const out = { empty: false, kind: 'unknown', format: '', facts: [], notes: [], clues: [], next: [], limits: LIMITS, tooBig: false };
     if (size > MAX_BYTES) { out.tooBig = true; out.notes.push('This file is too large to read in the page. Heed reads files up to 60 MB.'); return out; }
     const det = detect(b); out.kind = det.kind; out.format = det.format;
-    if (det.kind === 'unknown') { out.notes.push('Heed can read JPEG, PNG and WebP pictures and WAV, MP3 and M4A sound files. This looks like something else.'); return out; }
+    if (det.kind === 'unknown') { out.notes.push('Heed can read JPEG, PNG and WebP pictures and WAV, MP3 and M4A sound files, and list what is inside a zip. This looks like something else.'); return out; }
     if (det.kind === 'photo') {
       if (det.unreadable) { out.facts.push(['Kind of file', det.format], ['Size', human(size)]); out.notes.push('Heed cannot read the details of ' + det.format + ' pictures yet. Try a JPEG, PNG or WebP copy.'); return out; }
       const info = { text: [] };

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Heed: Pause. Look closer.</title>
-<meta name="description" content="Paste a message, link or Terminal command, or drop a photo or voice note, and Heed points out what to notice, in plain words. It reads on your device. Nothing is run, sent or saved.">
+<meta name="description" content="Paste a message, link or Terminal command, or drop a photo, voice note or zip, and Heed points out what to notice, in plain words. It reads on your device. Nothing is run, sent or saved.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; font-src 'self'; worker-src 'self' blob:; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -33,11 +33,11 @@
     <div class="card input-card" id="dropzone">
       <label for="cmd" class="sr" id="label">Paste a message, link or command</label>
       <textarea id="cmd" spellcheck="false" autocomplete="off" autocapitalize="off" rows="4" placeholder="Paste a message, link or Terminal command…"></textarea>
-      <div class="drop-hint" aria-hidden="true">Drop a photo or voice note here</div>
+      <div class="drop-hint" aria-hidden="true">Drop a photo, voice note or zip here</div>
       <div class="actions">
-        <button id="pick" class="btn primary" type="button">Choose a photo or voice note</button>
+        <button id="pick" class="btn primary" type="button">Choose a photo, voice note or zip</button>
         <button id="mic" class="btn quiet" type="button">Listen with the microphone</button>
-        <input id="file" type="file" accept="image/*,audio/*,.m4a,.mp3,.wav,.heic" hidden>
+        <input id="file" type="file" accept="image/*,audio/*,.m4a,.mp3,.wav,.heic,.zip,application/zip" hidden>
         <button id="clear" class="btn quiet" type="button">Clear</button>
         <span id="mic-note" class="mic-note" role="status" aria-live="polite"></span>
         <span class="spacer"></span>
@@ -157,6 +157,7 @@
 <script src="../src/summary.js"></script>
 <script src="../src/data/tldr-data.js"></script>
 <script src="../src/paste-check.js"></script>
+<script src="../src/zip-check.js"></script>
 <script src="../src/file-check.js"></script>
 <script src="../src/vendor/libphonenumber.js"></script>
 <script src="../src/phone-check.js"></script>

@@ -8,7 +8,7 @@
   const plural = (n, one, many) => (n === 1 ? one : many);
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const TITLES = { message: 'What to notice in this message', link: 'Where this link goes', command: 'What it appears to do', photo: 'Inside this picture', audio: 'Inside this recording', number: 'What to notice about this number', headers: 'What the email details say' };
+  const TITLES = { zip: 'Inside this zip', message: 'What to notice in this message', link: 'Where this link goes', command: 'What it appears to do', photo: 'Inside this picture', audio: 'Inside this recording', number: 'What to notice about this number', headers: 'What the email details say' };
   const EXAMPLES = [
     ['Alarming message', 'URGENT: Your account has been suspended. Act now to avoid closure. Call 555-0100 immediately and pay with gift cards to restore access. Do not tell anyone.'],
     ['Family in trouble', 'Hi Gran, I lost my phone, this is my new number. I’m in a bit of trouble and need money fast. Please don’t tell Mom.'],
@@ -19,6 +19,7 @@
   ];
   const ASSURE_TEXT = $('assure-text').textContent;
   const ASSURE_FILE = 'Heed can’t tell you whether a picture or voice is real or computer-made, and it can’t promise either way. If it finds nothing, that doesn’t mean it is genuine. If it finds something, that doesn’t prove it is not. Use it as a prompt to pause, then check another way: ask the person who sent it, using a number or app you already have.';
+  const ASSURE_ZIP = 'Heed only read the list of names inside this zip. It did not unpack it or look inside any file, so it can’t tell you whether anything in it is all right to open. If it finds nothing in the names, that doesn’t mean the files are fine. If you did not expect this file, ask the sender through a number or app you already have.';
   const INSTEAD = $('instead-list').cloneNode(true);
 
   let mode = 'message', manual = false, last = null, objectUrl = '', timer = 0;
@@ -124,7 +125,18 @@
     return found.limits;
   }
 
+  function renderZip(found) {
+    $('assure-text').textContent = ASSURE_ZIP;
+    const card = make('div', '', 'facts'); const dl = make('dl');
+    for (const [k, v] of found.facts) { dl.appendChild(make('dt', k)); dl.appendChild(make('dd', v)); }
+    card.appendChild(dl); left.appendChild(card);
+    for (const n of found.notes) warnings.appendChild(make('li', n));
+    $('headline').textContent = found.headline;
+    return found.limits;
+  }
+
   function renderFile(found, file) {
+    if (found.kind === 'zip') return renderZip(found);
     $('assure-text').textContent = ASSURE_FILE;
     const isPhoto = found.kind === 'photo', isAudio = found.kind === 'audio';
     if (isPhoto && !/cannot read the details/.test(found.notes.join(' '))) {
@@ -330,12 +342,17 @@
     reset(); input.value = '';
     for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-pressed', 'false');
     let found, bytes; const seq = ++fileSeq;
-    try { bytes = new Uint8Array(await file.slice(0, 8 * 1024 * 1024).arrayBuffer()); found = checkFile(bytes, file.size); } catch (e) { found = { empty: true }; }
+    try {
+      bytes = new Uint8Array(await file.slice(0, 8 * 1024 * 1024).arrayBuffer());
+      // A zip keeps its list of names at the end, so that is the part to read, however large the file is.
+      const Zip = window.HeedZip;
+      found = Zip.isZip(bytes) ? Zip.checkZip(new Uint8Array(await file.slice(Math.max(0, file.size - Zip.TAIL)).arrayBuffer()), file.size) : checkFile(bytes, file.size);
+    } catch (e) { found = { empty: true }; }
     if (seq !== fileSeq) return;
     if (found.empty) { result.hidden = true; return; }
     last = { mode: 'file', found };
     const limits = renderFile(found, file);
-    finish(limits, found.kind === 'photo' ? TITLES.photo : found.kind === 'audio' ? TITLES.audio : 'This file');
+    finish(limits, found.kind === 'photo' ? TITLES.photo : found.kind === 'audio' ? TITLES.audio : found.kind === 'zip' ? TITLES.zip : 'This file');
     result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
     if (found.kind === 'photo' && found.found && found.found.credentials) readCredentials(file, bytes, seq);
     if (found.kind === 'photo' || found.kind === 'audio') addGuide();

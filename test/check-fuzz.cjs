@@ -20,6 +20,28 @@ for (let i = 0; i < 1500; i++) {
   for (let j = h.length; j < b.length; j++) b[j] = Math.floor(rnd() * 256);
   timed(() => { JSON.stringify(checkFile(new Uint8Array(b), 'x.' + pick(['jpg', 'png', 'wav', 'mp3', 'm4a']))); });
 }
+// Zips: random bytes after a zip start, and a real end record pointing at random directory bytes.
+const { checkZip, checkZipText } = require('../src/zip-check.js');
+for (let i = 0; i < 3000; i++) {
+  const body = Buffer.alloc(Math.floor(rnd() * rnd() * 3000));
+  for (let j = 0; j < body.length; j++) body[j] = rnd() < .3 ? pick([0x50, 0x4b, 1, 2, 5, 6, 0, 0xff, 46, 47, 92]) : Math.floor(rnd() * 256);
+  if (body.length > 50 && rnd() < .8) Buffer.from([0x50, 0x4b, 1, 2]).copy(body, 0);
+  const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(Math.floor(rnd() * 65536), 10);
+  end.writeUInt32LE(rnd() < .7 ? body.length : Math.floor(rnd() * 4294967296), 12);
+  end.writeUInt32LE(Math.floor(rnd() * 4294967296), 16);
+  const z = new Uint8Array(Buffer.concat([body, end]));
+  timed(() => { JSON.stringify(checkZip(z, z.length)); JSON.stringify(checkFile(new Uint8Array(Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4]), z])))); });
+}
+// Worst cases: a full-size tail of nothing, and very long awkward names.
+for (const b of [new Uint8Array(4 * 1024 * 1024), new Uint8Array(4 * 1024 * 1024).fill(0x50)]) timed(() => checkZip(b, b.length));
+for (const nm of [' '.repeat(60000) + 'x', '.'.repeat(60000) + 'exe', 'a.pdf' + ' .'.repeat(30000) + 'z', '../'.repeat(20000)]) {
+  const name = Buffer.from(nm), h = Buffer.alloc(46); h.writeUInt32LE(0x02014b50, 0); h.writeUInt16LE(name.length, 28);
+  const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(1, 10); end.writeUInt32LE(46 + name.length, 12);
+  timed(() => checkZip(new Uint8Array(Buffer.concat([h, name, end])), 100000));
+}
+assert.equal(checkZipText('', 0).readable, false);
+
 const dir = path.join(__dirname, 'fixtures');
 if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir).filter(x => /\.(png|jpe?g)$/.test(x))) { const b = fs.readFileSync(path.join(dir, f)); for (let k = 0; k < b.length; k += Math.max(1, Math.floor(b.length / 100))) timed(() => checkFile(new Uint8Array(b.subarray(0, k)), f)); }
 assert.ok(slowest < 2000, 'a check took ' + slowest + ' ms on junk input');
