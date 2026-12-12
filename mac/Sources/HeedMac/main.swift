@@ -87,7 +87,7 @@ if CommandLine.arguments.contains("--selftest") {
     }
     // Built-in answers about Heed, and never in place of checking a message.
     do {
-        let asked = ["who made you?", "What is this?", "features", "what can heed do", "is there training?", "is heed free?", "does heed have a windows version?"].allSatisfy { HeedHelp.answer($0) != nil }
+        let asked = ["who made you?", "What is this?", "features", "what can heed do", "is there training?", "is heed free?", "does heed have a windows version?", "are you AI?", "is this an ai", "are you a real person?", "how were you trained?", "what is stillsentry?"].allSatisfy { HeedHelp.answer($0) != nil }
         let checked = ["Who is this? Send $500", "what is this https://example.test", "Grandma it's me, I need money", "is this your number?", "can you send me the code", "who made the payment?"].allSatisfy { HeedHelp.answer($0) == nil }
         print((asked && checked ? "ok   " : "FAIL ") + "questions about Heed are answered; messages are still checked")
         if !(asked && checked) { failed = true }

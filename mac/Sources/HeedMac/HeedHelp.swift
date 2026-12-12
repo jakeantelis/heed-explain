@@ -14,6 +14,12 @@ enum HeedHelp {
         guard t.count <= 80, t.range(of: #"https?://|www\.|[$£€]\s?\d|\d{4,}"#, options: .regularExpression) == nil else { return nil }
         func has(_ p: String) -> Bool { t.range(of: p, options: .regularExpression) != nil }
         func more(_ title: String, _ body: String) -> HeedAnswer { HeedAnswer(title: title, body: body, link: site, linkTitle: "More at stillsentry.com") }
+        if has(#"^((are|r) (you|u) (an? )?(ai|a\.i\.|bot|chatbot|robot|human|real|a real person)|(is|does) (this|heed|it) (an? )?(use )?(ai|a\.i\.|a chatbot)|what (ai|model) (are you|is this|do you use)|how (were|are) you trained)\??$"#) {
+            return more("Not an AI chatbot", "I’m not an AI that writes replies, and I wasn’t trained on your messages. My answers about Heed and StillSentry are written ahead of time, and messages are checked with fixed rules. To read pictures and speech, Heed uses Apple’s recognition on this Mac. Nothing you type is sent anywhere.")
+        }
+        if has(#"^(what (is|'s) still ?sentry|who is still ?sentry|about still ?sentry)\??$"#) {
+            return more("StillSentry", "StillSentry makes Heed and offers free lessons and guides on spotting scams.")
+        }
         if has(#"^(who (made|makes|built|created|owns) (you|heed|this( app)?)|who are you (made|built) by)\??$"#) {
             return more("Who made Heed", "StillSentry, from Antelis Labs LLC.")
         }
