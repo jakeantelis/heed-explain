@@ -5,6 +5,7 @@
   'use strict';
 
   const CLOSING = 'Heed gives clues, not verdicts. It cannot tell you whether this is real or fake, and it gives no guarantee either way. Check another way: contact the company or person using a number or website you already have.';
+  const safe = s => (/[^\x00-\x7f]/.test(s) ? 'a name with letters from other alphabets' : s);
   const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
   function summarise(mode, found) {
@@ -16,7 +17,7 @@
         const phrases = m.phrases.map(p => '“' + clip(p.text, 60) + '”').join(', ');
         lines.push((i + 1) + '. ' + m.label + ': ' + phrases + '. ' + m.note);
       });
-      for (const l of found.links || []) lines.push('Link: ' + clip(l.text, 80) + (l.site ? ' (the website is really ' + l.site + ')' : '') + '. ' + l.notes.join(' '));
+      for (const l of found.links || []) lines.push('Link: ' + clip(l.text, 80) + (l.site ? ' (the website is really ' + safe(l.site) + ')' : '') + '. ' + l.notes.join(' '));
       for (const g of found.general || []) lines.push(g);
     } else if (mode === 'file') {
       // Notes only. The details inside a file (such as a place) are never copied.
@@ -25,7 +26,7 @@
       for (const n of found.next || []) lines.push('- ' + n);
     } else if (mode === 'link') {
       lines.push('Heed looked at a link:');
-      for (const l of found.links) lines.push('- ' + clip(l.text, 80) + (l.site ? ' (the website is really ' + l.site + ')' : '') + '. ' + l.notes.join(' '));
+      for (const l of found.links) lines.push('- ' + clip(l.text, 80) + (l.site ? ' (the website is really ' + safe(l.site) + ')' : '') + '. ' + l.notes.join(' '));
       if (!found.links.length) lines.push('Heed found no link in the text.');
     } else {
       lines.push('Heed looked at a Terminal command:');

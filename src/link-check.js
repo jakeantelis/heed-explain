@@ -15,6 +15,20 @@
 
   const realSite = host => Psl.registrableDomain(host);
 
+  // Uses the browser's own URL reader when there is one. Elsewhere (for example inside the Mac app) a small reader gives the same fields.
+  function parseUrl(full) {
+    if (typeof URL === 'function') return new URL(full);
+    const m = /^https?:\/\/([^/?#]*)/i.exec(full);
+    if (!m) throw new Error('not a web address');
+    let auth = m[1], username = '', password = '';
+    const at = auth.lastIndexOf('@');
+    if (at >= 0) { const cred = auth.slice(0, at).split(':'); username = cred[0]; password = cred.slice(1).join(':'); auth = auth.slice(at + 1); }
+    const pm = /^(.*?)(?::(\d*))?$/.exec(auth);
+    const hostname = pm[1].toLowerCase(), port = pm[2] || '';
+    if (!hostname || /[\s<>\\^|{}]/.test(hostname)) throw new Error('not a web address');
+    return { hostname, username, password, port };
+  }
+
   function checkOne(raw) {
     const text = trimEnd(raw);
     const item = { text: clip(text, 160), host: '', site: '', notes: [], flagged: false };
@@ -26,7 +40,7 @@
       return item;
     }
     let url;
-    try { url = new URL(/^https?:\/\//i.test(text) ? text : 'https://' + text); } catch (e) { item.notes.push('Heed could not read this as a web address.'); item.flagged = true; return item; }
+    try { url = parseUrl(/^https?:\/\//i.test(text) ? text : 'https://' + text); } catch (e) { item.notes.push('Heed could not read this as a web address.'); item.flagged = true; return item; }
     const host = url.hostname.toLowerCase();
     item.host = host;
     item.site = realSite(host);

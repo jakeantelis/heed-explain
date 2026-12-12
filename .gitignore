@@ -3,3 +3,5 @@ node_modules/
 *.log
 .env
 .env.*
+mac/.build/
+mac/Sources/HeedMac/Resources/engine.js

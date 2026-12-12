@@ -1,0 +1,40 @@
+import Foundation
+import JavaScriptCore
+
+struct Block: Decodable, Identifiable {
+    let title: String
+    let body: String
+    let learn: String?
+    var id: String { title + body }
+}
+
+struct Outcome: Decodable {
+    let empty: Bool
+    let mode: String
+    let headline: String?
+    let blocks: [Block]?
+    let limits: String?
+    let summary: String?
+}
+
+/// Runs the shared Heed engine (the same JavaScript the web page uses) inside Apple's JavaScriptCore.
+/// Nothing here opens a network connection, runs what you paste, or saves it.
+final class Engine {
+    private let context: JSContext
+
+    init?() {
+        guard let url = Bundle.module.url(forResource: "engine", withExtension: "js"),
+              let source = try? String(contentsOf: url, encoding: .utf8),
+              let context = JSContext() else { return nil }
+        context.exceptionHandler = { _, error in NSLog("Heed engine error: %@", error?.toString() ?? "unknown") }
+        context.evaluateScript(source)
+        self.context = context
+    }
+
+    func run(_ text: String) -> Outcome? {
+        guard let fn = context.objectForKeyedSubscript("heedRunJSON"),
+              let json = fn.call(withArguments: [text])?.toString(),
+              let data = json.data(using: .utf8) else { return nil }
+        return try? JSONDecoder().decode(Outcome.self, from: data)
+    }
+}

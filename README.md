@@ -39,6 +39,10 @@ The engines are plain JavaScript: `src/message-check.js`, `src/link-check.js` an
 
 Heed uses the Public Suffix List (Mozilla Public License 2.0) and Unicode confusables data (Unicode License v3) for the Link check, and the Inter typeface (SIL Open Font License 1.1). Details are in `THIRD_PARTY_NOTICES.md`.
 
+## Mac app (prototype)
+
+`mac/` is a small menu-bar app that runs the exact same engine files through Apple's JavaScriptCore, so the web page and the app always behave alike. Build it with `mac/build.sh`. It reads the clipboard only when you press the button.
+
 ## Licence
 
 Code is MIT (see `LICENSE`). The names and logos are not licensed (see `TRADEMARK.md`).

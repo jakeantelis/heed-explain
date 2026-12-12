@@ -1,0 +1,10 @@
+#!/bin/sh
+# Joins the shared Heed engine files (../src) into one file for the Mac app, then builds it.
+# The Mac app runs exactly the same logic as the web page, through Apple's JavaScriptCore.
+set -e
+cd "$(dirname "$0")"
+S=../src
+cat $S/data/psl-data.js $S/psl.js $S/data/confusables-data.js $S/lookalike.js $S/link-check.js \
+    $S/message-check.js $S/summary.js $S/paste-check.js $S/runner.js > Sources/HeedMac/Resources/engine.js
+printf '\nfunction heedRunJSON(t){return JSON.stringify(HeedRun.run(t));}\n' >> Sources/HeedMac/Resources/engine.js
+swift build "$@"

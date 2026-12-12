@@ -414,34 +414,4 @@
 
   if (typeof module !== 'undefined') { module.exports = { explain, LIMIT, LIMITS }; return; }
   root.PasteCheck = { explain, LIMIT, LIMITS };
-
-  const doc = root.document;
-  const box = doc.querySelector('#paste'), input = doc.querySelector('#paste-input'), out = doc.querySelector('#paste-result');
-  if (!box) return;
-  const add = (parent, tag, text, cls) => { const el = doc.createElement(tag); if (text) el.textContent = text; if (cls) el.className = cls; parent.appendChild(el); return el; };
-  function show() {
-    const found = explain(input.value);
-    out.textContent = '';
-    if (found.empty) { add(out, 'p', 'Paste or type a command first.'); return; }
-    add(out, 'h3', 'What this command appears to do');
-    if (found.warnings.length) {
-      const list = add(add(out, 'div', '', 'paste-warnings'), 'ul');
-      for (const w of found.warnings) add(list, 'li', w);
-    } else add(out, 'p', 'I did not spot a warning pattern I know. That is not a sign that it is all right to run.');
-    const steps = add(out, 'ol', '', 'paste-steps');
-    for (const s of found.steps) {
-      const item = add(steps, 'li', '', s.depth ? 'paste-inner' : '');
-      if (s.within) add(item, 'small', s.within);
-      add(item, 'code', s.code);
-      for (const note of s.notes) add(item, 'p', note);
-    }
-    if (found.addresses.length) add(out, 'p', 'Web addresses in the text (don’t visit them to find out): ' + found.addresses.join(', '), 'paste-addresses');
-    add(out, 'p', found.limits, 'paste-limits');
-  }
-  doc.querySelector('#paste-check').addEventListener('click', show);
-  doc.querySelector('#paste-clear').addEventListener('click', () => { input.value = ''; out.textContent = ''; input.focus(); });
-  input.addEventListener('input', () => { out.textContent = ''; });
-  box.hidden = false;
-  const jump = doc.querySelector('#paste-jump');
-  if (jump) jump.hidden = false;
 })(typeof window !== 'undefined' ? window : globalThis);

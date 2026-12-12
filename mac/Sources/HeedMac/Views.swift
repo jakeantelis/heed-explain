@@ -1,0 +1,115 @@
+import SwiftUI
+import AppKit
+
+// Same family as the StillSentry app: graphite with a sea-green tint, Heed's gold underline as its own signature.
+enum Look {
+    static let canvas = Color(red: 0.059, green: 0.078, blue: 0.075)
+    static let surface = Color(red: 0.090, green: 0.118, blue: 0.114)
+    static let notice = Color(red: 0.110, green: 0.169, blue: 0.149)
+    static let ink = Color(red: 0.929, green: 0.929, blue: 0.925)
+    static let muted = Color(red: 0.62, green: 0.68, blue: 0.64)
+    static let accent = Color(red: 0.663, green: 0.812, blue: 0.769)
+    static let gold = Color(red: 0.835, green: 0.725, blue: 0.518)
+}
+
+final class Model: ObservableObject {
+    @Published var text = ""
+    @Published var outcome: Outcome?
+    @Published var copied = false
+    let engine = Engine()
+
+    func check() {
+        copied = false
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { outcome = nil; return }
+        outcome = engine?.run(text)
+    }
+
+    /// Reads the clipboard only when you press the button.
+    func checkClipboard() {
+        text = NSPasteboard.general.string(forType: .string) ?? ""
+        check()
+    }
+
+    func copySummary() {
+        guard let summary = outcome?.summary else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(summary, forType: .string)
+        copied = true
+    }
+
+    func clear() { text = ""; outcome = nil; copied = false }
+}
+
+struct ContentView: View {
+    @ObservedObject var model: Model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Heed").font(.system(size: 17, weight: .semibold))
+                Text("by StillSentry").font(.system(size: 12)).foregroundColor(Look.muted)
+                Spacer()
+                Button("Clear") { model.clear() }.buttonStyle(.plain).foregroundColor(Look.muted).font(.system(size: 12))
+            }
+
+            ZStack(alignment: .topLeading) {
+                TextEditor(text: $model.text)
+                    .font(.system(size: 13, design: .monospaced))
+                    .scrollContentBackground(.hidden)
+                    .padding(6)
+                    .frame(height: 96)
+                    .background(Look.surface)
+                    .cornerRadius(10)
+                    .onChange(of: model.text) { _ in model.check() }
+                if model.text.isEmpty {
+                    Text("Paste a message, link or Terminal command…")
+                        .font(.system(size: 13)).foregroundColor(Look.muted).padding(.horizontal, 12).padding(.vertical, 14).allowsHitTesting(false)
+                }
+            }
+
+            Button(action: { model.checkClipboard() }) {
+                Text("Check what I copied").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent).tint(Look.accent).foregroundColor(Look.canvas).controlSize(.large)
+
+            if let out = model.outcome, !out.empty {
+                Text(out.headline ?? "").font(.system(size: 13, weight: .medium)).foregroundColor(Look.accent)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(out.blocks ?? []) { block in
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(block.title).font(.system(size: 13, weight: .semibold)).underline(true, color: Look.gold)
+                                Text(block.body).font(.system(size: 12.5)).foregroundColor(Look.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                                if let learn = block.learn, let url = URL(string: "https://stillsentry.com/learn/#" + learn) {
+                                    Link("Learn more", destination: url).font(.system(size: 12, weight: .semibold)).foregroundColor(Look.gold)
+                                }
+                            }
+                            .padding(10).frame(maxWidth: .infinity, alignment: .leading).background(Look.notice).cornerRadius(10)
+                        }
+                    }
+                }.frame(maxHeight: 190)
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("This is not a verdict.").font(.system(size: 12, weight: .semibold))
+                Text("Heed can’t tell you whether something is real or fake, and it can’t promise either way. Finding nothing doesn’t mean it’s genuine, and finding something doesn’t prove it’s a scam. Check another way: contact the company or person using a number or website you already have.")
+                    .font(.system(size: 11)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Look.gold.opacity(0.10)).overlay(Rectangle().fill(Look.gold).frame(width: 3), alignment: .leading).cornerRadius(8)
+
+            HStack {
+                if model.outcome != nil {
+                    Button(model.copied ? "Copied" : "Copy a short summary") { model.copySummary() }.controlSize(.small)
+                }
+                Spacer()
+                Link("Learn more at StillSentry", destination: URL(string: "https://stillsentry.com/learn/")!).font(.system(size: 11)).foregroundColor(Look.muted)
+            }
+        }
+        .padding(16)
+        .frame(width: 380)
+        .background(Look.canvas)
+        .foregroundColor(Look.ink)
+        .preferredColorScheme(.dark)
+    }
+}
