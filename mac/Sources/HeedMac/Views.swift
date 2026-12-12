@@ -51,6 +51,21 @@ extension Notification.Name {
     static let heedWillCapture = Notification.Name("heedWillCapture")
 }
 
+/// What Heed may use on this Mac. Every one is optional and Heed works without them.
+enum Access {
+    static var screen: Bool { CGPreflightScreenCaptureAccess() }
+    static var microphone: Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
+    static var microphoneAsked: Bool { AVCaptureDevice.authorizationStatus(for: .audio) != .notDetermined }
+    static func openScreenSettings() { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!) }
+    static func openMicrophoneSettings() { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!) }
+    /// Starts a fresh copy of Heed so a new Screen Recording permission takes effect, then quits this one.
+    static func restart() {
+        let task = Process(); task.executableURL = URL(fileURLWithPath: "/bin/sh")
+        task.arguments = ["-c", "sleep 1; open \"\(Bundle.main.bundlePath)\""]
+        try? task.run(); NSApp.terminate(nil)
+    }
+}
+
 final class Model: ObservableObject {
     @Published var text = ""
     @Published var outcome: Outcome?
@@ -192,14 +207,25 @@ final class Model: ObservableObject {
 
     /// The magnifier: you drag a box around any part of the screen with the Mac's own crosshair, and Heed reads what is inside.
     /// It looks once, only at the box you draw, and keeps nothing. macOS asks for Screen Recording permission the first time.
-    func lookAtScreen() {
+    enum LookTarget { case part, window, whole }
+    func lookAtScreen(_ target: LookTarget = .part) {
+        if !Access.screen { note = ""; showSetup = true; return }
         let path = NSTemporaryDirectory() + "heed-look-" + UUID().uuidString + ".png"
-        busy = true; note = "Drag a box around what you want Heed to look at. Press Esc to cancel."
+        busy = true
+        switch target {
+        case .part: note = "Drag a box around what you want Heed to look at. Press Esc to cancel."
+        case .window: note = "Click the window you want Heed to look at (for a browser tab, click the window showing that tab). Press Esc to cancel."
+        case .whole: note = "Looking at the whole screen in a moment…"
+        }
         NotificationCenter.default.post(name: .heedWillCapture, object: nil)
         DispatchQueue.global(qos: .userInitiated).async {
             let task = Process()
             task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-            task.arguments = ["-i", "-s", "-x", path]
+            switch target {
+            case .part: task.arguments = ["-i", "-s", "-x", path]
+            case .window: task.arguments = ["-i", "-w", "-o", "-x", path]
+            case .whole: task.arguments = ["-x", "-T", "1", path]
+            }
             try? task.run(); task.waitUntilExit()
             let image = NSImage(contentsOfFile: path)
             try? FileManager.default.removeItem(atPath: path)
@@ -241,6 +267,10 @@ final class Model: ObservableObject {
 
     @Published var planCopied = false
     @Published var showAfter = false
+    @Published var showSetup = false
+    @Published var screenOK = Access.screen
+    @Published var micOK = Access.microphone
+    func refreshAccess() { screenOK = Access.screen; micOK = Access.microphone }
 
     func copySummary() {
         guard let summary = outcome?.summary else { return }
@@ -256,7 +286,7 @@ final class Model: ObservableObject {
         planCopied = true
     }
 
-    func clear() { if listening { stopListening() }; showAfter = false; showingFile = false; text = ""; outcome = nil; copied = false; note = "" }
+    func clear() { if listening { stopListening() }; showAfter = false; showSetup = false; showingFile = false; text = ""; outcome = nil; copied = false; note = "" }
 }
 
 struct ContentView: View {
@@ -276,7 +306,7 @@ struct ContentView: View {
                 if !model.note.isEmpty {
                     Text(model.note).font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true).accessibilityLabel(model.note)
                 }
-                if model.showAfter { afterView } else if hasResults, let out = model.outcome { results(out) } else { emptyState }
+                if model.showSetup { setupView } else if model.showAfter { afterView } else if hasResults, let out = model.outcome { results(out) } else { emptyState }
                 disclaimer
                 footer
             }
@@ -296,10 +326,18 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
-            Image(nsImage: AppDelegate.menuIcon()).renderingMode(.template).resizable().frame(width: 30, height: 30).foregroundColor(Look.accent)
+            ZStack {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(LinearGradient(colors: [Look.accent, Look.deepGreen], startPoint: .topLeading, endPoint: .bottomTrailing))
+                HStack(spacing: 5) {
+                    RoundedRectangle(cornerRadius: 2.5).fill(Look.canvas).frame(width: 5, height: 16)
+                    RoundedRectangle(cornerRadius: 2.5).fill(Look.canvas).frame(width: 5, height: 16)
+                }
+            }
+            .frame(width: 36, height: 36).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text("HEED").font(.system(size: 27, weight: .heavy)).tracking(8).foregroundColor(Look.ink)
-                Text("The pause before you click, tap or paste.").font(.system(size: 12.5)).foregroundColor(Look.muted)
+                Text("HEED").font(.system(size: 30, weight: .black)).tracking(11).foregroundStyle(LinearGradient(colors: [Look.ink, Look.accent], startPoint: .leading, endPoint: .trailing))
+                Text("Pause. Look closer.").font(.system(size: 12.5)).foregroundColor(Look.muted)
             }
             Spacer()
             Button("Clear") { model.clear() }.buttonStyle(.plain).foregroundColor(Look.muted).font(.system(size: 13))
@@ -336,8 +374,12 @@ struct ContentView: View {
                 .buttonStyle(HeedButton()).keyboardShortcut("l", modifiers: .command).help("Listen live with the microphone (Command-L)")
         }
         HStack(spacing: 10) {
-            Button(action: { model.lookAtScreen() }) { Label("Look at part of my screen", systemImage: "magnifyingglass") }
+            Button(action: { model.lookAtScreen(.part) }) { Label("Screen area", systemImage: "viewfinder") }
                 .buttonStyle(HeedButton()).disabled(model.busy).keyboardShortcut("s", modifiers: [.command, .shift]).help("Drag a box around something on screen for Heed to read (Shift-Command-S)")
+            Button(action: { model.lookAtScreen(.window) }) { Label("A window", systemImage: "macwindow") }
+                .buttonStyle(HeedButton()).disabled(model.busy).help("Click an app or browser window for Heed to read. For a browser tab, click the window showing it.")
+            Button(action: { model.lookAtScreen(.whole) }) { Label("Whole screen", systemImage: "display") }
+                .buttonStyle(HeedButton()).disabled(model.busy).help("Heed reads everything on your screen once")
         } }
     }
 
@@ -394,6 +436,48 @@ struct ContentView: View {
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
+    private func setupRow(_ icon: String, _ title: String, _ why: String, ok: Bool, action: String, run: @escaping () -> Void) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon).font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).padding(.top, 2)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.system(size: 13.5, weight: .semibold))
+                Text(why).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            if ok { Label("On", systemImage: "checkmark.circle.fill").font(.system(size: 12, weight: .semibold)).foregroundColor(Look.accent) }
+            else { Button(action, action: run).buttonStyle(HeedButton(compact: true)) }
+        }
+        .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
+        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var setupView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Optional setup").font(.system(size: 15, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
+                Text("Heed works without any of these. Turn on only what you want. Everything stays on this Mac, and you can switch each one off again in System Settings.")
+                    .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                setupRow("magnifyingglass", "Look at part of my screen", "Lets Heed read a box you draw on the screen. It looks once, only inside the box, and keeps nothing.", ok: model.screenOK, action: "Turn on") {
+                    if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
+                }
+                if !model.screenOK {
+                    Text("After you switch Heed on in System Settings, come back here. macOS needs Heed to restart once.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                    Button("Restart Heed") { Access.restart() }.buttonStyle(HeedButton(compact: true))
+                }
+                setupRow("mic", "Listen live", "Lets Heed hear a call or voicemail through the microphone and write down what is said. Nothing is recorded or saved.", ok: model.micOK, action: Access.microphoneAsked ? "Open Settings" : "Turn on") {
+                    if Access.microphoneAsked { Access.openMicrophoneSettings() }
+                    else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
+                }
+                setupRow("keyboard", "Check copied from anywhere", "Press Control-Option-H in any app to check what you just copied. This needs no permission.", ok: true, action: "") {}
+                Button("Done") { UserDefaults.standard.set(true, forKey: "heed-setup-seen"); model.showSetup = false }.buttonStyle(HeedButton(prominent: true, compact: true)).padding(.top, 4)
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in model.refreshAccess() }
+    }
+
     private var afterView: some View {
         let help = model.engine?.afterHelp()
         return ScrollView {
@@ -434,16 +518,19 @@ struct ContentView: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func quietLink(_ title: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) { Text(title).font(.system(size: 12, weight: .medium)).foregroundColor(Look.accent.opacity(0.9)) }
+            .buttonStyle(.plain).onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+    }
+
     private var footer: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                if model.outcome != nil {
-                    Button(model.copied ? "Copied" : "Copy summary") { model.copySummary() }.buttonStyle(HeedButton(compact: true))
-                }
-                Button(model.planCopied ? "Family plan copied" : "Copy a family plan") { model.copyFamilyPlan() }.buttonStyle(HeedButton(compact: true))
-                Button(model.showAfter ? "Back" : "Already clicked or paid?") { model.showAfter.toggle() }.buttonStyle(HeedButton(compact: true))
-            }
-            Link("StillSentry Mac app: coming soon", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 11)).foregroundColor(Look.muted)
+        HStack(spacing: 14) {
+            if model.outcome != nil { quietLink(model.copied ? "Copied" : "Copy summary") { model.copySummary() } }
+            quietLink(model.planCopied ? "Family plan copied" : "Copy a family plan") { model.copyFamilyPlan() }
+            quietLink(model.showAfter ? "Back" : "Already clicked or paid?") { model.showAfter.toggle() }
+            quietLink(model.showSetup ? "Back" : "Set up") { model.showSetup.toggle() }
+            Spacer(minLength: 0)
+            Link("StillSentry", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 11)).foregroundColor(Look.muted)
         }
     }
 }

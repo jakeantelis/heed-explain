@@ -116,6 +116,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLi
         model.text = "URGENT: Your account has been suspended. Act now to avoid closure. Call 555-0100 immediately and pay with gift cards. Do not tell anyone."
         model.check()
     }
+    if CommandLine.arguments.contains("--setup") { model.showSetup = true }
     let host = NSHostingView(rootView: ContentView(model: model))
     host.appearance = NSAppearance(named: .darkAqua)
     let size = NSSize(width: 500, height: 760)
@@ -148,6 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Opening Heed from Applications or Spotlight shows its window, so it never looks like nothing happened.
         // (The menu-bar icon can hide behind the overflow arrow on a crowded menu bar.) `--background` keeps it quiet.
         if !CommandLine.arguments.contains("--background") { DispatchQueue.main.async { self.showWindow() } }
+        if !UserDefaults.standard.bool(forKey: "heed-setup-seen") && !CommandLine.arguments.contains("--background") && !CommandLine.arguments.contains("--selftest") { model.showSetup = true }
     }
 
     /// Opening Heed again while it is already running brings its window back.

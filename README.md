@@ -1,6 +1,6 @@
 # Heed
 
-**Heed is the pause before you click, tap or paste.** Paste a message, a link or a Terminal command and read, in everyday language, what to notice. Then decide for yourself.
+**Heed: Pause. Look closer.** It is the moment before you click, tap or paste, plus a deeper look at what you were sent. Paste a message, a link or a Terminal command and read, in everyday language, what to notice. Then decide for yourself.
 
 **Heed is free and open source.** No accounts, no ads, no tracking.
 

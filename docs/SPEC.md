@@ -1,6 +1,6 @@
 # Heed spec
 
-Heed is the pause before you click, tap or paste. It reads text on your device and says, in plain words, what to notice. It never runs anything, never sends anything, and never says something is safe.
+Heed is a pause and a closer look before you click, tap or paste. It reads text on your device and says, in plain words, what to notice. It never runs anything, never sends anything, and never says something is safe.
 
 ## Principles
 - **Not a verdict.** Heed cannot tell you whether something is real or fake and gives no guarantee either way. Finding nothing does not mean genuine; finding something does not prove a scam. This is stated in every result and tested.
