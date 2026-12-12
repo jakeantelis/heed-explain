@@ -249,7 +249,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A speech bubble with a pause mark cut out, drawn in one color so macOS can tint it.
     static func menuIcon() -> NSImage {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
-            NSColor.black.setFill(); HeedMark.glyph(in: rect, scale: 1.18); return true
+            NSColor.black.setFill(); HeedMark.glyph(in: rect, scale: 1.0); return true
         }
         image.isTemplate = true
         return image
