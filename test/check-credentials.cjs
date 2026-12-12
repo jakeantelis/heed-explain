@@ -45,8 +45,17 @@ console.log('PASS: page security policy blocks outside connections; remote looku
 const voice = fs.readFileSync(path.join(__dirname, '..', 'web', 'voice.js'), 'utf8');
 assert.match(voice, /allowRemoteModels = false/); assert.match(voice, /useWasmCache = false/);
 assert.ok(!/https?:\/\//.test(voice.replace(/\/\* [\s\S]*?\*\//, '').replace(/\/\/ .*$/gm, '')), 'no web addresses in voice.js');
-assert.ok(!/\b(fetch\s*\((?!MODEL_URL)|XMLHttpRequest|WebSocket|sendBeacon)/.test(voice), 'voice.js only checks for its own model file');
+assert.ok(!/\b(fetch\s*\((?!'models\/')|XMLHttpRequest|WebSocket|sendBeacon)/.test(voice), 'voice.js only checks for its own model file');
 console.log('PASS: voice to words is set to stay on the device');
+
+// Packs: the only requests are for the list (packs.json) and the pack files named in it; no addresses are written in the code.
+const packs = fs.readFileSync(path.join(__dirname, '..', 'web', 'packs.js'), 'utf8').replace(/\/\* [\s\S]*?\*\//, '').replace(/\/\/ .*$/gm, '');
+assert.ok(!/https?:\/\//.test(packs), 'no web addresses in packs.js');
+assert.equal((packs.match(/\bfetch\s*\(/g) || []).length, 2, 'packs.js makes exactly two kinds of request');
+assert.match(packs, /fetch\('packs\.json'/); assert.match(packs, /sha256/i); assert.ok(!/XMLHttpRequest|WebSocket|sendBeacon/.test(packs));
+const sw = fs.readFileSync(path.join(__dirname, '..', 'web', 'sw.js'), 'utf8');
+assert.ok(!/XMLHttpRequest|WebSocket|sendBeacon/.test(sw) && /url\.origin !== self\.location\.origin/.test(sw), 'the service worker only answers this page\'s own requests');
+console.log('PASS: packs download only what packs.json names and check every file');
 
 // The microphone is only used on a button press and always released.
 assert.match(app, /getUserMedia\(\{ audio: true \}\)/); assert.match(app, /stream\.getTracks\(\)\.forEach\(t => t\.stop\(\)\)/); assert.match(app, /never saved or sent|nothing is saved or sent/i);

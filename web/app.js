@@ -244,6 +244,7 @@
     const box = make('div', '', 'preview'); const au = make('audio'); au.controls = true; au.src = objectUrl; au.setAttribute('aria-label', 'Play the recording'); box.appendChild(au); left.insertBefore(box, left.firstChild);
     warnings.insertBefore(make('li', 'These words were written on this device by a speech-to-text tool and may contain mistakes' + (out.cut ? '. Only the first ' + Math.round(window.HeedVoice.MAX_SECONDS / 60) + ' minutes were used' : '') + '. Heed checks what is said, not whether the voice is real.'), warnings.firstChild);
     $('result-title').textContent = 'Inside the voice note';
+    offerBetterVoice();
     return true;
   }
 
@@ -330,6 +331,59 @@
     if (found.kind === 'photo') { findQr(file, seq).catch(() => {}); offerOcr(file, seq).catch(() => {}); }
     if (found.kind === 'audio') offerWords(file, seq).catch(() => {});
   }
+
+
+  // Optional downloads ("packs"). Shown only where this browser can keep them. Nothing downloads unless you press Add.
+  const mb = n => (n / 1048576 >= 10 ? Math.round(n / 1048576) : (n / 1048576).toFixed(1)) + ' MB';
+  function packCard(p) {
+    const card = make('div', '', 'pack'); card.appendChild(make('h3', p.name)); card.appendChild(make('p', p.what));
+    const dl = make('dl'); for (const [k, v] of [['Size', mb(p.bytes)], ['Licence', p.licence], ['Stays on', 'this device only; nothing about you is sent']]) { dl.appendChild(make('dt', k)); dl.appendChild(make('dd', v)); }
+    card.appendChild(dl);
+    const row = make('div', '', 'row'), btn = make('button', '', 'btn primary'), state = make('span', '', 'state'); btn.type = 'button'; state.setAttribute('role', 'status'); state.setAttribute('aria-live', 'polite');
+    const paint = () => { const on = window.HeedPacks.isInstalled(p.id); btn.textContent = on ? 'Remove' : 'Add this (' + mb(p.bytes) + ')'; btn.className = on ? 'btn' : 'btn primary'; state.textContent = on ? 'Added. Heed will use it for voice notes.' : ''; };
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        if (window.HeedPacks.isInstalled(p.id)) { await window.HeedPacks.remove(p.id); }
+        else { await window.HeedPacks.install(p.id, (d, t) => { state.textContent = 'Downloading… ' + Math.round(d / t * 100) + '%'; }); }
+      } catch (e) { state.textContent = String(e && e.message || e); }
+      btn.disabled = false; paint();
+    });
+    row.appendChild(btn); row.appendChild(state); card.appendChild(row); paint(); return card;
+  }
+  // A one-time popup explaining the optional downloads. Nothing downloads unless a button is pressed; closing it is fine, and the same list stays on the page.
+  function packsPopup(m) {
+    const dlg = document.createElement('dialog'); dlg.className = 'packs-dialog'; dlg.setAttribute('aria-labelledby', 'packs-dlg-title');
+    const h = make('h2', 'Optional extras'); h.id = 'packs-dlg-title'; dlg.appendChild(h);
+    dlg.appendChild(make('p', 'Heed works fully without any of these. They are optional, and you can add them now or any time later from "Optional downloads" at the bottom of the page. Each stays on this device, is checked before it is kept, and can be removed.'));
+    for (const p of m.packs) dlg.appendChild(packCard(p));
+    const row = make('div', '', 'row'), later = make('button', 'Maybe later', 'btn'); later.type = 'button';
+    later.addEventListener('click', () => dlg.close()); row.appendChild(later); dlg.appendChild(row);
+    dlg.addEventListener('close', () => { try { localStorage.setItem('heed-packs-seen', '1'); } catch (e) {} dlg.remove(); });
+    document.body.appendChild(dlg); dlg.showModal();
+  }
+  async function setupPacks() {
+    if (!window.HeedPacks || !window.HeedPacks.supported()) return;
+    let m; try { m = await window.HeedPacks.load(); } catch (e) { return; }
+    $('packs-section').hidden = false; const list = $('packs-list'); list.textContent = '';
+    for (const p of m.packs) list.appendChild(packCard(p));
+    let seen = false; try { seen = localStorage.getItem('heed-packs-seen') === '1'; } catch (e) {}
+    if (!seen && typeof HTMLDialogElement === 'function') setTimeout(() => packsPopup(m), 1200);
+  }
+  // After someone has used the basic voice tool, offer the better one once. "Not now" is remembered on this device.
+  function offerBetterVoice() {
+    try { if (!window.HeedPacks || !window.HeedPacks.supported() || localStorage.getItem('heed-offer-voice') === 'no') return; } catch (e) { return; }
+    window.HeedPacks.load().then(m => {
+      const p = m.packs.find(x => x.kind === 'speech-model'); if (!p || window.HeedPacks.isInstalled(p.id)) return;
+      const card = make('div', '', 'facts offer'); card.appendChild(make('h3', 'Want it to hear more accurately?'));
+      card.appendChild(make('p', 'You can add a larger speech model (' + mb(p.bytes) + ', ' + p.licence.split(',')[0] + '). It writes down voice notes more accurately but is slower. It stays on this device. This is optional.'));
+      const row = make('div', '', 'row'), add = make('button', 'Add it (' + mb(p.bytes) + ')', 'btn primary'), no = make('button', 'Not now', 'btn'); add.type = 'button'; no.type = 'button';
+      add.addEventListener('click', () => { document.getElementById('packs-section').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' }); });
+      no.addEventListener('click', () => { try { localStorage.setItem('heed-offer-voice', 'no'); } catch (e) {} card.remove(); });
+      row.appendChild(add); row.appendChild(no); card.appendChild(row); left.appendChild(card);
+    }).catch(() => {});
+  }
+  setupPacks();
 
   // Examples
   for (const [name, text] of EXAMPLES) {

@@ -4,11 +4,13 @@
    It checks WHAT IS SAID, not whether the voice is real. */
 (function (root) {
   'use strict';
-  const MODEL = 'whisper-tiny.en', MODEL_URL = 'models/' + MODEL + '/config.json', MAX_SECONDS = 300;
-  let engine = null;
+  const BUILT_IN = 'whisper-tiny.en', MAX_SECONDS = 300;
+  // An installed pack (a larger speech model) is used when there is one; otherwise the model built into the page.
+  const modelName = () => (root.HeedPacks ? root.HeedPacks.speechModel(BUILT_IN) : BUILT_IN);
+  let engine = null, engineModel = null;
 
   async function available() {
-    try { const r = await fetch(MODEL_URL, { method: 'HEAD' }); return r.ok; } catch (e) { return false; }
+    try { if (root.HeedPacks) await root.HeedPacks.load().catch(() => {}); const r = await fetch('models/' + modelName() + '/config.json', { method: 'HEAD' }); return r.ok; } catch (e) { return false; }
   }
 
   async function decode16k(file) {
@@ -22,15 +24,17 @@
   }
 
   async function load(status) {
-    if (engine) return engine;
-    status('Loading the speech tool from this page (about 40 MB, once)…');
+    const want = modelName();
+    if (engine && engineModel === want) return engine;
+    engineModel = want;
+    status(want === BUILT_IN ? 'Loading the speech tool from this page (about 40 MB, once)…' : 'Loading the better speech model you installed (once)…');
     const { pipeline, env } = await import('./vendor/voice/transformers.js');
     env.allowRemoteModels = false; env.allowLocalModels = true; env.useBrowserCache = false; env.useWasmCache = false;
     env.localModelPath = new URL('./models/', root.location.href).pathname; // a plain path, so it counts as local
     const base = new URL('./vendor/voice/', root.location.href).href;
     env.backends.onnx.wasm.wasmPaths = { mjs: base + 'ort-wasm-simd-threaded.mjs', wasm: base + 'ort-wasm-simd-threaded.wasm' };
     env.backends.onnx.wasm.numThreads = 1; env.backends.onnx.wasm.proxy = false;
-    engine = pipeline('automatic-speech-recognition', MODEL, { dtype: 'q8', device: 'wasm' }).catch(e => { engine = null; throw e; });
+    engine = pipeline('automatic-speech-recognition', want, { dtype: 'q8', device: 'wasm' }).catch(e => { engine = null; throw e; });
     return engine;
   }
 
