@@ -103,7 +103,7 @@ struct ContentView: View {
                     Button(model.copied ? "Copied" : "Copy a short summary") { model.copySummary() }.controlSize(.small)
                 }
                 Spacer()
-                Link("Learn more at StillSentry", destination: URL(string: "https://stillsentry.com/learn/")!).font(.system(size: 11)).foregroundColor(Look.muted)
+                Link("StillSentry Mac app: coming soon", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 11)).foregroundColor(Look.muted)
             }
         }
         .padding(16)
