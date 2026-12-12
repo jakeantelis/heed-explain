@@ -149,7 +149,7 @@ enum FileInspector {
             if source == "Notarized Developer ID" {
                 add("Apple checked it", "Apple’s notary service scanned this for known malware when the developer submitted it, and macOS accepts it. That is one check, and it is not a guarantee.", false)
             } else if source == "Mac App Store" {
-                add("From the Mac App Store", "macOS recognises this as an App Store app, which Apple reviewed before it was sold.", false)
+                add("From the Mac App Store", "macOS recognizes this as an App Store app, which Apple reviewed before it was sold.", false)
             } else if source == "Developer ID" {
                 add("Not notarized", "It is signed by a registered developer, but Apple did not scan it (no notarization). Older software is often like this, but today most trustworthy Mac software is notarized.", true)
             }

@@ -8,7 +8,7 @@ Heed is the pause before you click, tap or paste. It reads text on your device a
 - **Plain words.** Short sentences, calm tone, no fear language.
 - **Text only.** Heed reads pasted text. It opens, runs and fetches nothing.
 - **Nothing leaves the device.** No accounts, no tracking, no network calls. A test fails if the engine uses a network, storage or HTML-injection API.
-- **Say what it can't tell.** When Heed does not recognise a pattern it says so, and that this does not mean the text is fine. The limits line is always shown.
+- **Say what it can't tell.** When Heed does not recognize a pattern it says so, and that this does not mean the text is fine. The limits line is always shown.
 - **Real messages sometimes do these things too.** Wording allows for that: "worth a second look", never "this is a scam".
 
 ## Modes
@@ -21,7 +21,7 @@ Each category has a plain label, a short original note and a Learn topic on stil
 
 | Label | Plain note | Learn id |
 |---|---|---|
-| Hurry up | Real organisations rarely need an answer this minute. Rushing is a way to stop you from thinking it over. | `attack-phishing` |
+| Hurry up | Real organizations rarely need an answer this minute. Rushing is a way to stop you from thinking it over. | `attack-phishing` |
 | Keep it secret | Being asked to keep quiet stops the people who could help you check. | `attack-spear` |
 | Unusual ways to pay | Few real bills or fees are paid this way, and payments made this way are hard to get back. | `attack-bec` |
 | A scary alarm | Alarms are used to make you click before you check. | `attack-phishing` |
@@ -31,8 +31,8 @@ Each category has a plain label, a short original note and a Learn topic on stil
 | Someone you know in trouble | Check with the person using a number you already have, not the one in the message. | `attack-spear` |
 | Delivery or payment trouble | Go to the company’s own app or website by typing it yourself, not through this message. | `attack-phishing` |
 | Too good to be true | Prizes you did not enter for and sure-thing offers are a common hook. | `attack-too-good` |
-| Claims to be an authority | Anyone can claim a title. Check by calling the number you already have for that organisation. | `attack-bec` |
-| A charge you don’t recognise | Messages about a charge you don’t recognise sometimes ask you to call a number to cancel it. Check your own account or card statement instead of calling the number in the message. | `attack-vishing` |
+| Claims to be an authority | Anyone can claim a title. Check by calling the number you already have for that organization. | `attack-bec` |
+| A charge you don’t recognize | Messages about a charge you don’t recognize sometimes ask you to call a number to cancel it. Check your own account or card statement instead of calling the number in the message. | `attack-vishing` |
 | A job that sounds easy | Easy money for little work, no experience needed, or moving the chat to a messaging app can be signs of a job-offer scam. Real jobs sometimes pay well too, so check the company yourself. | `web-job-scams` |
 | Investment promises | Promises that you can’t lose, or a private group that says it will grow your money, are often seen in investment scams. Real investments can lose money. | `web-investment` |
 | A friendly stranger | A “wrong number” that turns into friendly chat, or someone far away who needs money for a trip, can be how scam conversations start. It is fine not to reply. | `web-romance` |

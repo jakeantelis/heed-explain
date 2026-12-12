@@ -8,7 +8,7 @@
   const safe = s => (/[^\x00-\x7f]/.test(s) ? 'a name with letters from other alphabets' : s);
   const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
-  function summarise(mode, found) {
+  function summarize(mode, found) {
     const lines = [];
     if (!found || found.empty) return '';
     if (mode === 'message') {
@@ -44,7 +44,7 @@
     return lines.join('\n');
   }
 
-  const api = { summarise, CLOSING };
+  const api = { summarize, CLOSING };
   if (typeof module !== 'undefined') { module.exports = api; return; }
   root.HeedSummary = api;
 })(typeof window !== 'undefined' ? window : globalThis);

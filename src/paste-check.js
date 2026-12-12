@@ -219,7 +219,7 @@
     const RUN_HIDDEN = 'It unpacks scrambled text and runs it. Scrambling is a common way to hide what a command does.';
     const HIDES = 'Parts of it are written in a way that hides what will run. Treat that as a strong reason not to run it.';
 
-    function analyse(source, depth, within) {
+    function analyze(source, depth, within) {
       if (depth > MAX_DEPTH) { report(HIDES); return; }
       const { steps, flags, comments } = parse(source);
       if (flags.has('disguised')) report(HIDES);
@@ -383,7 +383,7 @@
         if ((cmd === 'git' && plain[0] && plain[0].v === 'clone') || ['npx', 'npm', 'pip', 'pip3', 'brew'].includes(cmd)) seen.downloaded = true;
       } else if (Object.prototype.hasOwnProperty.call(TLDR, cmd)) {
         notes.push(TLDR[cmd] + ' (Description from tldr-pages. It does not say whether this particular use is safe.)');
-      } else unknown('I don’t recognise “' + clip(cmd, 60) + '”, so I can’t say what it does.');
+      } else unknown('I don’t recognize “' + clip(cmd, 60) + '”, so I can’t say what it does.');
 
       for (const r of step.redirects) {
         const target = r.word.v;
@@ -393,11 +393,11 @@
       if (step.words.concat(step.redirects.map(r => r.word)).some(w => /\/dev\/(tcp|udp)\//.test(w.v))) report('It can connect this computer to another one and let it send commands.');
       if (step.background) notes.push('Runs in the background, where you may not see it.');
       if (step.body !== undefined) notes.push('A block of text on the following lines is handed to it.');
-      if (!notes.length) unknown('I don’t recognise this part.');
+      if (!notes.length) unknown('I don’t recognize this part.');
 
       // Anything tucked inside $( ) or backticks runs too.
       for (const w of step.words.concat(step.redirects.map(r => r.word))) for (const sub of w.subs) inner.push([sub, 'Inside the brackets']);
-      for (const [source, label] of inner) analyse(source, depth + 1, label);
+      for (const [source, label] of inner) analyze(source, depth + 1, label);
     }
 
     // Things worth saying about the text as a whole.
@@ -409,7 +409,7 @@
     if (/:\(\)\s*\{\s*:\s*\|\s*:/.test(text)) report('It can freeze the computer by starting copies of itself without end.');
     for (const [pattern, message] of SENSITIVE) if (pattern.test(text)) report(message);
 
-    analyse(text, 0, '');
+    analyze(text, 0, '');
     if (result.truncated) report('Only the first ' + LIMIT + ' characters were read. The rest was not checked.');
     result.warnings = [...warnings];
     result.addresses = [...new Set(text.match(/\bhttps?:\/\/[^\s"'`)<>|;]+/gi) || [])].slice(0, 5).map(a => clip(a, 120));

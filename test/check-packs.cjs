@@ -1,11 +1,11 @@
-// Packs are optional downloads: data only, small enough, checked by hash, with a licence and a credit.
+// Packs are optional downloads: data only, small enough, checked by hash, with a license and a credit.
 const assert = require('node:assert'); const fs = require('node:fs'); const path = require('node:path');
 const m = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'web', 'packs.json'), 'utf8'));
 assert.ok(m.maxPackBytes <= 314572800, 'pack size cap is at most 300 MB');
 assert.ok(m.packs.length >= 1);
 const notices = fs.readFileSync(path.join(__dirname, '..', 'THIRD_PARTY_NOTICES.md'), 'utf8');
 for (const p of m.packs) {
-  assert.ok(p.id && p.name && p.what && p.licence && p.credit, 'each pack has a name, a plain description, a licence and a credit: ' + p.id);
+  assert.ok(p.id && p.name && p.what && p.license && p.credit, 'each pack has a name, a plain description, a license and a credit: ' + p.id);
   assert.ok(p.bytes <= m.maxPackBytes, p.id + ' is within the size cap');
   assert.equal(p.files.reduce((n, f) => n + f.bytes, 0), p.bytes, p.id + ' size matches its files');
   for (const f of p.files) {
@@ -26,4 +26,4 @@ assert.ok(!crypto.verify(null, Buffer.concat([listBytes, Buffer.from(' ')]), key
 assert.ok(!fs.readdirSync(path.join(__dirname, '..')).some(f => /\.(pem|key)$/.test(f)), 'no private key file in the repo');
 const html = fs.readFileSync(path.join(__dirname, '..', 'web', 'index.html'), 'utf8');
 assert.match(html, /connect-src 'self'/, 'the page still allows connections only to itself');
-console.log('PASS: packs list is within the size cap, every file has a hash, only data files, licence and credit present');
+console.log('PASS: packs list is within the size cap, every file has a hash, only data files, license and credit present');

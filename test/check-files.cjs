@@ -110,10 +110,10 @@ for (const res of [checkFile(jpeg(tiff())), checkFile(png), checkFile(wav), chec
 assert.match(LIMITS, /cannot tell you whether/); assert.match(LIMITS, /no guarantee either way/); assert.match(LIMITS, /Finding nothing does not mean/);
 
 // The shareable summary of a file never contains the place or serial number.
-const { summarise } = require('../src/summary.js');
-const sumP = summarise('file', checkFile(jpeg(tiff())));
+const { summarize } = require('../src/summary.js');
+const sumP = summarize('file', checkFile(jpeg(tiff())));
 assert.match(sumP, /Heed looked at a picture \(JPEG\)/); assert.doesNotMatch(sumP, /40\.7000|74\.0000|Acme|Model One/);
-assert.match(summarise('file', checkFile(id3)), /Heed looked at a recording/);
+assert.match(summarize('file', checkFile(id3)), /Heed looked at a recording/);
 
 // Odd bytes never crash.
 for (let i = 0; i < 300; i++) {
@@ -133,7 +133,7 @@ const e = explain('jq . data.json');
 assert.match(e.steps[0].notes.join(' '), /Description from tldr-pages/);
 assert.match(e.steps[0].notes.join(' '), /does not say whether this particular use is safe/);
 assert.equal(e.steps[0].unknown, false);
-assert.match(explain('zzqx --flag').steps[0].notes.join(' '), /don’t recognise/);
+assert.match(explain('zzqx --flag').steps[0].notes.join(' '), /don’t recognize/);
 const tsrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'data', 'tldr-data.js'), 'utf8');
 assert.match(tsrc, /CC BY 4\.0/); assert.match(fs.readFileSync(path.join(__dirname, '..', 'THIRD_PARTY_NOTICES.md'), 'utf8'), /tldr-pages/);
 

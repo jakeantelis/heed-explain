@@ -11,7 +11,7 @@ A free, open-source (MIT) tool that explains, in plain words, what to notice in 
 - `mac/` the Mac app (SwiftPM): `Engine.swift` (loads the shared engine in JavaScriptCore), `Views.swift` (window), `main.swift` (menu bar, right-click Services, `--selftest`, `--inspect <file>`, `--snapshot`, `--icon`), `FileInspector.swift` (signing checks for apps, disk images and installers), `PictureReader.swift` (Apple Vision), `LiveListener.swift` (Apple on-device speech, macOS 26+). `mac/build.sh` joins the engine files into `engine.js` and builds; `mac/make-app.sh` makes `mac/dist/Heed.app` (signed ad hoc only).
 - `test/` plain Node tests; `test/fixtures/` sample data (public sample files and generated pictures).
 - `tools/` scripts that fetch or rebuild bundled libraries: `get-voice.sh` (speech engine and model, about 60 MB, not stored in git), `build-c2pa.sh`, `build-ocr.sh`, `build-tldr.cjs`.
-- `licences/`, `licenses/`, `THIRD_PARTY_NOTICES.md` credits and licence texts. `docs/` extra notes.
+- `licences/`, `licenses/`, `THIRD_PARTY_NOTICES.md` credits and license texts. `docs/` extra notes.
 
 ## Run and test
 ```
@@ -28,8 +28,8 @@ cd mac && ./release.sh        # universal app + disk image, UNSIGNED test build
 1. No verdict wording. Findings describe clues and always say that finding nothing does not mean something is genuine. `test/check-*.cjs` scan output for forbidden claims.
 2. Nothing leaves the device. No network calls in the page (the security policy and a test enforce this), none in the Mac app.
 3. Only what the user gives it. No reading of messages, files or the microphone on its own; the clipboard is read only on a button press.
-4. Permissive licences only (MIT, Apache-2.0, BSD, Zlib, Unlicense, CC BY with credit, plus the data licences listed in the notices). No GPL, AGPL, non-commercial or no-derivatives code or models. Check model weights too.
-5. Every borrowed piece goes in `THIRD_PARTY_NOTICES.md` the same day, with its licence text under `licences/`. `test/check-credits.cjs` fails if one is missing.
+4. Permissive licenses only (MIT, Apache-2.0, BSD, Zlib, Unlicense, CC BY with credit, plus the data licenses listed in the notices). No GPL, AGPL, non-commercial or no-derivatives code or models. Check model weights too.
+5. Every borrowed piece goes in `THIRD_PARTY_NOTICES.md` the same day, with its license text under `licences/`. `test/check-credits.cjs` fails if one is missing.
 6. Keep all checking logic in `src/` so the web page and the Mac app cannot drift apart. Platform code only supplies ways to read a picture, a sound or a file.
 7. Wording is plain and kind, with no health or legal claims. New public text gets fact-checked.
 

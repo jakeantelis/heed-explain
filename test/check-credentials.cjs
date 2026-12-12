@@ -8,7 +8,7 @@ const a = describe(fx('c2pa-CA.json'));
 assert.equal(a.present, true);
 const f = Object.fromEntries(a.facts);
 assert.match(f['Made with'], /make_test_images/); assert.match(f['Signed by'], /C2PA/);
-assert.match(f['Credited to'], /John Doe/); assert.match(f['Changes listed'], /changed colour or brightness/); assert.match(f['Made from'], /one earlier picture/);
+assert.match(f['Credited to'], /John Doe/); assert.match(f['Changes listed'], /changed color or brightness/); assert.match(f['Made from'], /one earlier picture/);
 assert.equal(a.problems.length, 0, 'untrusted signer is not a problem, it is a note');
 assert.match(a.notes.join(' '), /signature is intact/); assert.match(a.notes.join(' '), /no list of trusted signers/);
 

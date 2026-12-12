@@ -1,6 +1,6 @@
 // Builds src/data/tldr-data.js from a checkout of https://github.com/tldr-pages/tldr
 // Usage: node tools/build-tldr.cjs <path-to-tldr-checkout>
-// Keeps only the one-line summary of a short list of everyday commands. Licence: CC BY 4.0 (see THIRD_PARTY_NOTICES.md).
+// Keeps only the one-line summary of a short list of everyday commands. License: CC BY 4.0 (see THIRD_PARTY_NOTICES.md).
 const fs = require('node:fs');
 const path = require('node:path');
 const root = process.argv[2];

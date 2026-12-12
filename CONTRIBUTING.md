@@ -10,7 +10,7 @@ Thank you for helping. Heed is small on purpose.
 
 ## Rules
 - Heed describes text. It never runs a command, never uses the network, and never says a command is safe.
-- No new dependencies without an issue. Permissive licences only (MIT, BSD, Apache-2.0, ISC); no GPL or AGPL.
+- No new dependencies without an issue. Permissive licenses only (MIT, BSD, Apache-2.0, ISC); no GPL or AGPL.
 - Sign off your commits (`git commit -s`) to confirm you wrote the change or have the right to submit it (the Developer Certificate of Origin).
 - Be kind. See the Contributor Covenant for how we treat each other.
 

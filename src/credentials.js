@@ -10,7 +10,7 @@
   const ACTIONS = {
     'c2pa.created': 'made a new picture', 'c2pa.edited': 'edited it', 'c2pa.opened': 'opened an earlier picture',
     'c2pa.placed': 'added another picture into it', 'c2pa.cropped': 'cropped it', 'c2pa.resized': 'changed its size',
-    'c2pa.color_adjustments': 'changed colour or brightness', 'c2pa.filtered': 'applied a filter', 'c2pa.drawing': 'drew on it',
+    'c2pa.color_adjustments': 'changed color or brightness', 'c2pa.filtered': 'applied a filter', 'c2pa.drawing': 'drew on it',
     'c2pa.converted': 'saved it in another format', 'c2pa.transcoded': 'saved it in another format', 'c2pa.published': 'published it',
     'c2pa.repackaged': 'repackaged it', 'c2pa.redacted': 'hid some details', 'c2pa.orientation': 'turned it',
     'c2pa.produced': 'produced it', 'c2pa.removed': 'removed something from it', 'c2pa.watermarked': 'added a watermark'

@@ -27,7 +27,7 @@ Heed describes what you give it. **It is not a verdict and not a safety check.**
 
 ## How it is built
 
-One small, dependency-free JavaScript engine in `src/` does all the checking. The web page (`web/`) and the free menu-bar app for Mac (`mac/`) both run that same engine, so they always agree. See `docs/DEVELOPMENT.md` for the layout, how to run it, and the rules the code keeps (no verdict words, nothing leaves the device, permissive licences only).
+One small, dependency-free JavaScript engine in `src/` does all the checking. The web page (`web/`) and the free menu-bar app for Mac (`mac/`) both run that same engine, so they always agree. See `docs/DEVELOPMENT.md` for the layout, how to run it, and the rules the code keeps (no verdict words, nothing leaves the device, permissive licenses only).
 
 ![Heed on the web, checking a made-up scam message](docs/screenshots/web-message.png)
 
@@ -65,7 +65,7 @@ Not in the Mac app yet: voice notes from files, photo details and content creden
 
 Run the self-test with `mac/.build/debug/HeedMac --selftest` after building.
 
-## Licence
+## License
 
 Code is MIT (see `LICENSE`). The names and logos are not licensed (see `TRADEMARK.md`).
 

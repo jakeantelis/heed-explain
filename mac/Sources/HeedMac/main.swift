@@ -213,7 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         showPopoverAtMouse(); model.checkAnything(url: url)
     }
 
-    /// A speech bubble with a pause mark cut out, drawn in one colour so macOS can tint it.
+    /// A speech bubble with a pause mark cut out, drawn in one color so macOS can tint it.
     static func menuIcon() -> NSImage {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
             let path = NSBezierPath(roundedRect: NSRect(x: 1, y: 4.5, width: 16, height: 12), xRadius: 3.2, yRadius: 3.2)

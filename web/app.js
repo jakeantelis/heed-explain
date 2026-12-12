@@ -1,6 +1,6 @@
 // Heed demo page. Reads what you give it and shows plain words. Nothing is run, sent or saved.
 (() => {
-  const { explain } = window.PasteCheck, { summarise } = window.HeedSummary, { checkLink } = window.HeedLink, { checkMessage } = window.HeedMessage, { checkFile } = window.HeedFile, { checkNumber, findNumbers } = window.HeedPhone, { checkHeaders, looksLikeHeaders } = window.HeedHeaders;
+  const { explain } = window.PasteCheck, { summarize } = window.HeedSummary, { checkLink } = window.HeedLink, { checkMessage } = window.HeedMessage, { checkFile } = window.HeedFile, { checkNumber, findNumbers } = window.HeedPhone, { checkHeaders, looksLikeHeaders } = window.HeedHeaders;
   const $ = id => document.getElementById(id);
   const input = $('cmd'), result = $('result'), left = $('left'), warnings = $('warnings'), addresses = $('addresses'), chipsBox = $('chips');
   const make = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -337,7 +337,7 @@
   const mb = n => (n / 1048576 >= 10 ? Math.round(n / 1048576) : (n / 1048576).toFixed(1)) + ' MB';
   function packCard(p) {
     const card = make('div', '', 'pack'); card.appendChild(make('h3', p.name)); card.appendChild(make('p', p.what));
-    const dl = make('dl'); for (const [k, v] of [['Size', mb(p.bytes)], ['Licence', p.licence], ['Stays on', 'this device only; nothing about you is sent']]) { dl.appendChild(make('dt', k)); dl.appendChild(make('dd', v)); }
+    const dl = make('dl'); for (const [k, v] of [['Size', mb(p.bytes)], ['License', p.license], ['Stays on', 'this device only; nothing about you is sent']]) { dl.appendChild(make('dt', k)); dl.appendChild(make('dd', v)); }
     card.appendChild(dl);
     const row = make('div', '', 'row'), btn = make('button', '', 'btn primary'), state = make('span', '', 'state'); btn.type = 'button'; state.setAttribute('role', 'status'); state.setAttribute('aria-live', 'polite');
     const paint = () => { const on = window.HeedPacks.isInstalled(p.id); btn.textContent = on ? 'Remove' : 'Add this (' + mb(p.bytes) + ')'; btn.className = on ? 'btn' : 'btn primary'; state.textContent = on ? 'Added. Heed will use it for voice notes.' : ''; };
@@ -376,7 +376,7 @@
     window.HeedPacks.load().then(m => {
       const p = m.packs.find(x => x.kind === 'speech-model'); if (!p || window.HeedPacks.isInstalled(p.id)) return;
       const card = make('div', '', 'facts offer'); card.appendChild(make('h3', 'Want it to hear more accurately?'));
-      card.appendChild(make('p', 'You can add a larger speech model (' + mb(p.bytes) + ', ' + p.licence.split(',')[0] + '). It writes down voice notes more accurately but is slower. It stays on this device. This is optional.'));
+      card.appendChild(make('p', 'You can add a larger speech model (' + mb(p.bytes) + ', ' + p.license.split(',')[0] + '). It writes down voice notes more accurately but is slower. It stays on this device. This is optional.'));
       const row = make('div', '', 'row'), add = make('button', 'Add it (' + mb(p.bytes) + ')', 'btn primary'), no = make('button', 'Not now', 'btn'); add.type = 'button'; no.type = 'button';
       add.addEventListener('click', () => { document.getElementById('packs-section').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' }); });
       no.addEventListener('click', () => { try { localStorage.setItem('heed-offer-voice', 'no'); } catch (e) {} card.remove(); });
@@ -420,7 +420,7 @@
   const copy = $('copy');
   copy.addEventListener('click', async () => {
     if (!last) return;
-    const text = summarise(last.mode, last.found);
+    const text = summarize(last.mode, last.found);
     try { await navigator.clipboard.writeText(text); }
     catch (e) { const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e2) { /* nothing more to try */ } t.remove(); }
     copy.textContent = 'Copied'; copy.dataset.done = 'true';

@@ -1,5 +1,5 @@
 /* Heed: optional downloads ("packs"). Data only (models and word lists), never programs.
-   You choose what to add. The size and licence are shown first. Every file is checked against the SHA-256 in packs.json
+   You choose what to add. The size and license are shown first. Every file is checked against the SHA-256 in packs.json
    before it is kept, and a pack can be removed at any time. Files are kept in this browser's own storage, on this device.
    Nothing about you is sent when a pack downloads; the only request is for the pack file itself. */
 (function (root) {

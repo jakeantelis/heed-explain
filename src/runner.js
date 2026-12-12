@@ -52,7 +52,7 @@
       for (const w of found.warnings) blocks.push({ title: 'Be careful', body: w });
       headline = found.warnings.length ? found.warnings.length + plural(found.warnings.length, ' thing to be careful about', ' things to be careful about') : 'No pattern it knows. That doesn’t mean it’s all right to run.';
     }
-    return { empty: false, mode, headline, blocks, limits: found.limits, summary: Summary.summarise(mode, found) };
+    return { empty: false, mode, headline, blocks, limits: found.limits, summary: Summary.summarize(mode, found) };
   }
 
   const api = { run, detect };

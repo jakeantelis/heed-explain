@@ -10,7 +10,7 @@
   // Each category: a plain label, a short note, a Learn topic id, and short phrase patterns.
   const CATEGORIES = [
     { id: 'hurry', label: 'Hurry up', learn: 'attack-phishing',
-      note: 'Real organisations rarely need an answer this minute. Rushing is a way to stop you from thinking it over.',
+      note: 'Real organizations rarely need an answer this minute. Rushing is a way to stop you from thinking it over.',
       re: /\b(act (now|fast|immediately)|(respond|reply|call|pay) (now|immediately|today)|immediate (action|attention)|right away|within (the next )?\d+ (hours?|minutes?)|final (notice|warning)|last (warning|chance)|today only|expires? (today|tonight|soon))\b/gi },
     { id: 'secret', label: 'Keep it secret', learn: 'attack-spear',
       note: 'Being asked to keep quiet stops the people who could help you check.',
@@ -40,10 +40,10 @@
       note: 'Prizes you did not enter for and sure-thing offers are a common hook.',
       re: /\b(you('ve| have)? (won|been selected)|claim your (prize|reward|gift)|congratulations[^.]{0,30}(winner|won|selected))/gi },
     { id: 'authority', label: 'Claims to be an authority', learn: 'attack-bec',
-      note: 'Anyone can claim a title. Check by calling the number you already have for that organisation.',
+      note: 'Anyone can claim a title. Check by calling the number you already have for that organization.',
       re: /\b(this is (the |your )?(fraud|security) (department|team)|(irs|tax (office|agency)|social security|police|sheriff|fbi|customs|medicare)\b[^.]{0,60}\b(warrant|arrest|owe|unpaid|suspended|case number)|(bank'?s?|bank) (fraud|security) (team|department)|(ceo|boss|manager)\b[^.]{0,40}\b(gift cards?|urgent task|are you available))\b/gi },
-    { id: 'renewal', label: 'A charge you don’t recognise', learn: 'attack-vishing',
-      note: 'Messages about a charge you don’t recognise sometimes ask you to call a number to cancel it. Check your own account or card statement instead of calling the number in the message.',
+    { id: 'renewal', label: 'A charge you don’t recognize', learn: 'attack-vishing',
+      note: 'Messages about a charge you don’t recognize sometimes ask you to call a number to cancel it. Check your own account or card statement instead of calling the number in the message.',
       re: /\b((charged|billed|debited)\s+\$?\d+[^.]{0,80}(call|phone|contact us)|call\b[^.]{0,40}to (cancel|dispute|refund)|to (cancel|dispute) (this |the )?(charge|payment|order|subscription)[^.]{0,40}call)/gi },
     { id: 'job', label: 'A job that sounds easy', learn: 'web-job-scams',
       note: 'Easy money for little work, no experience needed, or moving the chat to a messaging app can be signs of a job-offer scam. Real jobs sometimes pay well too, so check the company yourself.',

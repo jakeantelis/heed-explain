@@ -3,7 +3,7 @@
 ## Feel
 Calm, clear, kind. Heed is the quiet pause before you paste. It should feel like StillSentry's relative, not its twin: same warm paper and deep green, simpler and smaller.
 
-Never: red alarm colours, skulls, locks, shields, ghosts, "protected" or "safe" badges. Heed describes; it doesn't promise.
+Never: red alarm colors, skulls, locks, shields, ghosts, "protected" or "safe" badges. Heed describes; it doesn't promise.
 
 ## Influence from StillSentry
 - Palette (from stillsentry.com): paper `#f5f2e9`, ink `#192d23`, muted `#586552`, rule `#c8cebf`, sage `#d4dec2`, forest `#153329`, gold `#d5b984`, focus ring `#9aaf73`.
@@ -23,11 +23,11 @@ Never: red alarm colours, skulls, locks, shields, ghosts, "protected" or "safe" 
 ## Icon
 - macOS-style rounded square, forest green `#153329`.
 - One simple cream mark that means "pause and look": a gentle arc over a dot (a pause mark) or a small margin-note speech bubble. Flat, no gradients beyond a faint soft light, no text.
-- Must read at 16 px in the menu bar (a one-colour template version is needed) and at 1024 px.
+- Must read at 16 px in the menu bar (a one-color template version is needed) and at 1024 px.
 - Avoid anything that looks like a shield, lock, eye-in-circle or ghost.
 
 ## Process
-Draw a few options, pick one, and finish it as clean SVG so it scales, then export the Mac sizes and a one-colour menu-bar template.
+Draw a few options, pick one, and finish it as clean SVG so it scales, then export the Mac sizes and a one-color menu-bar template.
 
 ## Naming in text and logo
 - Write **Heed** (capital H) in sentences, headings and the README. Repo and package: lowercase `heed-explain`.

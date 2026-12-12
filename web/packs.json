@@ -11,7 +11,7 @@
    "kind": "speech-model",
    "modelDir": "whisper-base.en",
    "bytes": 80553222,
-   "licence": "MIT (OpenAI Whisper), ONNX conversion by Xenova on Hugging Face",
+   "license": "MIT (OpenAI Whisper), ONNX conversion by Xenova on Hugging Face",
    "credit": "OpenAI Whisper (MIT); Xenova/whisper-base.en ONNX export",
    "files": [
     {
