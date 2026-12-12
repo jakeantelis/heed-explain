@@ -463,6 +463,15 @@ final class Model: ObservableObject {
         do { if loginOn { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
         catch { DispatchQueue.main.async { self.loginOn = SMAppService.mainApp.status == .enabled; self.note = "Heed could not change this. You can also do it in System Settings, General, Login Items." } }
     } }
+    /// How big the panel under the menu bar icon is. Picked in Settings, or dragged by its corner.
+    @Published var panelSize: NSSize = UserDefaults.standard.string(forKey: "heed-panel-size").map(NSSizeFromString).flatMap { $0.width >= 400 ? $0 : nil } ?? Model.panelSizes[1].size {
+        didSet { UserDefaults.standard.set(NSStringFromSize(panelSize), forKey: "heed-panel-size") }
+    }
+    static let panelSizes: [(name: String, size: NSSize)] = [("Compact", NSSize(width: 400, height: 560)), ("Comfortable", NSSize(width: 460, height: 660)), ("Large", NSSize(width: 560, height: 780))]
+    /// The panel hangs from its middle, so it grows both ways: the width moves twice as far as the mouse.
+    static func dragged(_ start: NSSize, from a: NSPoint, to b: NSPoint, tallest: CGFloat) -> NSSize {
+        NSSize(width: min(max(start.width + 2 * (b.x - a.x), 400), 760), height: min(max(start.height + (a.y - b.y), 560), max(tallest, 560)))
+    }
     @Published var redirectsOn = UserDefaults.standard.bool(forKey: "heed-redirects-on") { didSet { UserDefaults.standard.set(redirectsOn, forKey: "heed-redirects-on") } }
     @Published var tracing = false
 
@@ -525,6 +534,7 @@ final class Model: ObservableObject {
 extension Notification.Name {
     static let heedOpenSettings = Notification.Name("heedOpenSettings")
     static let heedCloseSettings = Notification.Name("heedCloseSettings")
+    static let heedClosePanel = Notification.Name("heedClosePanel")
     static let heedPopOut = Notification.Name("heedPopOut")
     static let heedAbout = Notification.Name("heedAbout")
 }
@@ -754,6 +764,7 @@ struct ContentView: View {
             .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 16)
         }
         .frame(minWidth: 400, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 760, maxHeight: .infinity)
+        .overlay(alignment: .bottomTrailing) { if inPopover { resizeGrip } }
         .foregroundColor(Look.ink)
         .preferredColorScheme(.dark)
         .overlay { if dropping { DropOverlay(reduceMotion: reduceMotion) } }
@@ -784,6 +795,11 @@ struct ContentView: View {
             }
             Button("Clear") { model.clear() }.buttonStyle(.plain).foregroundColor(Look.muted).font(.system(size: 13))
                 .accessibilityLabel("Clear everything").keyboardShortcut("k", modifiers: .command)
+            if inPopover {
+                Button(action: { NotificationCenter.default.post(name: .heedClosePanel, object: nil) }) {
+                    Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundColor(Look.muted).frame(width: 24, height: 24).background(Circle().fill(Look.fill))
+                }.buttonStyle(.plain).help("Close (Command-W)").accessibilityLabel("Close Heed").keyboardShortcut("w", modifiers: .command)
+            }
         }
     }
 
@@ -920,6 +936,37 @@ struct ContentView: View {
             row("macwindow", "Read a window", "Pick the window") { model.lookAtScreen(.window) }
         }
         .padding(14).frame(width: 290).foregroundColor(Look.ink).background(Look.canvas).preferredColorScheme(.dark)
+    }
+
+    @State private var dragStart: (size: NSSize, mouse: NSPoint)?
+
+    private var resizeGrip: some View {
+        Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 9, weight: .bold)).foregroundColor(Look.muted)
+            .frame(width: 16, height: 16).contentShape(Rectangle()).help("Drag to resize")
+            .accessibilityLabel("Resize the panel. Sizes are also in Settings.")
+            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                .onChanged { _ in
+                    let start = dragStart ?? (model.panelSize, NSEvent.mouseLocation)
+                    dragStart = start
+                    let tallest = (NSApp.keyWindow?.screen ?? NSScreen.main)?.visibleFrame.height ?? 800
+                    model.panelSize = Model.dragged(start.size, from: start.mouse, to: NSEvent.mouseLocation, tallest: tallest - 24)
+                }
+                .onEnded { _ in dragStart = nil })
+    }
+
+    private var panelChoice: Binding<String> {
+        Binding(get: { Model.panelSizes.first { $0.size == model.panelSize }?.name ?? "" },
+                set: { name in if let p = Model.panelSizes.first(where: { $0.name == name }) { model.panelSize = p.size } })
+    }
+
+    private var sizePicker: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Size of the menu bar panel").font(.system(size: 13, weight: .semibold))
+            Picker("Size of the menu bar panel", selection: panelChoice) {
+                ForEach(Model.panelSizes, id: \.name) { Text($0.name).tag($0.name) }
+            }.pickerStyle(.segmented).labelsHidden()
+            Text("Or drag the grip in the bottom corner of the panel to any size you like.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var chips: some View {
@@ -1064,6 +1111,7 @@ struct ContentView: View {
                     else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
                 }
                 sectionLabel("Easier to use")
+                sizePicker
                 toggleRow("textformat.size", "Easy reading", "Bigger words, and only the first three things.", $model.easyOn)
                 toggleRow("dock.rectangle", "Show Heed in the Dock", "Keep it in the Dock even when the window is closed.", $model.dockOn)
                 toggleRow("power", "Open Heed when I log in", "So it is already there when something feels off.", $model.loginOn)
