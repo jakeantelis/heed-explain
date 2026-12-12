@@ -17,6 +17,11 @@ APP=dist/Heed.app
 lipo -archs "$APP/Contents/MacOS/Heed"
 if [ -n "$SIGN" ]; then
   [ -n "$PROFILE" ] || { echo "--notary-profile is required with --sign"; exit 2; }
+  # Sparkle's own helpers are signed first, inside out.
+  FW="$APP/Contents/Frameworks/Sparkle.framework"
+  for part in "$FW"/Versions/B/XPCServices/*.xpc "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW"; do
+    codesign --force --options runtime --timestamp --preserve-metadata=entitlements --sign "$SIGN" "$part"
+  done
   codesign --force --options runtime --timestamp --sign "$SIGN" "$APP"
   codesign --verify --deep --strict "$APP"
 fi

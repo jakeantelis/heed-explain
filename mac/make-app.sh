@@ -10,6 +10,10 @@ APP=dist/Heed.app
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Heed"
 cp Sources/HeedMac/Resources/engine.js "$APP/Contents/Resources/engine.js"
+# Sparkle, for signed updates. The framework travels inside the app.
+mkdir -p "$APP/Contents/Frameworks"
+ditto "$(dirname "$BIN")/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
+install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/Heed" 2>/dev/null || true
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -24,6 +28,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
+  <key>SUPublicEDKey</key><string>szDUH2USu0BkxOhz3+o5nUQbfyQ7hY0zqYQja39cHJ4=</string>
+  <key>SUEnableAutomaticChecks</key><false/>
   <key>NSHumanReadableCopyright</key><string>Made by StillSentry. © 2026 Antelis Labs LLC. MIT license.</string>
   <key>NSMicrophoneUsageDescription</key><string>Heed listens only when you press Listen live. It writes down what is said on this Mac so it can point out things to notice. Nothing is recorded or sent anywhere.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Heed uses Apple's on-device speech recognition to write down what you ask it to listen to. Nothing leaves this Mac.</string>
@@ -46,7 +52,10 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 PLIST
 ICONSET="$(mktemp -d)/Heed.iconset"
 "$APP/Contents/MacOS/Heed" --appicon "$ICONSET" >/dev/null && iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Heed.icns"
+# The update feed is set only for a real release (HEED_FEED_URL=https://...). Without it Heed never looks for updates.
+[ -z "$HEED_FEED_URL" ] || plutil -insert SUFeedURL -string "$HEED_FEED_URL" "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 # HEED_SIGN_IDENTITY (an Apple Development identity) keeps macOS permissions between local rebuilds. Unset = ad hoc.
+codesign --force --deep --sign "${HEED_SIGN_IDENTITY:--}" "$APP/Contents/Frameworks/Sparkle.framework" >/dev/null 2>&1
 codesign --force --sign "${HEED_SIGN_IDENTITY:--}" "$APP" >/dev/null 2>&1
 echo "built $APP"
