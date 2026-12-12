@@ -38,3 +38,7 @@ English only. Reads wording, not meaning. Text read from pictures and speech can
 
 ## Git
 Commits are made as the project owner. Run `npm test` and the Mac self-test before committing.
+
+## Checking against real messages
+
+The test messages in `test/` are written by hand. As an extra check, run Heed over the public SMS Spam Collection (UCI Machine Learning Repository, CC BY 4.0, Almeida and Hidalgo): 4,827 real everyday texts and 747 real spam texts. The data is not stored in this repo. Download it yourself and run every line through `src/runner.js`. At the last run (2026-12-12), 1 of 4,827 everyday texts was flagged, and 55% of that older, premium-rate-style spam was caught. That set is mostly UK spam from the 2000s, so it says little about today's scams. It is a guard against false alarms on normal chat.

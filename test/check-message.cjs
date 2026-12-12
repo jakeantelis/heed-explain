@@ -27,6 +27,7 @@ const scams = [
   ['job', 'Earn $300 a day from home. No experience needed, message our recruiter on WhatsApp.'],
   ['invest', 'Join our trading group for guaranteed profits. Double your money this month.'],
   ['romance', 'Sorry, wrong number! But you seem nice. Can we chat?'],
+  ['premium', 'Winner! To claim your prize text WIN to 80062, 150p/msg.'],
   ['toll', 'You have an unpaid toll. Pay now to avoid a late fee: example.invalid/pay'],
   ['refund', 'You are owed a refund. Click the link to claim it before it expires.'],
   ['threat', 'I have a video of you. Pay me or I will send it to your contacts.'],

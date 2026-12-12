@@ -150,6 +150,14 @@ normal.push(
 "If you do not pay rent by the 5th, your account will be charged a late fee.",
 "Reply with your social security number? No way, never share that."
 );
+normal.push(
+"Don't you wonder what he is doing right now?",
+"Thanks again for your reply today, I'll do it right away.",
+"I think you have the wrong number, sorry!",
+"Can I call now? I'm free until 3.",
+"Your bank will never ask you to share your password or PIN by text. Stay safe.",
+"You won't believe what happened at work today!"
+);
 const flagged = t => /second look/i.test(R.run(t).headline);
 const falseAlarms = normal.filter(flagged);
 assert.ok(falseAlarms.length === 0, 'too many everyday messages flagged: ' + falseAlarms.join(' | '));
