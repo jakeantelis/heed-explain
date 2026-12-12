@@ -63,10 +63,10 @@ enum HeedMark {
     /// Draws the bars and lens in the current fill color inside `rect` (the tile or the whole menu-bar square).
     static func glyph(in rect: NSRect, scale k: CGFloat = 1) {
         let u = rect.width / 100 * k, c = NSPoint(x: rect.midX, y: rect.midY)
-        for dx in [-17.0, 17.0] {
-            NSBezierPath(roundedRect: NSRect(x: c.x + dx * u - 6.5 * u, y: c.y - 26 * u, width: 13 * u, height: 52 * u), xRadius: 6.5 * u, yRadius: 6.5 * u).fill()
+        for dx in [-19.5, 19.5] {
+            NSBezierPath(roundedRect: NSRect(x: c.x + dx * u - 6 * u, y: c.y - 26 * u, width: 12 * u, height: 52 * u), xRadius: 6 * u, yRadius: 6 * u).fill()
         }
-        ring(c, 6.4 * u, 3.8 * u).fill()
+        ring(c, 8.2 * u, 4.6 * u).fill()
     }
     /// The full-color tile (used for the app icon and the window header).
     static func tile(pixels: Int) -> NSImage {
@@ -76,8 +76,14 @@ enum HeedMark {
             let t = rect.insetBy(dx: inset, dy: inset)
             let shape = NSBezierPath(roundedRect: t, xRadius: t.width * 0.225, yRadius: t.width * 0.225)
             NSGradient(colors: [NSColor(red: 0.84, green: 0.96, blue: 0.91, alpha: 1), NSColor(red: 0.62, green: 0.80, blue: 0.74, alpha: 1)])?.draw(in: shape, angle: -60)
+            // a soft top shine and a thin light edge give the tile some depth
+            NSGradient(colors: [NSColor.white.withAlphaComponent(0.38), NSColor.white.withAlphaComponent(0)])?.draw(in: shape, angle: -90)
+            NSColor.white.withAlphaComponent(0.35).setStroke(); shape.lineWidth = max(1, n * 0.004); shape.stroke()
+            NSGraphicsContext.saveGraphicsState()
+            let sh = NSShadow(); sh.shadowColor = NSColor.black.withAlphaComponent(0.15); sh.shadowOffset = NSSize(width: 0, height: -n * 0.012); sh.shadowBlurRadius = n * 0.02; sh.set()
             NSColor(red: 0.05, green: 0.17, blue: 0.13, alpha: 1).setFill()
             glyph(in: t, scale: 1)
+            NSGraphicsContext.restoreGraphicsState()
             return true
         }
         return image
