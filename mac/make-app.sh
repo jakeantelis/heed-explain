@@ -54,6 +54,8 @@ ICONSET="$(mktemp -d)/Heed.iconset"
 "$APP/Contents/MacOS/Heed" --appicon "$ICONSET" >/dev/null && iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Heed.icns"
 # The update feed is set only for a real release (HEED_FEED_URL=https://...). Without it Heed never looks for updates.
 [ -z "$HEED_FEED_URL" ] || plutil -insert SUFeedURL -string "$HEED_FEED_URL" "$APP/Contents/Info.plist"
+# The updater compares this build number, so it must rise with every release: it is the number of commits.
+plutil -replace CFBundleVersion -string "$(git rev-list --count HEAD 2>/dev/null || echo 1)" "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 # HEED_SIGN_IDENTITY (an Apple Development identity) keeps macOS permissions between local rebuilds. Unset = ad hoc.
 codesign --force --deep --sign "${HEED_SIGN_IDENTITY:--}" "$APP/Contents/Frameworks/Sparkle.framework" >/dev/null 2>&1
