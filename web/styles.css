@@ -2,16 +2,16 @@
    with its own signature: a gold underline and numbered badges on the words that matter. */
 @font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{
-  --bg:#0a0d0c;--bg2:#0e1714;--glow:rgba(110,180,150,.15);
-  --card:rgba(255,255,255,.045);--card-solid:#141b19;--line:rgba(255,255,255,.11);--line2:rgba(255,255,255,.2);
-  --ink:#edeeea;--muted:#9fada4;--accent:#a9cfc4;--gold:#d5b984;--on-accent:#0f1413;
-  --notice:#1c2b26;--shadow:0 24px 60px rgba(0,0,0,.35);--focus:#9aaf73;
+  --bg:#0a0b10;--bg2:#0e1118;--glow:rgba(110,150,230,.16);
+  --card:rgba(255,255,255,.045);--card-solid:#14171f;--line:rgba(255,255,255,.11);--line2:rgba(255,255,255,.2);
+  --ink:#edeef1;--muted:#9aa3b5;--accent:#8cb8ff;--gold:#d5b984;--on-accent:#0a0f1a;
+  --notice:#1a2030;--shadow:0 24px 60px rgba(0,0,0,.35);--focus:#8cb8ff;
   --mono:ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:dark light}
 @media (prefers-color-scheme:light){:root{
-  --bg:#ece9df;--bg2:#f3f1e8;--glow:rgba(150,190,170,.28);
-  --card:rgba(255,255,255,.62);--card-solid:#faf8f2;--line:rgba(25,45,35,.14);--line2:rgba(25,45,35,.28);
-  --ink:#172b22;--muted:#56645b;--accent:#2f5148;--gold:#b8934f;--on-accent:#f3f1e8;
-  --notice:#dbe5cf;--shadow:0 20px 50px rgba(25,45,35,.12)}}
+  --bg:#eceef3;--bg2:#f4f5f9;--glow:rgba(140,170,230,.28);
+  --card:rgba(255,255,255,.62);--card-solid:#fafbfd;--line:rgba(25,35,55,.14);--line2:rgba(25,35,55,.28);
+  --ink:#16202f;--muted:#566070;--accent:#2a4f8f;--gold:#b8934f;--on-accent:#f3f5fa;
+  --notice:#dde4f2;--shadow:0 20px 50px rgba(25,35,55,.12)}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}html.big{zoom:1.2}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}

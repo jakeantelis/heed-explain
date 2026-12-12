@@ -5,15 +5,15 @@ import ServiceManagement
 
 // Near-black with a green cast and a fine grain. Light sea-green and a dark green for fills, a warm gold only for small accents.
 enum Look {
-    static let canvas = Color(red: 0.043, green: 0.055, blue: 0.051)
-    static let surface = Color(red: 0.067, green: 0.086, blue: 0.080)
-    static let fill = Color(red: 0.090, green: 0.125, blue: 0.114)
-    static let notice = Color(red: 0.078, green: 0.122, blue: 0.106)
+    static let canvas = Color(red: 0.040, green: 0.045, blue: 0.062)
+    static let surface = Color(red: 0.066, green: 0.072, blue: 0.094)
+    static let fill = Color(red: 0.098, green: 0.108, blue: 0.140)
+    static let notice = Color(red: 0.082, green: 0.092, blue: 0.124)
     static let line = Color.white.opacity(0.09)
-    static let ink = Color(red: 0.929, green: 0.937, blue: 0.929)
-    static let muted = Color(red: 0.62, green: 0.69, blue: 0.65)
-    static let accent = Color(red: 0.663, green: 0.812, blue: 0.769)
-    static let deepGreen = Color(red: 0.20, green: 0.36, blue: 0.30)
+    static let ink = Color(red: 0.929, green: 0.934, blue: 0.945)
+    static let muted = Color(red: 0.60, green: 0.64, blue: 0.72)
+    static let accent = Color(red: 0.549, green: 0.722, blue: 1.0)
+    static let deepGreen = Color(red: 0.22, green: 0.32, blue: 0.58) // soft blue glow behind the header (name kept)
     static let gold = Color(red: 0.835, green: 0.725, blue: 0.518)
 }
 
@@ -60,13 +60,21 @@ enum HeedMark {
         p.append(NSBezierPath(ovalIn: NSRect(x: c.x - r + w / 2, y: c.y - r + w / 2, width: (r - w / 2) * 2, height: (r - w / 2) * 2)))
         p.windingRule = .evenOdd; return p
     }
-    /// Draws the bars and lens in the current fill color inside `rect` (the tile or the whole menu-bar square).
-    static func glyph(in rect: NSRect, scale k: CGFloat = 1) {
+    /// A magnifying glass with two pause bars inside the lens: pause, then look closer.
+    /// `main` colors the lens ring and handle, `bars` the pause bars; nil means the current fill color (menu bar template).
+    static func glyph(in rect: NSRect, scale k: CGFloat = 1, main: NSColor? = nil, bars: NSColor? = nil) {
         let u = rect.width / 100 * k, c = NSPoint(x: rect.midX, y: rect.midY)
-        for dx in [-19.5, 19.5] {
-            NSBezierPath(roundedRect: NSRect(x: c.x + dx * u - 6 * u, y: c.y - 26 * u, width: 12 * u, height: 52 * u), xRadius: 6 * u, yRadius: 6 * u).fill()
+        let lens = NSPoint(x: c.x - 6 * u, y: c.y + 6 * u)
+        (main ?? NSColor.black).setFill(); (main ?? NSColor.black).setStroke()
+        if main == nil { NSGraphicsContext.current?.cgContext.saveGState() }
+        ring(lens, 22 * u, 7 * u).fill()
+        let h = NSBezierPath(); h.move(to: NSPoint(x: lens.x + 15.6 * u, y: lens.y - 15.6 * u)); h.line(to: NSPoint(x: c.x + 26 * u, y: c.y - 26 * u))
+        h.lineWidth = 9 * u; h.lineCapStyle = .round; h.stroke()
+        if main == nil { NSGraphicsContext.current?.cgContext.restoreGState() }
+        (bars ?? main ?? NSColor.black).setFill()
+        for dx in [-6.5, 6.5] {
+            NSBezierPath(roundedRect: NSRect(x: lens.x + dx * u - 2.75 * u, y: lens.y - 11 * u, width: 5.5 * u, height: 22 * u), xRadius: 2.75 * u, yRadius: 2.75 * u).fill()
         }
-        ring(c, 8.2 * u, 4.6 * u).fill()
     }
     /// The full-color tile (used for the app icon and the window header).
     static func tile(pixels: Int) -> NSImage {
@@ -75,14 +83,12 @@ enum HeedMark {
             let inset = n * 0.098
             let t = rect.insetBy(dx: inset, dy: inset)
             let shape = NSBezierPath(roundedRect: t, xRadius: t.width * 0.225, yRadius: t.width * 0.225)
-            NSGradient(colors: [NSColor(red: 0.84, green: 0.96, blue: 0.91, alpha: 1), NSColor(red: 0.62, green: 0.80, blue: 0.74, alpha: 1)])?.draw(in: shape, angle: -60)
-            // a soft top shine and a thin light edge give the tile some depth
-            NSGradient(colors: [NSColor.white.withAlphaComponent(0.38), NSColor.white.withAlphaComponent(0)])?.draw(in: shape, angle: -90)
-            NSColor.white.withAlphaComponent(0.35).setStroke(); shape.lineWidth = max(1, n * 0.004); shape.stroke()
+            NSGradient(colors: [NSColor(red: 0.16, green: 0.20, blue: 0.31, alpha: 1), NSColor(red: 0.05, green: 0.06, blue: 0.10, alpha: 1)])?.draw(in: shape, angle: -70)
+            NSGradient(colors: [NSColor.white.withAlphaComponent(0.14), NSColor.white.withAlphaComponent(0)])?.draw(in: shape, angle: -90)
+            NSColor.white.withAlphaComponent(0.22).setStroke(); shape.lineWidth = max(1, n * 0.004); shape.stroke()
             NSGraphicsContext.saveGraphicsState()
-            let sh = NSShadow(); sh.shadowColor = NSColor.black.withAlphaComponent(0.15); sh.shadowOffset = NSSize(width: 0, height: -n * 0.012); sh.shadowBlurRadius = n * 0.02; sh.set()
-            NSColor(red: 0.05, green: 0.17, blue: 0.13, alpha: 1).setFill()
-            glyph(in: t, scale: 1)
+            let sh = NSShadow(); sh.shadowColor = NSColor.black.withAlphaComponent(0.45); sh.shadowOffset = NSSize(width: 0, height: -n * 0.014); sh.shadowBlurRadius = n * 0.025; sh.set()
+            glyph(in: t, scale: 1, main: NSColor(red: 0.93, green: 0.95, blue: 1.0, alpha: 1), bars: NSColor(red: 0.55, green: 0.72, blue: 1.0, alpha: 1))
             NSGraphicsContext.restoreGraphicsState()
             return true
         }
@@ -463,15 +469,19 @@ struct ContentView: View {
     private var panelOpen: Bool { model.showSetup || model.showAfter || model.showPrivacy }
 
     private var dropZone: some View {
-        HStack(spacing: 10) {
-            Image(systemName: dropping ? "arrow.down.doc.fill" : "arrow.down.doc").font(.system(size: 15))
-            Text(dropping ? "Let go to check it" : "Drop a picture, recording or download here").font(.system(size: 12.5, weight: .medium))
+        VStack(spacing: 6) {
+            ZStack {
+                Circle().fill(Look.accent.opacity(dropping ? 0.30 : 0.12)).frame(width: 40, height: 40)
+                Image(systemName: dropping ? "arrow.down.circle.fill" : "arrow.down.doc").font(.system(size: 17, weight: .medium)).foregroundColor(Look.accent)
+            }
+            Text(dropping ? "Let go to check it" : "Drop a picture, recording or download here").font(.system(size: 13, weight: .semibold)).foregroundColor(Look.ink)
+            if !hasResults { Text(dropping ? " " : "Heed reads it on this Mac and never opens or runs it").font(.system(size: 11.5)).foregroundColor(Look.muted) }
         }
-        .foregroundColor(dropping ? Look.canvas : Look.accent)
-        .frame(maxWidth: .infinity).padding(.vertical, 11)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(dropping ? Look.accent : Color.clear))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.accent.opacity(dropping ? 1 : 0.45), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4])))
-        .animation(.easeOut(duration: 0.12), value: dropping)
+        .frame(maxWidth: .infinity).padding(.vertical, hasResults ? 9 : 14)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(LinearGradient(colors: [Look.accent.opacity(dropping ? 0.20 : 0.07), Look.accent.opacity(dropping ? 0.10 : 0.02)], startPoint: .top, endPoint: .bottom)))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Look.accent.opacity(dropping ? 1 : 0.4), style: StrokeStyle(lineWidth: dropping ? 1.6 : 1.2, dash: [6, 5])))
+        .scaleEffect(dropping ? 1.015 : 1)
+        .animation(.spring(response: 0.25, dampingFraction: 0.8), value: dropping)
         .accessibilityElement(children: .ignore).accessibilityLabel("Drop zone").accessibilityHint("Drag a picture, recording or download here to check it. You can also use Choose file.")
     }
 

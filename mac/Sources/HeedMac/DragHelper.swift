@@ -45,12 +45,12 @@ private struct DragCard: View {
                 Text("Drag Heed into the list").font(.system(size: 14, weight: .semibold))
                 Text("In System Settings, \(label): drag this icon into the list, or press the + button and choose Heed. Then switch it on.")
                     .font(.system(size: 12)).foregroundColor(Color(white: 0.7)).fixedSize(horizontal: false, vertical: true)
-                Button("Done", action: close).buttonStyle(.plain).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(red: 0.62, green: 0.86, blue: 0.76))
+                Button("Done", action: close).buttonStyle(.plain).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(red: 0.55, green: 0.72, blue: 1.0))
             }
         }
         .foregroundColor(.white)
         .padding(18).frame(width: 340, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(red: 0.07, green: 0.10, blue: 0.09)))
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(red: 0.07, green: 0.08, blue: 0.11)))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
         .onAppear { wiggle = true }
     }
