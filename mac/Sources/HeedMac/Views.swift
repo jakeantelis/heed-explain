@@ -42,8 +42,8 @@ struct HeedButton: ButtonStyle {
             .lineLimit(1).minimumScaleFactor(0.7)
             .padding(.vertical, compact ? 6 : 10).padding(.horizontal, compact ? 12 : 10).frame(maxWidth: compact ? nil : .infinity)
             .foregroundColor(prominent ? Color.white : Look.ink)
-            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(prominent ? Look.accent : Look.fill))
-            .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(prominent ? Color.clear : Look.line, lineWidth: 1))
+            .background(Capsule().fill(prominent ? Look.accent : Look.fill))
+            .overlay(Capsule().stroke(prominent ? Color.clear : Look.line, lineWidth: 1))
             .opacity(enabled ? (configuration.isPressed ? 0.78 : 1) : 0.45)
     }
 }
@@ -432,7 +432,7 @@ struct ContentView: View {
                 }
                 footer
             }
-            .padding(22)
+            .padding(24)
         }
         .frame(minWidth: 440, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 760, maxHeight: .infinity)
         .foregroundColor(Look.ink)
@@ -472,8 +472,8 @@ struct ContentView: View {
             if !hasResults { Text(dropping ? " " : "Heed reads it on this Mac and never opens or runs it").font(.system(size: 11.5)).foregroundColor(Look.muted) }
         }
         .frame(maxWidth: .infinity).padding(.vertical, hasResults ? 9 : 14)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(LinearGradient(colors: [Look.accent.opacity(dropping ? 0.20 : 0.07), Look.accent.opacity(dropping ? 0.10 : 0.02)], startPoint: .top, endPoint: .bottom)))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Look.accent.opacity(dropping ? 1 : 0.4), style: StrokeStyle(lineWidth: dropping ? 1.6 : 1.2, dash: [6, 5])))
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.accent.opacity(dropping ? 0.16 : 0.05)))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.accent.opacity(dropping ? 1 : 0.4), style: StrokeStyle(lineWidth: dropping ? 1.6 : 1.2, dash: [6, 5])))
         .scaleEffect(dropping ? 1.015 : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.8), value: dropping)
         .accessibilityElement(children: .ignore).accessibilityLabel("Drop zone").accessibilityHint("Drag a picture, recording or download here to check it. You can also use Choose file.")
@@ -494,8 +494,8 @@ struct ContentView: View {
                     .font(.system(size: 13.5)).foregroundColor(Look.muted).padding(.horizontal, 16).padding(.vertical, 18).allowsHitTesting(false)
             }
         }
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.surface))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Look.line, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.surface))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
     }
 
     private var actions: some View {
@@ -564,23 +564,27 @@ struct ContentView: View {
             Text(out.headline ?? "").font(.system(size: 14 + big, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
-                    ForEach(model.easyOn ? Array((out.blocks ?? []).prefix(3)) : (out.blocks ?? [])) { block in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(block.title).font(.system(size: 13.5 + big, weight: .semibold))
-                            if let ph = block.phrases, !ph.isEmpty {
-                                Text("Your words: " + ph.map { "“" + $0 + "”" }.joined(separator: ", ")).font(.system(size: 12.5 + big, weight: .medium)).foregroundColor(Look.gold).fixedSize(horizontal: false, vertical: true)
+                    let shown = model.easyOn ? Array((out.blocks ?? []).prefix(3)) : (out.blocks ?? [])
+                    VStack(spacing: 0) {
+                        ForEach(Array(shown.enumerated()), id: \.element.id) { idx, block in
+                            if idx > 0 { Rectangle().fill(Look.line).frame(height: 1).padding(.horizontal, 18) }
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(block.title).font(.system(size: 13.5 + big, weight: .semibold))
+                                if let ph = block.phrases, !ph.isEmpty {
+                                    Text("Your words: " + ph.map { "“" + $0 + "”" }.joined(separator: ", ")).font(.system(size: 12.5 + big, weight: .medium)).foregroundColor(Look.gold).fixedSize(horizontal: false, vertical: true)
+                                }
+                                Text(block.body).font(.system(size: 12.5 + big)).foregroundColor(Look.ink.opacity(0.82)).fixedSize(horizontal: false, vertical: true)
+                                if let learn = block.learn, let url = URL(string: "https://stillsentry.com/learn/#" + learn) {
+                                    Link("Learn more", destination: url).font(.system(size: 12, weight: .semibold)).foregroundColor(Look.gold)
+                                        .accessibilityLabel("Learn more about " + block.title)
+                                }
                             }
-                            Text(block.body).font(.system(size: 12.5 + big)).foregroundColor(Look.ink.opacity(0.82)).fixedSize(horizontal: false, vertical: true)
-                            if let learn = block.learn, let url = URL(string: "https://stillsentry.com/learn/#" + learn) {
-                                Link("Learn more", destination: url).font(.system(size: 12, weight: .semibold)).foregroundColor(Look.gold)
-                                    .accessibilityLabel("Learn more about " + block.title)
-                            }
+                            .padding(18).frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityElement(children: .combine)
                         }
-                        .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
-                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
-                        .accessibilityElement(children: .combine)
                     }
+                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
+                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
                     if model.easyOn && (out.blocks ?? []).count > 3 {
                         Text("Showing the first 3 things. Turn off Easy reading in Set up to see all \((out.blocks ?? []).count).").font(.system(size: 12 + big)).foregroundColor(Look.muted)
                     }
@@ -606,8 +610,8 @@ struct ContentView: View {
             Toggle("", isOn: on).labelsHidden().toggleStyle(.switch).tint(Look.accent).accessibilityLabel(title)
         }
         .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
-        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
     }
 
     private func setupRow(_ icon: String, _ title: String, _ why: String, ok: Bool, action: String, run: @escaping () -> Void) -> some View {
@@ -622,8 +626,8 @@ struct ContentView: View {
             else { Button(action, action: run).buttonStyle(HeedButton(compact: true)) }
         }
         .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
-        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 
@@ -693,8 +697,8 @@ struct ContentView: View {
                         Spacer(minLength: 0)
                     }
                     .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
-                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
+                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
                 }
                 Text("An app being on a list does not mean it is doing anything wrong, and an empty list does not prove nothing is watching. This is a way to check for yourself.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
@@ -716,8 +720,8 @@ struct ContentView: View {
                         }
                     }
                     .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
-                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
+                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
                     .accessibilityElement(children: .combine)
                 }
                 if let r = help?.report, let url = URL(string: r.href) { Link(r.text, destination: url).font(.system(size: 12.5, weight: .semibold)).foregroundColor(Look.gold) }
@@ -737,8 +741,8 @@ struct ContentView: View {
             }
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.gold.opacity(0.07)))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.gold.opacity(0.22), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Look.gold.opacity(0.07)))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Look.gold.opacity(0.22), lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 
