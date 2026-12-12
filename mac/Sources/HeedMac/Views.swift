@@ -109,19 +109,6 @@ struct ClueCard: View {
     }
 }
 
-struct TypingDots: View {
-    @State private var on = false
-    var body: some View {
-        HStack(spacing: 5) {
-            ForEach(0..<3, id: \.self) { n in
-                Circle().fill(Look.muted).frame(width: 6, height: 6).opacity(on ? 1 : 0.25)
-                    .animation(.easeInOut(duration: 0.4).repeatForever(autoreverses: true).delay(Double(n) * 0.13), value: on)
-            }
-        }
-        .padding(.vertical, 4).onAppear { on = true }.accessibilityLabel("Looking")
-    }
-}
-
 struct ExampleCard: View {
     let icon: String; let title: String; let detail: String; let run: () -> Void
     @State private var over = false
@@ -722,6 +709,7 @@ struct ContentView: View {
     @State private var showHelp = false
     @State private var showWhy = false
     @State private var showPick = false
+    @State private var showIntro = false
     @FocusState private var typing: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -766,6 +754,7 @@ struct ContentView: View {
         .foregroundColor(Look.ink)
         .preferredColorScheme(.dark)
         .overlay { if dropping { DropOverlay(reduceMotion: reduceMotion) } }
+        .overlay { if showIntro { PauseIntro { showIntro = false } } }
         .animation(.easeOut(duration: 0.18), value: dropping)
         .onChange(of: model.text) { _ in if model.showingFile && model.text.isEmpty { return }; model.showingFile = false; model.check() }
         .onDrop(of: [.fileURL], isTargeted: $dropping) { providers in
@@ -841,12 +830,12 @@ struct ContentView: View {
                 }
             }
             if !pending.isEmpty {
-                bubble { TypingDots() }
+                bubble { BreathRing(reduceMotion: reduceMotion) }
             } else if model.busy {
                 bubble {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(model.note.isEmpty ? "Looking at it on this Mac…" : model.note).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
-                        ProgressView().progressViewStyle(.linear).accessibilityLabel("Checking")
+                        BreathRing(reduceMotion: reduceMotion)
                     }
                 }
             } else {
@@ -1081,7 +1070,7 @@ struct ContentView: View {
                         }
                     }
                 }
-                Button("Done") { UserDefaults.standard.set(true, forKey: "heed-setup-seen"); if settingsOnly { NotificationCenter.default.post(name: .heedCloseSettings, object: nil) } else { model.showSetup = false } }.buttonStyle(HeedButton(prominent: true, compact: true)).padding(.top, 4)
+                Button("Done") { UserDefaults.standard.set(true, forKey: "heed-setup-seen"); if settingsOnly { NotificationCenter.default.post(name: .heedCloseSettings, object: nil) } else { model.showSetup = false; showIntro = !reduceMotion } }.buttonStyle(HeedButton(prominent: true, compact: true)).padding(.top, 4)
             }
         }
         .frame(maxHeight: .infinity)
