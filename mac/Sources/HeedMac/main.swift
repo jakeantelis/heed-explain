@@ -93,6 +93,15 @@ if CommandLine.arguments.contains("--selftest") {
         print((asked && checked ? "ok   " : "FAIL ") + "questions about Heed are answered; messages are still checked")
         if !(asked && checked) { failed = true }
     }
+    // Dragging the panel's corner: wider by twice the sideways move, taller by the downward one, and never silly.
+    do {
+        let s = NSSize(width: 460, height: 660), a = NSPoint(x: 900, y: 500)
+        let ok = Model.dragged(s, from: a, to: NSPoint(x: 930, y: 460), tallest: 900) == NSSize(width: 520, height: 700)
+            && Model.dragged(s, from: a, to: NSPoint(x: 0, y: 2000), tallest: 900) == NSSize(width: 400, height: 560)
+            && Model.dragged(s, from: a, to: NSPoint(x: 5000, y: -5000), tallest: 900) == NSSize(width: 760, height: 900)
+        print((ok ? "ok   " : "FAIL ") + "the panel resizes within sensible limits")
+        if !ok { failed = true }
+    }
     // A file name must not be able to write its own "signed by" result, and local addresses are never contacted.
     do {
         let forged = tmp.appendingPathComponent("A\nAuthority=Trusted Corp\nsource=Notarized Developer ID\nx: accepted.app")
@@ -186,7 +195,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLi
     }
     if CommandLine.arguments.contains("--setup") { model.showSetup = true }
     if CommandLine.arguments.contains("--privacy") { model.showPrivacy = true }
-    let root: AnyView = CommandLine.arguments.contains("--why") ? AnyView(WhyView()) : CommandLine.arguments.contains("--about") ? AnyView(AboutView()) : AnyView(ContentView(model: model, settingsOnly: CommandLine.arguments.contains("--settings")))
+    let root: AnyView = CommandLine.arguments.contains("--why") ? AnyView(WhyView()) : CommandLine.arguments.contains("--about") ? AnyView(AboutView()) : AnyView(ContentView(model: model, settingsOnly: CommandLine.arguments.contains("--settings"), inPopover: CommandLine.arguments.contains("--panel")))
     let host = NSHostingView(rootView: root)
     host.appearance = NSAppearance(named: .darkAqua)
     var size = NSSize(width: 500, height: 760)
@@ -205,6 +214,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private let model = Model()
     private var watch: ClipboardWatch?
     private var nudgeWatcher: AnyCancellable?
+    private var sizeWatcher: AnyCancellable?
     private var nudged: Int? // the clipboard change that put the dot there
 
     private func setNudging(_ on: Bool) {
@@ -269,6 +279,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         item.button?.toolTip = "Heed. Click to open, right-click for more."
         notices?.delegate = self
+        sizeWatcher = model.$panelSize.dropFirst().sink { [weak self] size in if let p = self?.popover, p.isShown { p.contentSize = size } }
         nudgeWatcher = model.$nudgeOn.removeDuplicates().sink { [weak self] on in self?.setNudging(on) }
         NotificationCenter.default.addObserver(forName: .heedAbout, object: nil, queue: .main) { [weak self] _ in self?.showAbout() }
         NotificationCenter.default.addObserver(forName: .heedPopOut, object: nil, queue: .main) { [weak self] _ in self?.showWindow() }
@@ -277,6 +288,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         NotificationCenter.default.addObserver(forName: .heedWillCapture, object: nil, queue: .main) { [weak self] _ in self?.window?.orderOut(nil); self?.popover.performClose(nil) }
         NotificationCenter.default.addObserver(forName: .heedPickerDone, object: nil, queue: .main) { [weak self] _ in self?.window?.makeKeyAndOrderFront(nil) }
         NotificationCenter.default.addObserver(forName: .heedOpenSettings, object: nil, queue: .main) { [weak self] _ in self?.showSettings() }
+        NotificationCenter.default.addObserver(forName: .heedClosePanel, object: nil, queue: .main) { [weak self] _ in self?.popover.performClose(nil) }
         NotificationCenter.default.addObserver(forName: .heedCloseSettings, object: nil, queue: .main) { [weak self] _ in self?.settingsWindow?.orderOut(nil) }
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { [weak self] n in self?.afterClose(n.object as? NSWindow) }
         NSApp.servicesProvider = self // right-click or Services menu: "Check with Heed"
@@ -361,8 +373,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         p.behavior = .applicationDefined
         p.appearance = NSAppearance(named: .darkAqua)
         let host = NSHostingController(rootView: ContentView(model: model, inPopover: true))
+        host.sizingOptions = [] // the size is the one chosen in Settings, not what the content asks for
         p.contentViewController = host
-        p.contentSize = NSSize(width: 400, height: 560)
+        p.contentSize = model.panelSize
         return p
     }()
 
@@ -374,6 +387,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if popover.isShown { popover.performClose(nil); return }
         if let w = window, w.isVisible { if NSApp.isActive && w.isKeyWindow { w.orderOut(nil) } else { showWindow() }; return }
         NSApp.activate(ignoringOtherApps: true)
+        var size = model.panelSize
+        if let screen = button.window?.screen { size.height = min(size.height, screen.visibleFrame.height - 24) } // never taller than the screen
+        popover.contentSize = size
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
     }
