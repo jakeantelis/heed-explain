@@ -119,7 +119,7 @@
     if (!found.matches.length && !found.general.length && !found.links.length) warnings.appendChild(make('li', 'Heed did not spot a pattern it knows. That does not mean the message is genuine.'));
     else if (!found.matches.length && !found.general.length) warnings.appendChild(make('li', 'Heed did not spot a pressure pattern in the words. See the link notes on the left.'));
     const n = found.matches.length;
-    if (n >= 2 && window.HeedGuide) { const G = window.HeedGuide, c = make('div', '', 'facts'); c.appendChild(make('h3', G.PAUSE.title)); const ol = make('ol'); for (const t of G.PAUSE.steps) ol.appendChild(make('li', t)); c.appendChild(ol); left.appendChild(c); }
+    if (n >= 2 && window.HeedGuide) { const G = window.HeedGuide, c = make('div', '', 'facts'); c.style.marginTop = '14px'; c.appendChild(make('h3', G.PAUSE.title)); const ol = make('ol'); for (const t of G.PAUSE.steps) ol.appendChild(make('li', t)); c.appendChild(ol); left.appendChild(c); }
     $('headline').textContent = n ? (n === 1 ? 'One thing worth a second look' : n + ' things worth a second look') : 'Nothing it knows. That doesn’t mean it’s genuine.';
     return found.limits;
   }
@@ -186,7 +186,7 @@
   // Plain guide for voices and pictures. Words only; it never judges whether something is real.
   function addGuide() {
     if (!window.HeedGuide) return;
-    const G = window.HeedGuide, card = make('div', '', 'facts'); card.appendChild(make('h3', G.TITLE)); card.appendChild(make('p', G.INTRO));
+    const G = window.HeedGuide, card = make('div', '', 'facts'); card.style.marginTop = '14px'; card.appendChild(make('h3', G.TITLE)); card.appendChild(make('p', G.INTRO));
     const ul = make('ul'); ul.style.margin = '10px 0 0'; for (const t of G.POINTS) ul.appendChild(make('li', t)); card.appendChild(ul);
     const p = make('p'); const a = make('a', G.LINK.text); a.href = G.LINK.href; a.rel = 'noopener noreferrer'; p.appendChild(a); p.style.marginTop = '10px'; card.appendChild(p);
     const plan = make('button', 'Copy a family plan', 'btn'); plan.type = 'button'; plan.style.marginTop = '14px';

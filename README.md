@@ -16,7 +16,8 @@
 - **Number:** paste a phone number to see which country it is from and a few well-known patterns, such as island area codes that look like US numbers.
 - **Email details:** paste an email's technical details ("show original") to see where replies go, whether the sender checks passed, and whether the name shown matches where it came from.
 - **Microphone:** listen to a call or a voice for a short while, then write down the words and check them. The recording stays in memory and is never saved or sent.
-- **Voice note or recording:** drop a sound file to see what is stored inside, play it, and get plain tips on what to listen for. Heed does not claim to detect computer-made voices.
+- **Voice note or recording:** drop a sound file to see what is stored inside and play it, then write down the words on your device and check them. Heed does not claim to detect computer-made voices.
+- **If you are unsure about a voice or a picture:** Heed says plainly that no method is foolproof, and lists things to check (the request itself, calling back on a number you already have, an in-person code word, where it came from, any record such as content credentials). When a message has two or more pressure signs it adds a short "Pause before you act" card, and a button copies a plain "family plan" you can agree ahead of time.
 - It reads text only: nothing is run, sent or saved.
 - Links to short, free explanations at [stillsentry.com/learn](https://stillsentry.com/learn/).
 
@@ -24,10 +25,11 @@
 
 Heed describes what you give it. **It is not a verdict and not a safety check.** It can't tell you whether something is real or fake, and it gives no guarantee either way. If it finds nothing, that doesn't mean the text is genuine. If it finds something, that doesn't prove it's a scam. It can miss things or get them wrong, and it never says a message, link or command is safe. If something feels off, don't reply, click or run it. Ask someone you trust, or contact the company using a number or site you already have.
 
-## Plans
+## How it is built
 
-1. A small, dependency-free JavaScript engine with tests and a web demo.
-2. A free menu-bar app for Mac that uses the same engine.
+One small, dependency-free JavaScript engine in `src/` does all the checking. The web page (`web/`) and the free menu-bar app for Mac (`mac/`) both run that same engine, so they always agree. See `docs/DEVELOPMENT.md` for the layout, how to run it, and the rules the code keeps (no verdict words, nothing leaves the device, permissive licences only).
+
+![Heed on the web, checking a made-up scam message](docs/screenshots/web-message.png)
 
 ## Try the tests
 
@@ -56,6 +58,8 @@ Heed uses the Public Suffix List (Mozilla Public License 2.0) and Unicode confus
 **Right-click:** `mac/make-app.sh` builds `mac/dist/Heed.app`. Once it sits in Applications and is open, Heed adds a "Check with Heed" entry to the Services menu (right-click selected text, or a file in Finder). The result opens in a small panel next to your mouse pointer (Esc or a click elsewhere closes it). If the entry does not show up, log out and in, or run `/System/Library/CoreServices/pbs -update`. The build is signed ad hoc for your own Mac; sharing it needs proper Developer ID signing and notarising.
 
 **Listen live (macOS 26 or newer):** press "Listen live", let macOS allow the microphone, and Heed writes down what it hears as it is said, using Apple's on-device speech engine, and updates its notes as you go. Nothing is recorded or sent. It only hears what your microphone hears (a call on speaker, for example), and it checks what is said, not whether a voice is real. Tell anyone on the call that you are listening. In our test on made-up phone-quality clips, Apple's engine caught about 88% of the scam-related words, close to Whisper base (90%) and ahead of Whisper tiny (84%); real calls will be harder.
+
+![The Heed Mac app](docs/screenshots/mac-app.png)
 
 Not in the Mac app yet: voice notes from files, photo details and content credentials.
 
