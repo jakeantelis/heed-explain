@@ -244,6 +244,7 @@ final class Model: ObservableObject {
     private var listener: AnyObject?
     var pickerOpen = false
     let engine = Engine()
+    func worthANudge(_ text: String) -> Bool { engine?.nudge(text) ?? false }
 
     /// Tells VoiceOver what just happened, in plain words. Used only after a button press, never while typing.
     func announce(_ message: String) {
@@ -489,6 +490,7 @@ final class Model: ObservableObject {
     }
 
     @Published var callAudioOn = UserDefaults.standard.bool(forKey: "heed-call-audio-on") { didSet { UserDefaults.standard.set(callAudioOn, forKey: "heed-call-audio-on") } }
+    @Published var nudgeOn = UserDefaults.standard.bool(forKey: "heed-nudge-on") { didSet { UserDefaults.standard.set(nudgeOn, forKey: "heed-nudge-on") } }
     @Published var screenOK = Access.screen
     @Published var micOK = Access.microphone
     func refreshAccess() { screenOK = Access.screen; micOK = Access.microphone }
@@ -1056,6 +1058,7 @@ struct ContentView: View {
                 DisclosureGroup(isExpanded: $showExtras) {
                     VStack(alignment: .leading, spacing: 12) {
                         toggleRow("phone.arrow.down.left", "Listen to a call (the other side)", "Writes down the sound playing on this Mac, like the other person on a call. Needs Screen Recording. Nothing is saved or sent. Some places have rules about recording calls, so tell the people you talk to.", $model.callAudioOn)
+                        toggleRow("doc.on.clipboard", "Nudge me about copied text", "While this is on, Heed looks at text you copy, on this Mac, and puts a blue dot on its menu bar icon when it mentions money, codes or a look-alike link. Nothing is saved or sent. If macOS keeps asking about it, turn this off.", $model.nudgeOn)
                         toggleRow("arrow.triangle.turn.up.right.diamond", "Show where a link goes", "A button that follows a link's redirects and shows each stop, without opening the page. It does contact the site, only when you press it.", $model.redirectsOn)
                     }.padding(.top, 10)
                 } label: { Text("Extras (off unless you turn them on)").font(.system(size: 13, weight: .semibold)).foregroundColor(Look.accent) }

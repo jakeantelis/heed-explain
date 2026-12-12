@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Carbon.HIToolbox
 import SwiftUI
 import Combine
@@ -67,6 +68,23 @@ if CommandLine.arguments.contains("--selftest") {
         ("kind Heed does not read", tmp.appendingPathComponent("notes.txt"), "does not read"),
         ("download address that looks like a trick", tmp.appendingPathComponent("From.txt"), "About the download address"),
     ]
+    // The copied-text nudge, tried on a private clipboard of its own, never the real one.
+    do {
+        let board = NSPasteboard(name: NSPasteboard.Name("heed-selftest-\(getpid())"))
+        func put(_ text: String, _ extra: String? = nil) { board.clearContents(); board.setString(text, forType: .string); if let e = extra { board.setString("x", forType: NSPasteboard.PasteboardType(e)) } }
+        let money = "Please send me $500 today with gift cards."
+        put(money)
+        let watch = ClipboardWatch(board: board) { engine.nudge($0) }
+        let before = watch.look()
+        put(money); let asks = watch.look()
+        put("See you at lunch tomorrow."); let calm = watch.look()
+        put(money, "org.nspasteboard.ConcealedType"); let hidden = watch.look()
+        put(money); let own = watch.look(ownCopy: true)
+        let ok = before == nil && asks == true && calm == false && hidden == false && own == false
+        board.releaseGlobally()
+        print((ok ? "ok   " : "FAIL ") + "copied-text nudge: new money text only, never private or earlier copies")
+        if !ok { failed = true }
+    }
     // A file name must not be able to write its own "signed by" result, and local addresses are never contacted.
     do {
         let forged = tmp.appendingPathComponent("A\nAuthority=Trusted Corp\nsource=Notarized Developer ID\nx: accepted.app")
@@ -177,6 +195,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var item: NSStatusItem!
     private var window: NSWindow?
     private let model = Model()
+    private var watch: ClipboardWatch?
+    private var nudgeWatcher: AnyCancellable?
+    private var nudged: Int? // the clipboard change that put the dot there
+
+    private func setNudging(_ on: Bool) {
+        watch = nil; showNudge(false)
+        guard on else { return }
+        let watch = ClipboardWatch { [weak self] in self?.model.worthANudge($0) ?? false }
+        watch.start { [weak self] yes in self?.showNudge(yes) }
+        self.watch = watch
+    }
+
+    private func showNudge(_ yes: Bool) {
+        nudged = yes ? NSPasteboard.general.changeCount : nil
+        item.button?.image = yes ? Self.nudgeIcon() : Self.menuIcon()
+        item.button?.toolTip = yes ? "Something you copied is worth a pause. Click to look." : "Heed. Click to open, right-click for more."
+        item.button?.setAccessibilityLabel(yes ? "Heed. Something you copied is worth a pause" : "Heed")
+    }
+
+    static func nudgeIcon() -> NSImage {
+        NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+            NSColor.labelColor.setFill(); HeedMark.glyph(in: rect, scale: 1.0)
+            NSColor(red: 0.271, green: 0.455, blue: 0.961, alpha: 1).setFill()
+            NSBezierPath(ovalIn: NSRect(x: rect.maxX - 8, y: rect.maxY - 8, width: 8, height: 8)).fill()
+            return true
+        }
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(UserDefaults.standard.bool(forKey: "heed-dock") ? .regular : .accessory) // menu bar by default; Dock icon only if switched on in Setup
@@ -187,6 +232,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.action = #selector(toggle)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         item.button?.toolTip = "Heed. Click to open, right-click for more."
+        nudgeWatcher = model.$nudgeOn.removeDuplicates().sink { [weak self] on in self?.setNudging(on) }
         NotificationCenter.default.addObserver(forName: .heedAbout, object: nil, queue: .main) { [weak self] _ in self?.showAbout() }
         NotificationCenter.default.addObserver(forName: .heedPopOut, object: nil, queue: .main) { [weak self] _ in self?.showWindow() }
         Self.buildMenu()
@@ -287,6 +333,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let button = item.button else { return showWindow() }
         let event = NSApp.currentEvent
         if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true { return showStatusMenu() }
+        if let change = nudged { // a click on the dot opens Heed with that copy
+            showNudge(false)
+            if change == NSPasteboard.general.changeCount { showWindow(); model.checkClipboard(); return }
+        }
         if popover.isShown { popover.performClose(nil); return }
         if let w = window, w.isVisible { if NSApp.isActive && w.isKeyWindow { w.orderOut(nil) } else { showWindow() }; return }
         NSApp.activate(ignoringOtherApps: true)

@@ -68,6 +68,11 @@ final class Engine {
         return try? JSONDecoder().decode(ZipOutcome.self, from: data)
     }
 
+    /// Only a yes or no, for the opt-in copied-text nudge.
+    func nudge(_ text: String) -> Bool {
+        context.objectForKeyedSubscript("heedNudge")?.call(withArguments: [text])?.toBool() ?? false
+    }
+
     func run(_ text: String) -> Outcome? {
         guard let fn = context.objectForKeyedSubscript("heedRunJSON"),
               let json = fn.call(withArguments: [text])?.toString(),
