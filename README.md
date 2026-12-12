@@ -7,7 +7,7 @@
 <p align="center"><strong>Pause. Look closer.</strong></p>
 
 <p align="center">
-  Paste a message, link or command, or drop a picture or voice note. Heed reads it on your device<br>
+  Paste a message, link or command, or drop a picture, voice note or zip. Heed reads it on your device<br>
   and points out, in plain words, what to notice. Then you decide.
 </p>
 
@@ -45,6 +45,7 @@ Heed is a mix of education and awareness. It is not a cloud service: nothing is 
 | **A picture** | Details stored inside it (when and where it was taken, the camera, any program or prompt named in the file) and any content credentials. A QR code in the picture is read and checked like any link. |
 | **A screenshot of a message** | The words are read on your device and checked like any message. |
 | **A voice note or recording** | What is stored in the file. The words are written down on your device and checked. |
+| **A zip file** | The names inside, read from the list at the end of the file, without unpacking: programs or scripts, names made to look like documents, password locks, names that reach outside the folder. It does not look inside the files. |
 | **Live listening** (microphone) | The words are written down as they are said and checked. Nothing is recorded or sent. |
 
 When a message shows two or more pressure signs, Heed adds a short "Pause before you act" card. One button copies a plain note for someone you trust. Another copies a "family plan" you can agree on ahead of time.

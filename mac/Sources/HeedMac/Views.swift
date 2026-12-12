@@ -331,7 +331,7 @@ final class Model: ObservableObject {
         note = "Looking at " + url.lastPathComponent + " on this Mac…"
         let checker = self.engine
         DispatchQueue.global(qos: .userInitiated).async {
-            let result = FileInspector.inspect(url) { address in checker?.run(address) }
+            let result = FileInspector.inspect(url, addressCheck: { checker?.run($0) }, zipCheck: { checker?.zip(tail: $0, size: $1) })
             DispatchQueue.main.async {
                 self.busy = false; self.showSetup = false; self.showAfter = false; self.showPrivacy = false; self.outcome = result
                 self.note = "Checked " + url.lastPathComponent + ". Nothing was opened or run."

@@ -54,14 +54,21 @@ if CommandLine.arguments.contains("--selftest") {
     if let plist = try? PropertyListSerialization.data(fromPropertyList: ["https://paypal.com.account-check.example/download/app.dmg"], format: .binary, options: 0) {
         _ = plist.withUnsafeBytes { setxattr(tmp.appendingPathComponent("From.txt").path, "com.apple.metadata:kMDItemWhereFroms", $0.baseAddress, plist.count, 0, 0) }
     }
+    // A tiny stored zip holding one empty file called invoice.pdf.exe.
+    let zipName = Array("invoice.pdf.exe".utf8), n = UInt8(zipName.count)
+    var central: [UInt8] = [0x50, 0x4b, 1, 2] + [UInt8](repeating: 0, count: 42); central[28] = n
+    var local: [UInt8] = [0x50, 0x4b, 3, 4] + [UInt8](repeating: 0, count: 26); local[26] = n
+    var end: [UInt8] = [0x50, 0x4b, 5, 6] + [UInt8](repeating: 0, count: 18); end[8] = 1; end[10] = 1; end[12] = 46 + n; end[16] = 30 + n
+    try? Data(local + zipName + central + zipName + end).write(to: tmp.appendingPathComponent("docs.zip"))
     let fileCases: [(String, URL, String)] = [
+        ("zip with a disguised program", tmp.appendingPathComponent("docs.zip"), "made to look like a document"),
         ("macOS app signed by Apple", URL(fileURLWithPath: "/System/Applications/Calculator.app"), "Signed by Apple"),
         ("unsigned app", tmp.appendingPathComponent("Plain.app"), "Not signed"),
         ("kind Heed does not read", tmp.appendingPathComponent("notes.txt"), "does not read"),
         ("download address that looks like a trick", tmp.appendingPathComponent("From.txt"), "About the download address"),
     ]
     for (label, url, expect) in fileCases {
-        let out = FileInspector.inspect(url) { address in engine.run(address) }
+        let out = FileInspector.inspect(url, addressCheck: { engine.run($0) }, zipCheck: { engine.zip(tail: $0, size: $1) })
         let all = (out.blocks ?? []).map { $0.title + " " + $0.body }.joined(separator: " ") + (out.headline ?? "")
         let ok = all.contains(expect) && !all.lowercased().contains("is a scam") && !all.lowercased().contains("is safe")
         print((ok ? "ok   " : "FAIL ") + "file, " + label + ": " + (out.headline ?? "nothing"))
@@ -90,7 +97,7 @@ if CommandLine.arguments.contains("--selftest") {
 if let i = CommandLine.arguments.firstIndex(of: "--inspect"), i + 1 < CommandLine.arguments.count {
     let url = URL(fileURLWithPath: CommandLine.arguments[i + 1])
     let engine = Engine()
-    let out = FileInspector.inspect(url) { address in engine?.run(address) }
+    let out = FileInspector.inspect(url, addressCheck: { engine?.run($0) }, zipCheck: { engine?.zip(tail: $0, size: $1) })
     print(out.headline ?? "")
     for b in out.blocks ?? [] { print("- " + b.title + ": " + b.body) }
     exit(0)
