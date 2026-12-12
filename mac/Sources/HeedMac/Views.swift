@@ -212,9 +212,9 @@ enum HeedMark {
 enum HeedExamples {
     struct Example { let title: String; let text: String }
     static let all = [
-        Example(title: "A text from \"the bank\"", text: "URGENT: Your account has been suspended. Act now to avoid closure. Call 555-0100 immediately and verify your card number. Do not tell anyone."),
-        Example(title: "A delivery notice", text: "Delivery notice: Your package is on hold. Pay the redelivery fee within 12 hours at https://parcel.redelivery-fee.example/pay or it will be returned."),
-        Example(title: "\"Grandma, it's me\"", text: "Grandma it's me, I'm in trouble and need money right now. Please don't tell mom or dad. Buy gift cards and send me the codes.")
+        Example(title: "A text from \"the bank\"", text: "URGENT: Hi Sam, this is Example Bank. Your account has been suspended. Act now to avoid closure. Call 555-0100 immediately and verify your card number. Do not tell anyone."),
+        Example(title: "A delivery notice", text: "Delivery notice for Sam Rivera: Your package is on hold. Pay the redelivery fee within 12 hours at https://parcel.redelivery-fee.example/pay or it will be returned."),
+        Example(title: "\"Grandma, it's me\"", text: "Grandma it's me, Alex. I'm in trouble and need money right now. Please don't tell mom or dad. Buy gift cards and send me the codes.")
     ]
 }
 
