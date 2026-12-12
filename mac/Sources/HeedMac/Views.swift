@@ -590,7 +590,7 @@ struct AboutView: View {
                     .padding(.horizontal, 18).padding(.vertical, 8)
                     .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961)))
             }.accessibilityLabel("Open stillsentry.com")
-            Text("© 2026 Antelis Labs LLC · Free and open source (MIT)").font(.system(size: 11)).foregroundColor(Look.muted).multilineTextAlignment(.center).padding(.top, 8)
+            Text("© 2026 Antelis Labs LLC · Free and open source (MIT)").font(.system(size: 11)).foregroundColor(Look.muted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
         }
         .padding(30).frame(width: 340)
         .background(Look.canvas).foregroundColor(Look.ink).preferredColorScheme(.dark)
