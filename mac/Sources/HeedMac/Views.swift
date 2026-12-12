@@ -336,6 +336,32 @@ final class Model: ObservableObject {
         do { if loginOn { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
         catch { DispatchQueue.main.async { self.loginOn = SMAppService.mainApp.status == .enabled; self.note = "Heed could not change this. You can also do it in System Settings, General, Login Items." } }
     } }
+    @Published var redirectsOn = UserDefaults.standard.bool(forKey: "heed-redirects-on") { didSet { UserDefaults.standard.set(redirectsOn, forKey: "heed-redirects-on") } }
+    @Published var tracing = false
+
+    /// The first web link in what you gave Heed, if any.
+    var firstLink: URL? {
+        guard let det = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }
+        let r = NSRange(text.startIndex..., in: text)
+        for m in det.matches(in: text, options: [], range: r) { if let u = m.url, ["http", "https"].contains(u.scheme?.lowercased() ?? "") { return u } }
+        return nil
+    }
+
+    /// Only when you press the button and have switched this on in Setup.
+    func traceLink() {
+        guard let url = firstLink, !tracing else { return }
+        tracing = true; note = "Following the link's redirects…"
+        Task {
+            let stops = await RedirectTracer().trace(url)
+            await MainActor.run {
+                self.tracing = false
+                let hops = stops.joined(separator: "  →  ")
+                self.note = "Where it goes: " + hops + ". Heed only followed the redirects and opened nothing. Sites can show different things to different people, so this does not tell you whether the end is genuine."
+                self.announce(self.note)
+            }
+        }
+    }
+
     @Published var callAudioOn = UserDefaults.standard.bool(forKey: "heed-call-audio-on") { didSet { UserDefaults.standard.set(callAudioOn, forKey: "heed-call-audio-on") } }
     @Published var screenOK = Access.screen
     @Published var micOK = Access.microphone
@@ -603,6 +629,7 @@ struct ContentView: View {
                 .padding(13).frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
                 .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
+                toggleRow("arrow.triangle.turn.up.right.diamond", "Show where a link goes", "Off by default. When on, a button follows a link's redirects and shows each stop, without opening the page. It does contact the site from this Mac, only when you press the button.", $model.redirectsOn)
                 toggleRow("dock.rectangle", "Show Heed in the Dock", "Easier to find than the menu bar icon. Off by default.", $model.dockOn)
                 toggleRow("power", "Open Heed when I log in", "So it is already there when something feels off. Off by default.", $model.loginOn)
                 setupRow("keyboard", "Check copied from anywhere", "Press Control-Option-H in any app to check what you just copied. This needs no permission.", ok: true, action: "") {}
@@ -661,6 +688,7 @@ struct ContentView: View {
     private var footer: some View {
         HStack(spacing: 14) {
             if model.outcome != nil { quietLink(model.copied ? "Copied" : "Copy summary") { model.copySummary() } }
+            if model.redirectsOn && model.firstLink != nil { quietLink(model.tracing ? "Following…" : "Where does this link go?") { model.traceLink() } }
             quietLink(model.askCopied ? "Note copied" : "Ask someone I trust") { model.copyAskNote() }
             quietLink(model.planCopied ? "Family plan copied" : "Copy a family plan") { model.copyFamilyPlan() }
             quietLink(model.showAfter ? "Back" : "Already clicked or paid?") { model.showAfter.toggle() }
