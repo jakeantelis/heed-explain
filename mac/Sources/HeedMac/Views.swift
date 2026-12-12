@@ -667,6 +667,46 @@ struct PauseView: View {
     }
 }
 
+private struct ContentEndKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+/// A scroll view that says so when there is more underneath: macOS hides the scroll bar, so cut-off cards look like the end.
+struct MoreBelow<Content: View>: View {
+    @ViewBuilder var content: Content
+    @State private var end: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { box in
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        content
+                        Color.clear.frame(height: 1).id("end")
+                            .background(GeometryReader { g in Color.clear.preference(key: ContentEndKey.self, value: g.frame(in: .named("more")).maxY) })
+                    }
+                }
+                .coordinateSpace(name: "more")
+                .onPreferenceChange(ContentEndKey.self) { end = $0 }
+                .overlay(alignment: .bottom) {
+                    if end > box.size.height + 12 {
+                        ZStack(alignment: .bottom) {
+                            LinearGradient(colors: [.clear, Color.black.opacity(0.85)], startPoint: .top, endPoint: .bottom).frame(height: 54).allowsHitTesting(false)
+                            Button { withAnimation { proxy.scrollTo("end", anchor: .bottom) } } label: {
+                                Label("More below", systemImage: "chevron.down").font(.system(size: 11.5, weight: .semibold)).foregroundColor(.white)
+                                    .padding(.horizontal, 12).padding(.vertical, 5)
+                                    .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961)))
+                            }
+                            .buttonStyle(.plain).padding(.bottom, 4).accessibilityLabel("More below. Scroll down")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 struct ContentView: View {
     @State private var dropping = false
     @State private var showExtras = false
@@ -811,7 +851,7 @@ struct ContentView: View {
                     bubble { Text(model.note).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true) }.accessibilityLabel(model.note)
                 }
                 if hasResults, let out = model.outcome { results(out).transition(.opacity.combined(with: .move(edge: .bottom))) }
-                else if model.text.isEmpty { ScrollView { VStack(alignment: .leading, spacing: 10) { if showHelp { helpBubble } else { welcome } } } }
+                else if model.text.isEmpty { MoreBelow { VStack(alignment: .leading, spacing: 10) { if showHelp { helpBubble } else { welcome } } } }
             }
             Spacer(minLength: 0)
         }
@@ -914,7 +954,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 10) {
             let big: CGFloat = model.easyOn ? 4 : 0
             Text(out.headline ?? "").font(.system(size: 14 + big, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
-            ScrollView {
+            MoreBelow {
                 VStack(alignment: .leading, spacing: 10) {
                     let shown = model.easyOn ? Array((out.blocks ?? []).prefix(3)) : (out.blocks ?? [])
                     VStack(spacing: 8) {
