@@ -76,8 +76,9 @@ final class Model: ObservableObject {
     func checkFile(url: URL) {
         busy = true; copied = false; showingFile = true; text = ""; outcome = nil
         note = "Looking at " + url.lastPathComponent + " on this Mac…"
+        let checker = self.engine
         DispatchQueue.global(qos: .userInitiated).async {
-            let result = FileInspector.inspect(url)
+            let result = FileInspector.inspect(url) { address in checker?.run(address) }
             DispatchQueue.main.async {
                 self.busy = false; self.outcome = result
                 self.note = "Checked " + url.lastPathComponent + ". Nothing was opened or run."

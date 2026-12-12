@@ -47,12 +47,13 @@ enum FileInspector {
 
     /// Where the file was downloaded from and which app saved it, if macOS recorded that.
     private static func history(_ path: String) -> (urls: [String], app: String?, when: Date?) {
-        let raw = run("/usr/bin/mdls", ["-name", "kMDItemWhereFroms", path], timeout: 8)
         var urls: [String] = []
-        for line in raw.split(separator: "\n") {
-            let t = line.trimmingCharacters(in: .whitespaces)
-            if t.hasPrefix("\""), t.hasSuffix("\"") || t.hasSuffix("\",") {
-                urls.append(String(t.dropFirst().prefix(while: { $0 != "\"" })))
+        let size = getxattr(path, "com.apple.metadata:kMDItemWhereFroms", nil, 0, 0, 0)
+        if size > 0 {
+            var buffer = [UInt8](repeating: 0, count: size)
+            if getxattr(path, "com.apple.metadata:kMDItemWhereFroms", &buffer, size, 0, 0) == size,
+               let list = try? PropertyListSerialization.propertyList(from: Data(buffer), options: [], format: nil) as? [String] {
+                urls = list.filter { !$0.isEmpty }
             }
         }
         let q = run("/usr/bin/xattr", ["-p", "com.apple.quarantine", path], timeout: 8).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -65,7 +66,8 @@ enum FileInspector {
         return (urls, app, when)
     }
 
-    static func inspect(_ url: URL) -> Outcome {
+    /// `addressCheck` runs the shared link check on the download address (supplied by the app so this file stays on its own).
+    static func inspect(_ url: URL, addressCheck: ((String) -> Outcome?)? = nil) -> Outcome {
         let path = url.path
         let ext = url.pathExtension.lowercased()
         let name = url.lastPathComponent
@@ -102,6 +104,10 @@ enum FileInspector {
             if let app = h.app { bits.append("It was saved by " + app + (h.when.map { " on " + DateFormatter.localizedString(from: $0, dateStyle: .medium, timeStyle: .short) } ?? "") + ".")
             }
             add("Where it came from", bits.joined(separator: " ") + " Websites can say anything about where a file really came from, so treat this as a clue.", false)
+        }
+        if let first = h.urls.first, let check = addressCheck?(first), (check.headline ?? "").contains("to notice") {
+            let text = (check.blocks ?? []).map { $0.body }.joined(separator: " ")
+            add("About the download address", "The address it was downloaded from has something worth a look. " + text, true)
         }
 
         let headline: String

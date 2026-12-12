@@ -49,13 +49,18 @@ if CommandLine.arguments.contains("--selftest") {
     try? "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleExecutable</key><string>x</string><key>CFBundleIdentifier</key><string>test.plain</string></dict></plist>".write(to: tmp.appendingPathComponent("Plain.app/Contents/Info.plist"), atomically: true, encoding: .utf8)
     try? "#!/bin/sh\n".write(to: tmp.appendingPathComponent("Plain.app/Contents/MacOS/x"), atomically: true, encoding: .utf8)
     try? "hello".write(to: tmp.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
+    try? "hello".write(to: tmp.appendingPathComponent("From.txt"), atomically: true, encoding: .utf8)
+    if let plist = try? PropertyListSerialization.data(fromPropertyList: ["https://paypal.com.account-check.example/download/app.dmg"], format: .binary, options: 0) {
+        _ = plist.withUnsafeBytes { setxattr(tmp.appendingPathComponent("From.txt").path, "com.apple.metadata:kMDItemWhereFroms", $0.baseAddress, plist.count, 0, 0) }
+    }
     let fileCases: [(String, URL, String)] = [
         ("macOS app signed by Apple", URL(fileURLWithPath: "/System/Applications/Calculator.app"), "Signed by Apple"),
         ("unsigned app", tmp.appendingPathComponent("Plain.app"), "Not signed"),
         ("kind Heed does not read", tmp.appendingPathComponent("notes.txt"), "does not read"),
+        ("download address that looks like a trick", tmp.appendingPathComponent("From.txt"), "About the download address"),
     ]
     for (label, url, expect) in fileCases {
-        let out = FileInspector.inspect(url)
+        let out = FileInspector.inspect(url) { address in engine.run(address) }
         let all = (out.blocks ?? []).map { $0.title + " " + $0.body }.joined(separator: " ") + (out.headline ?? "")
         let ok = all.contains(expect) && !all.lowercased().contains("is a scam") && !all.lowercased().contains("is safe")
         print((ok ? "ok   " : "FAIL ") + "file, " + label + ": " + (out.headline ?? "nothing"))
@@ -69,10 +74,23 @@ if CommandLine.arguments.contains("--selftest") {
 // `HeedMac --inspect <file>` prints what Heed would say about a download, picture or app. Nothing is opened or run.
 if let i = CommandLine.arguments.firstIndex(of: "--inspect"), i + 1 < CommandLine.arguments.count {
     let url = URL(fileURLWithPath: CommandLine.arguments[i + 1])
-    let out = FileInspector.inspect(url)
+    let engine = Engine()
+    let out = FileInspector.inspect(url) { address in engine?.run(address) }
     print(out.headline ?? "")
     for b in out.blocks ?? [] { print("- " + b.title + ": " + b.body) }
     exit(0)
+}
+
+// `HeedMac --icon file.png` draws the menu-bar icon large, black on white, to check how it reads.
+if let i = CommandLine.arguments.firstIndex(of: "--icon"), i + 1 < CommandLine.arguments.count {
+    _ = NSApplication.shared
+    let icon = AppDelegate.menuIcon()
+    let scale: CGFloat = 12
+    let big = NSImage(size: NSSize(width: 18 * scale, height: 18 * scale))
+    big.lockFocus(); NSColor.white.setFill(); NSRect(x: 0, y: 0, width: 18 * scale, height: 18 * scale).fill()
+    icon.draw(in: NSRect(x: 0, y: 0, width: 18 * scale, height: 18 * scale)); big.unlockFocus()
+    if let tiff = big.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) { try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: CommandLine.arguments[i + 1])) }
+    print("wrote icon"); exit(0)
 }
 
 // `HeedMac --snapshot file.png` draws the popover with a sample message into a picture, without showing any window.
@@ -184,10 +202,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A speech bubble with a pause mark cut out, drawn in one colour so macOS can tint it.
     static func menuIcon() -> NSImage {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
-            let path = NSBezierPath(roundedRect: NSRect(x: 2, y: 5, width: 14, height: 10), xRadius: 3.4, yRadius: 3.4)
-            path.move(to: NSPoint(x: 6, y: 5)); path.line(to: NSPoint(x: 6, y: 1.5)); path.line(to: NSPoint(x: 9.6, y: 5)); path.close()
-            path.append(NSBezierPath(roundedRect: NSRect(x: 6.4, y: 7.2, width: 1.7, height: 5.6), xRadius: 0.85, yRadius: 0.85))
-            path.append(NSBezierPath(roundedRect: NSRect(x: 9.9, y: 7.2, width: 1.7, height: 5.6), xRadius: 0.85, yRadius: 0.85))
+            let path = NSBezierPath(roundedRect: NSRect(x: 1, y: 4.5, width: 16, height: 12), xRadius: 3.2, yRadius: 3.2)
+            path.move(to: NSPoint(x: 4.6, y: 4.5)); path.line(to: NSPoint(x: 4.6, y: 0.8)); path.line(to: NSPoint(x: 9.2, y: 4.5)); path.close()
+            path.append(NSBezierPath(roundedRect: NSRect(x: 5.5, y: 7.4, width: 2.6, height: 6.2), xRadius: 1.0, yRadius: 1.0))
+            path.append(NSBezierPath(roundedRect: NSRect(x: 9.9, y: 7.4, width: 2.6, height: 6.2), xRadius: 1.0, yRadius: 1.0))
             path.windingRule = .evenOdd
             NSColor.black.setFill(); path.fill()
             return true
