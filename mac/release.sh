@@ -24,6 +24,11 @@ if [ -n "$SIGN" ]; then
   done
   codesign --force --options runtime --timestamp --entitlements Heed.entitlements --sign "$SIGN" "$APP"
   codesign --verify --deep --strict "$APP"
+  # Notarize and staple the app itself too, so it opens on a Mac that is offline after being copied out of the DMG.
+  Z=$(mktemp -d); ditto -c -k --keepParent "$APP" "$Z/Heed.zip"
+  xcrun notarytool submit "$Z/Heed.zip" --keychain-profile "$PROFILE" --wait
+  rm -rf "$Z"
+  xcrun stapler staple "$APP"
 fi
 DMG="dist/Heed-$VERSION.dmg"
 rm -f "$DMG"; STAGE=$(mktemp -d); cp -R "$APP" "$STAGE/"; ln -s /Applications "$STAGE/Applications"
