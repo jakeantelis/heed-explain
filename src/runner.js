@@ -34,24 +34,30 @@
       for (const num of Phone.findNumbers(text).filter(x => x.flagged)) blocks.push({ title: 'The number ' + num.text, body: num.notes[0] });
       const n = found.matches.length + found.links.filter(l => l.flagged).length;
       if (Guide && (n >= 2 || found.matches.some(m => ['money', 'newbank', 'sendback', 'code', 'deposit', 'fee'].includes(m.id)))) blocks.push({ title: Guide.PAUSE.title, body: Guide.PAUSE.steps.join(' ') });
-      headline = n ? (n === 1 ? 'One thing worth a second look' : n + ' things worth a second look') : 'Nothing it knows. That doesn’t mean it’s genuine.';
+      headline = n ? (n === 1 ? 'One thing worth a second look' : n + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s genuine.';
+      if (!blocks.length) { // nothing to point at: say what would help, never that it is fine
+        const short = text.trim().split(/\s+/).length <= 4 && !found.links.length && !/[0-9?!$]/.test(text); // a name or a couple of words
+        if (short) headline = 'I need a bit more to go on.';
+        blocks.push(short ? { title: 'Paste the whole thing', body: 'A name or a few words don’t tell me much. Paste the full message, link or number and I’ll point out what to notice.' }
+          : { title: 'What you can still do', body: 'If it asks for money, a code, a password or a click, check with the person or company using a number or website you already have.' });
+      }
     } else if (mode === 'link') {
       for (const l of found.links) blocks.push({ title: l.text, body: (l.site ? 'The website is really ' + safe(l.site) + '. ' : '') + l.notes.join(' ') });
       const flagged = found.links.filter(l => l.flagged).length;
-      headline = flagged ? flagged + plural(flagged, ' thing to notice about this link', ' things to notice about these links') : 'No strong pattern it knows. That doesn’t mean it’s all right to open.';
+      headline = flagged ? flagged + plural(flagged, ' thing to notice about this link', ' things to notice about these links') : 'Nothing stood out. That doesn’t mean it’s all right to open.';
       if (!found.links.length) { headline = 'Heed found no link in that text.'; }
     } else if (mode === 'number') {
       for (const n of found.numbers) blocks.push({ title: n.text, body: n.notes.join(' ') });
       const flagged = found.numbers.filter(n => n.flagged).length;
-      headline = !found.numbers.length ? 'Heed found no phone number in that text.' : flagged ? (flagged === 1 ? 'One thing worth a second look' : flagged + ' things worth a second look') : 'Nothing it knows. That doesn’t mean it’s who it says.';
+      headline = !found.numbers.length ? 'Heed found no phone number in that text.' : flagged ? (flagged === 1 ? 'One thing worth a second look' : flagged + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s who it says.';
     } else if (mode === 'headers') {
       if (found.facts.length) blocks.push({ title: 'What the details say', body: found.facts.map(f => f[0] + ': ' + f[1]).join('. ') + '.' });
       for (const t of found.notes) blocks.push({ title: 'Note', body: t });
-      headline = found.flagged ? (found.flagged === 1 ? 'One thing worth a second look' : found.flagged + ' things worth a second look') : 'Nothing it knows. That doesn’t mean it’s genuine.';
+      headline = found.flagged ? (found.flagged === 1 ? 'One thing worth a second look' : found.flagged + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s genuine.';
     } else {
       for (const s of found.steps) blocks.push({ title: s.code, body: s.notes.join(' ') });
       for (const w of found.warnings) blocks.push({ title: 'Be careful', body: w });
-      headline = found.warnings.length ? found.warnings.length + plural(found.warnings.length, ' thing to be careful about', ' things to be careful about') : 'No pattern it knows. That doesn’t mean it’s all right to run.';
+      headline = found.warnings.length ? found.warnings.length + plural(found.warnings.length, ' thing to be careful about', ' things to be careful about') : 'Nothing stood out. That doesn’t mean it’s all right to run.';
     }
     return { empty: false, mode, headline, blocks, limits: found.limits, summary: Summary.summarize(mode, found) };
   }

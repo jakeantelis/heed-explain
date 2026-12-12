@@ -261,7 +261,7 @@ final class Model: ObservableObject {
     /// Reads the clipboard only when you press the button. Words first, then a copied picture such as a screenshot.
     func checkClipboard() {
         note = ""
-        if let s = NSPasteboard.general.string(forType: .string), !s.isEmpty { text = s; check(); announce(outcome?.headline ?? "Checked. Nothing it knows to point out."); return }
+        if let s = NSPasteboard.general.string(forType: .string), !s.isEmpty { text = s; check(); announce(outcome?.headline ?? "Checked. Nothing stood out."); return }
         if let image = NSImage(pasteboard: NSPasteboard.general) { checkPicture(image); return }
         text = ""; check()
         note = "There is nothing copied that Heed can read."

@@ -127,7 +127,7 @@
     if (!out.flagged) out.notes.push('Heed did not spot a pattern it knows in the names. It did not look inside any of the files, so that does not mean they are all right to open.');
     if (files.length) out.facts.push([files.length > SHOWN ? 'Some of the names' : 'Names inside', examples(files)]);
     out.next = ['If you did not expect this file, do not open it. Ask the sender through a number or app you already have.'];
-    out.headline = out.flagged ? (out.flagged === 1 ? 'One thing worth a second look' : out.flagged + ' things worth a second look') : 'Nothing it knows in the names. That doesn’t mean it’s all right to open.';
+    out.headline = out.flagged ? (out.flagged === 1 ? 'One thing worth a second look' : out.flagged + ' things worth a second look') : 'Nothing stood out in the names. That doesn’t mean it’s all right to open.';
     return out;
   }
 
