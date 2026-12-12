@@ -590,6 +590,25 @@ struct AboutView: View {
     }
 }
 
+/// Why Heed exists and what it is for, in plain words.
+struct WhyView: View {
+    private func para(_ t: String) -> some View { Text(t).font(.system(size: 12.5)).fixedSize(horizontal: false, vertical: true) }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Why Heed?").font(.system(size: 16, weight: .semibold))
+            para("Scams work by rushing you: a scary alarm, someone you love in trouble, money that has to move today. In that moment it is easy to act first and think later.")
+            para("Heed is a second look. Give it the message, link or file, and it points out what to notice, in plain words, so you can slow down and check.")
+            Text("What it’s for").font(.system(size: 13, weight: .semibold))
+            para("• Before you click, pay, reply or share a code\n• Learning how the common tricks work\n• Helping someone you care about practice")
+            Text("What it isn’t").font(.system(size: 13, weight: .semibold))
+            para("A judge. It never says something is real or fake, and everything stays on this Mac.")
+            Text("People who care about you won’t mind that you checked.").font(.system(size: 12.5, weight: .semibold)).foregroundColor(Look.accent).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(18).frame(width: 320, alignment: .leading)
+        .foregroundColor(Look.ink).background(Look.canvas).preferredColorScheme(.dark)
+    }
+}
+
 struct ContentView: View {
     @State private var dropping = false
     @State private var showExtras = false
@@ -601,6 +620,7 @@ struct ContentView: View {
     @State private var draft = ""
     @State private var pending = ""      // just sent, while the three dots show
     @State private var showHelp = false
+    @State private var showWhy = false
     @FocusState private var typing: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -1022,6 +1042,8 @@ struct ContentView: View {
                 FootButton(icon: "exclamationmark.circle", title: "I clicked", help: "Already clicked or paid? What to do now") { model.showAfter.toggle(); model.showPrivacy = false; model.showSetup = false }
                 FootButton(icon: "eye", title: "Privacy", help: "Who can see or hear this Mac?") { model.showPrivacy.toggle(); model.showAfter = false; model.showSetup = false }
                 FootButton(icon: model.planCopied ? "checkmark" : "key", title: model.planCopied ? "Copied" : "Code word", help: "Copy tips for agreeing a code word with your family") { model.copyFamilyPlan() }
+                FootButton(icon: "questionmark.circle", title: "Why", help: "Why Heed, and what it is for") { showWhy.toggle() }
+                    .popover(isPresented: $showWhy, arrowEdge: .bottom) { WhyView() }
                 FootButton(icon: "gearshape", title: "Settings", help: "Settings (Command-comma)") { NotificationCenter.default.post(name: .heedOpenSettings, object: nil) }
                 FootButton(icon: "info.circle", title: "About", help: "About Heed") { NotificationCenter.default.post(name: .heedAbout, object: nil) }
             }
