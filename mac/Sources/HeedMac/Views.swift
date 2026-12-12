@@ -197,7 +197,15 @@ final class Model: ObservableObject {
         }
     }
 
-    private func beginListening() {
+    /// Listens to the sound playing on this Mac (the other side of a call). Off until switched on in Setup. Never saved or sent.
+    func toggleCallListening() {
+        if listening { stopListening(); return }
+        guard #available(macOS 26.0, *) else { note = "Listening to a call needs macOS 26 or newer (it uses Apple's on-device speech engine)."; return }
+        guard Access.screen else { note = ""; showSetup = true; return }
+        beginListening(call: true)
+    }
+
+    private func beginListening(call: Bool = false) {
         guard #available(macOS 26.0, *) else { return }
         let live = LiveListener()
         live.onText = { [weak self] words in
@@ -205,10 +213,10 @@ final class Model: ObservableObject {
             self.showingFile = false; self.text = words; self.check()
         }
         listener = live; listening = true; showSetup = false; showAfter = false; showingFile = false; outcome = nil; text = ""
-        note = "Listening… the words are written on this Mac and nothing is saved or sent. Tell anyone on the call that you are listening."
+        note = call ? "● Listening to the sound playing on this Mac. The words are written here and nothing is saved or sent. Tell anyone on the call that you are listening." : "● Listening… the words are written on this Mac and nothing is saved or sent. Tell anyone on the call that you are listening."
         Task {
-            do { try await live.start() } catch {
-                await MainActor.run { self.listening = false; self.listener = nil; self.note = "Heed could not start listening. Check that the microphone is allowed in System Settings, Privacy and Security, and that no other app is using it, then try again." }
+            do { if call { try await live.startCallAudio() } else { try await live.start() } } catch {
+                await MainActor.run { self.listening = false; self.listener = nil; self.note = call ? "Heed could not listen to this Mac's sound. Check that Screen Recording is allowed for Heed in System Settings, Privacy and Security, then try again." : "Heed could not start listening. Check that the microphone is allowed in System Settings, Privacy and Security, and that no other app is using it, then try again." }
             }
         }
     }
@@ -318,6 +326,7 @@ final class Model: ObservableObject {
     @Published var planCopied = false
     @Published var showAfter = false
     @Published var showSetup = false
+    @Published var callAudioOn = UserDefaults.standard.bool(forKey: "heed-call-audio-on") { didSet { UserDefaults.standard.set(callAudioOn, forKey: "heed-call-audio-on") } }
     @Published var screenOK = Access.screen
     @Published var micOK = Access.microphone
     func refreshAccess() { screenOK = Access.screen; micOK = Access.microphone }
@@ -431,6 +440,10 @@ struct ContentView: View {
             Button(action: { model.toggleListening() }) { Label(model.listening ? "Stop listening" : "Listen live", systemImage: model.listening ? "stop.circle.fill" : "mic") }
                 .buttonStyle(HeedButton()).keyboardShortcut("l", modifiers: .command).help("Listen live with the microphone (Command-L)")
         }
+        if model.callAudioOn {
+            Button(action: { model.toggleCallListening() }) { Label(model.listening ? "Stop listening" : "Listen to a call (the other side)", systemImage: model.listening ? "stop.circle.fill" : "phone.arrow.down.left") }
+                .buttonStyle(HeedButton(compact: true)).help("Writes down the sound playing on this Mac, such as the other person on a call. Nothing is saved or sent.")
+        }
         HStack(spacing: 10) {
             Button(action: { model.lookAtScreen(.part) }) { Label("Screen area", systemImage: "viewfinder") }
                 .buttonStyle(HeedButton(compact: true)).disabled(model.busy).keyboardShortcut("s", modifiers: [.command, .shift]).help("Drag a box around something on screen for Heed to read (Shift-Command-S)")
@@ -538,6 +551,20 @@ struct ContentView: View {
                     if Access.microphoneAsked { Access.openMicrophoneSettings() }
                     else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
                 }
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "phone.arrow.down.left").font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).padding(.top, 2)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Listen to a call (the other side)").font(.system(size: 13.5, weight: .semibold))
+                        Text("Off by default. When on, Heed can write down the sound playing on this Mac, like the other person on a call, so it can point out things to notice. It needs Screen Recording, shows a clear \"Listening\" note while it works, and never saves or sends anything. Some places have rules about recording or writing down calls, so check them where you are and tell the people you are talking to.")
+                            .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    Toggle("", isOn: $model.callAudioOn).labelsHidden().toggleStyle(.switch).tint(Look.accent)
+                        .accessibilityLabel("Listen to a call, the other side")
+                }
+                .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
+                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
                 setupRow("keyboard", "Check copied from anywhere", "Press Control-Option-H in any app to check what you just copied. This needs no permission.", ok: true, action: "") {}
                 Button("Done") { UserDefaults.standard.set(true, forKey: "heed-setup-seen"); model.showSetup = false }.buttonStyle(HeedButton(prominent: true, compact: true)).padding(.top, 4)
             }

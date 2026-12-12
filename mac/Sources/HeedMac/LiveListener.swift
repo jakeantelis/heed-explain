@@ -1,6 +1,8 @@
 import Foundation
 import Speech
 import AVFoundation
+import ScreenCaptureKit
+import CoreMedia
 
 /// Writes down what the microphone hears, on this Mac, while it is being said, using Apple's on-device speech engine.
 /// Nothing is recorded to disk and nothing is sent anywhere. The words only live in memory until you stop or clear.
@@ -99,13 +101,54 @@ final class LiveListener: @unchecked Sendable {
         return words()
     }
 
+    private var callStream: SCStream?
+    private var callOutput: CallAudioOutput?
+
+    /// Writes down the sound that plays on this Mac (for example the other person on a call). It does not use the microphone.
+    /// Needs Screen Recording permission. The sound is turned into words in memory and is never saved or sent.
+    func startCallAudio() async throws {
+        try await prepare()
+        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+        guard let display = content.displays.first else { throw NSError(domain: "Heed", code: 1, userInfo: [NSLocalizedDescriptionKey: "No display"]) }
+        let config = SCStreamConfiguration()
+        config.capturesAudio = true
+        config.excludesCurrentProcessAudio = true
+        config.sampleRate = 48000; config.channelCount = 2
+        config.width = 2; config.height = 2
+        config.minimumFrameInterval = CMTime(value: 1, timescale: 1)
+        let output = CallAudioOutput { [weak self] buffer in self?.feed(buffer) }
+        let stream = SCStream(filter: SCContentFilter(display: display, excludingApplications: [], exceptingWindows: []), configuration: config, delegate: nil)
+        try stream.addStreamOutput(output, type: .audio, sampleHandlerQueue: DispatchQueue(label: "heed.call-audio"))
+        try stream.addStreamOutput(output, type: .screen, sampleHandlerQueue: DispatchQueue(label: "heed.call-audio.idle"))
+        try await stream.startCapture()
+        callStream = stream; callOutput = output
+    }
+
     /// Stops listening and lets the engine finish the last words.
     func stop() async {
         if let engine = engine { engine.inputNode.removeTap(onBus: 0); engine.stop() }
         engine = nil
+        if let stream = callStream { try? await stream.stopCapture(); callStream = nil; callOutput = nil }
         continuation?.finish()
         try? await analyzer?.finalizeAndFinishThroughEndOfInput()
         await resultsTask?.value
         continuation = nil
+    }
+}
+
+/// Receives the Mac's sound from ScreenCaptureKit and hands it on as ordinary audio buffers.
+final class CallAudioOutput: NSObject, SCStreamOutput {
+    private let handler: (AVAudioPCMBuffer) -> Void
+    init(_ handler: @escaping (AVAudioPCMBuffer) -> Void) { self.handler = handler }
+    func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
+        guard type == .audio, sampleBuffer.isValid, let fd = CMSampleBufferGetFormatDescription(sampleBuffer),
+              let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(fd) else { return }
+        var desc = asbd.pointee
+        guard let format = AVAudioFormat(streamDescription: &desc) else { return }
+        let frames = AVAudioFrameCount(CMSampleBufferGetNumSamples(sampleBuffer))
+        guard frames > 0, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else { return }
+        buffer.frameLength = frames
+        guard CMSampleBufferCopyPCMDataIntoAudioBufferList(sampleBuffer, at: 0, frameCount: Int32(frames), into: buffer.mutableAudioBufferList) == noErr else { return }
+        handler(buffer)
     }
 }
