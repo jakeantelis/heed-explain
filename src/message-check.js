@@ -42,6 +42,9 @@
     { id: 'favor', label: 'A quiet favor', learn: 'attack-bec',
       note: '“Are you free? I need a favor, keep it between us” is how someone posing as a boss or friend often starts. Check with them in person or on a known number.',
       re: /\b((are you|r u) (available|free|at your desk)\?[^\n]{0,80}\b(favor|favour|task|gift ?cards?|discreet|confidential)|i need (a |you to do (me )?a )?(quick )?(favor|favour)[^\n]{0,80}\b(gift ?cards?|discreet|confidential|can'?t (talk|take calls)|in a meeting)|(i'?m|i am) in a meeting[^\n]{0,60}\b(gift ?cards?|favor|favour|text me))\b/gi },
+    { id: 'fee', label: 'Pay first to get something', learn: 'attack-too-good',
+      note: 'A fee you must pay before you receive a prize, refund, job, loan or grant is worth stopping on. Check with the organization yourself.',
+      re: /\b((pay|send|cover)( (a|the))?( small| \$\d[\d,.]*)?( \w+)? (processing|handling|release|application|activation|unlock|upgrade|clearance|verification) (fee|payment|deposit)|(pay|send)[^.?!\n]{0,25}\bfee\b[^.?!\n]{0,20}\bto (receive|claim|get|release|unlock|start)|(deposit|pay|send) \$\s?\d[\d,]*[^.?!\n]{0,20}\bto (unlock|continue|withdraw)|(cover|pay) (the )?release fee|(application|processing) (fee )?(and|then) your grant|our fee is \$\s?\d)\b/gi },
     { id: 'hurry', label: 'Hurry up', learn: 'attack-phishing',
       note: 'Real organizations rarely need an answer this minute. Rushing is a way to stop you from thinking it over.',
       re: /\b(act (now|fast|immediately)|(respond|pay) (now|immediately|today)|(?<!\b(?:your|ur|my|a|the) )reply (now|immediately|today)|(?<!\b(?:can i|can u|can you|shall|u can|you can|i can|will i|should i|may i|will|shall i) )call (now|immediately)|immediate (action|attention)|(?<!\b(?:do it|do that|i'll|i’ll|i will|ill|there|back|you|me|us) )right away|within (the next )?\d+ (hours?|minutes?)|final (notice|warning)|last (warning|chance)|today only|expires? (today|tonight|soon))\b/gi },
@@ -132,6 +135,7 @@
     { when: h => h('romance'), name: 'the friendly stranger', source: 'Someone you trust, before any money comes up.', how: 'A wrong number or new online friend builds trust for days or weeks before money or investing comes up.' },
     { when: h => h('renewal') || (h('refund') && h('takeover')), name: 'the surprise charge trick', source: 'Your card or bank statement, then the number on your card.', how: 'A charge you don’t recognize, with a number to call to “cancel” it. The call is where they ask for access or card details. Check your own statement.' },
     { when: (h, link) => link && (h('alarm') || h('cutoff') || h('signin') || h('refund')), name: 'the look-alike sign-in page', source: 'The real app, or the address typed by you.', how: 'An alarming message sends you to a page that looks real and collects what you type. Go to the site or app yourself.' },
+    { when: h => h('fee'), name: 'the pay-first trick', source: 'The organization named, found on your own.', how: 'A prize, refund, grant, loan or job appears, but first there is a fee. Each payment tends to lead to another.' },
     { when: h => h('money'), name: 'a sudden request for money', source: 'Call them on a number you already have.', how: 'It may be real, but a copied or taken-over account can ask the same way. Call the person on a number you already have before sending anything.' },
   ];
   function guess(result) {
@@ -139,6 +143,25 @@
     const t = TRICKS.find(x => x.when(has, result.links.length > 0));
     return t ? { name: t.name, how: t.how, source: t.source, learn: (result.matches[0] || {}).learn } : null;
   }
+
+  // More wordings for the categories above, kept apart so each stays readable.
+  const EXTRA = {
+    hurry: /\b((offer|deal|price|discount)[^.?!\n]{0,15}(expires?|ends?) in (the next )?\d+ (minutes?|hours?)|(only )?hold (this|your)[^.?!\n]{0,30}\bfor (the next )?(\d+|an?|one) (minutes?|hours?)|confirm now or|before the hackers|(within|in the next) \d+ minutes|you have \d+ hours)\b/gi,
+    cutoff: /\b((will be|is being) (cut|shut ?off|disconnected|cancell?ed|suspended)[^.?!\n]{0,40}\bunless\b|(pay|settle)[^.?!\n]{0,45}\bor (we|you|your|it)( will|'ll)? (file|be (cut|cancell?ed|arrested|charged|suspended))|(pay|paid)[^.?!\n]{0,30}\bto (keep|avoid) (your )?(heat|power|service|jail|arrest))\b/gi,
+    authority: /\b(this is (agent|officer|sergeant|detective|deputy|inspector) [A-Z]\w+|this is (social security|medicare|the (irs|police|sheriff|gas company|electric company|federal trade commission))|badge (number |#)?\d{3,}|(there is |we have )?(a )?(bench )?warrant (in your name|for your arrest)|you (missed|skipped) jury duty|officers will (be|come)|(your (social security )?number (was|is|has been) (suspended|tied to)))\b/gi,
+    secret: /\b((do not|don'?t) (tell|mention)( this| anything)?( to)? (anyone( else)?|your (family|friends))\b|handled (quietly|discreetly)|fix it quietly|if (the|your) bank asks[^.?!\n]{0,20}\bsay|stay on the (phone|line) with me)/gi,
+    renewal: /\b((renews?|renewing|renewed)[^.?!\n]{0,30}\$\s?\d{2,}|\$\s?\d{2,}[^.\n]{0,30}\bcharged to your card|(call|phone)[^.?!\n]{0,30}\bif you did not (order|make|authori[sz]e)|reply (no|yes) if you did not|press 1 (now )?to)\b/gi,
+    newbank: /\b((we|i) (have )?(changed|switched) banks|change my direct deposit|(cannot|can'?t) accept payment to (our|the) (usual|old) account|disregard the (wir(e|ing) )?instructions|(send|pay|move)[^.?!\n]{0,30}\b(the )?(account|details) i give you|give it to (our|the|my) (agent|courier)|move (the |your )?(money|savings|everything)[^.?!\n]{0,30}\b(before|account))\b/gi,
+    sendback: /\b(send (me |us )?back \$\s?\d|(send|wire) the (extra|rest|difference)( back)?|wire the extra back|sent you \$\s?[\d,]+ instead of|over-?(paid|refunded) (you|your)|deposit (it|this check|the check) and (wire|send|buy|order))\b/gi,
+    pay: /\b((payment app|zelle|cash) only|pay (by|with|through) (a )?payment app|post the bond|send (the courier|him|her) (his|her|the) fee|buy the cards)\b/gi,
+    remote: /\b(install (this|the) [^.?!\n]{0,20}app so (i|we) can|type the [^.?!\n]{0,25}code i give you|stay connected so (we|i) can|open the support app)\b/gi,
+    code: /\b(read (it|me|us) back|read (me|us) your [^.?!\n]{0,20}(number|code)|tell me the [^.?!\n]{0,15}(numbers|digits|code)|(confirm|send|enter|give)( me| us)? your (full password|recovery phrase|seed phrase|12 words|fsa id|account pin|checking account number|email password)|(recovery|seed) phrase|just your 12 words)\b/gi,
+    signin: /\b(tap approve|approving this request|approve (it|the request|the prompt)|(sign|log) ?in (with your (work )?account )?to (open|view|download|keep)|enter your (email )?password to (view|open))\b/gi,
+    alarm: /\b(your (system|computer|device) is (infected|compromised)|being uploaded|is being ported out|sim change was requested|unusual (card use|sign.?in) (was )?detected)\b/gi,
+    threat: /\b(pay,? or (the|your) (photos?|videos?)|i will start sending|the photos go to|i know what you (sent|did)[^.?!\n]{0,40}(contacts|family))\b/gi,
+    job: /\b(equipment (check|payment)|beginner tasks|rate (these|our) [^.?!\n]{0,20}(listings|products) and earn)\b/gi,
+    invest: /\b(made \d+ percent|same trade|trading program|join (her|his|my) fund)\b/gi,
+  };
 
   function checkMessage(input) {
     const result = { empty: false, truncated: false, matches: [], links: [], general: [], limits: LIMITS };
@@ -150,7 +173,7 @@
     for (const cat of CATEGORIES) {
       const phrases = [];
       cat.re.lastIndex = 0;
-      for (const m of text.matchAll(cat.re)) {
+      for (const m of [...text.matchAll(cat.re), ...(EXTRA[cat.id] ? text.matchAll(EXTRA[cat.id]) : [])]) {
         if (phrases.length >= 5) break;
         const t = m[0].replace(/\s+$/, ''); phrases.push({ text: t, start: m.index, end: m.index + t.length });
       }
@@ -175,6 +198,7 @@
     const drop = id => { result.matches = result.matches.filter(m => m.id !== id); };
     const others = id => result.matches.some(m => m.id !== id);
     if (has('secret') && /\bsurprise\b/i.test(text)) drop('secret');
+    if (has('secret') && /\b(password|passcode|pin|one.?time|verification) ?(and |or )?[^.?!\n]{0,40}\b(private|do not share|don'?t share)/i.test(text)) drop('secret');
     const hasLink = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|co|io|info|xyz|top|app|link|site)\b)/i.test(text);
     if (has('alarm') && !hasLink && !others('alarm') && /\b(no action (is )?(needed|required|necessary)|if (this|that|it) was you)\b/i.test(text)) drop('alarm');
     if (has('delivery') && !others('delivery') && !/(https?:|www\.|\bfee\b|\bpay\b|\bpayment\b|update your|confirm|verify|\bclick\b|\btap\b)/i.test(text) && /\b(second attempt|tomorrow|rescheduled|we will try again)\b/i.test(text)) drop('delivery');
