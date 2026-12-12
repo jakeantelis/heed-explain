@@ -55,7 +55,7 @@ r = check(read(Array.from({ length: 2500 }, (_, i) => ({ name: 'f' + i }))));
 assert.match(all(r), /thousands/);
 
 r = check(read([{ name: '[Content_Types].xml' }, { name: 'word/vbaProject.bin' }]));
-assert.equal(r.format, 'Office document'); assert.match(all(r), /macros/);
+assert.equal(r.format, 'Office document'); assert.match(fact(r, 'Kind of file'), /Office document/); assert.match(all(r), /macros/);
 
 // A comment after the end record, and extra bytes in front of the zip.
 assert.equal(read([{ name: 'x.exe' }], { comment: 'hello PK\u0005\u0006 there' }).flagged, 1);

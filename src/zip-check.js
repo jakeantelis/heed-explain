@@ -111,7 +111,7 @@
 
     out.facts.push(['Files inside', String(files.length) + (list.partial ? ' read (the list is longer)' : '')]);
     out.facts.push(['Size once unpacked', human(list.total)]);
-    if (office) out.format = 'Office document';
+    if (office) { out.format = 'Office document'; out.facts[0][1] = 'Office document (built like a zip)'; }
 
     const flag = (label, names, note) => { out.flagged++; if (label) out.facts.push([label, examples(names)]); out.notes.push(note); };
     if (disguised.length) flag('Names made to look like something else', disguised, 'At least one name is made to look like a document or picture but ends like a program or script. The last ending is the one that counts.');
