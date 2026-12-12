@@ -174,7 +174,7 @@ struct ContentView: View {
                 Text("Heed").font(.system(size: 17, weight: .semibold))
                 Text("by StillSentry").font(.system(size: 12)).foregroundColor(Look.muted)
                 Spacer()
-                Button("Clear") { model.clear() }.buttonStyle(.plain).foregroundColor(Look.muted).font(.system(size: 12))
+                Button("Clear") { model.clear() }.buttonStyle(.plain).foregroundColor(Look.muted).font(.system(size: 13))
             }
 
             ZStack(alignment: .topLeading) {
@@ -225,7 +225,7 @@ struct ContentView: View {
                             .padding(10).frame(maxWidth: .infinity, alignment: .leading).background(Look.notice).cornerRadius(10)
                         }
                     }
-                }.frame(height: min(230, max(70, CGFloat((out.blocks ?? []).count) * 92)))
+                }.frame(height: min(340, max(70, CGFloat((out.blocks ?? []).count) * 100)))
             }
 
             VStack(alignment: .leading, spacing: 3) {
@@ -236,12 +236,13 @@ struct ContentView: View {
             .padding(10).frame(maxWidth: .infinity, alignment: .leading)
             .background(Look.gold.opacity(0.10)).overlay(Rectangle().fill(Look.gold).frame(width: 3), alignment: .leading).cornerRadius(8)
 
-            HStack {
-                if model.outcome != nil {
-                    Button(model.copied ? "Copied" : "Copy a short summary") { model.copySummary() }.controlSize(.small)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    if model.outcome != nil {
+                        Button(model.copied ? "Copied" : "Copy summary") { model.copySummary() }.controlSize(.small)
+                    }
+                    Button(model.planCopied ? "Family plan copied" : "Copy a family plan") { model.copyFamilyPlan() }.controlSize(.small)
                 }
-                Button(model.planCopied ? "Family plan copied" : "Copy a family plan") { model.copyFamilyPlan() }.controlSize(.small)
-                Spacer()
                 Link("StillSentry Mac app: coming soon", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 11)).foregroundColor(Look.muted)
             }
         }
