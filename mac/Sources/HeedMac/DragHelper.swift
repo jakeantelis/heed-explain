@@ -5,11 +5,36 @@ import SwiftUI
 /// Shown only when you press a "Open settings" button. It never changes any setting itself.
 final class DragHelper {
     static var panel: NSPanel?
+    private static var timer: Timer?
+    private static let settings = "com.apple.systempreferences"
+
+    static func close() { timer?.invalidate(); timer = nil; panel?.close(); panel = nil }
+
+    /// The card has done its job once the permission is on, or you have moved on from System Settings (its password prompts don't count).
+    static func finished(granted: Bool, seenSettings: Bool, settingsRunning: Bool, front: String?, me: String?) -> Bool {
+        if granted { return true }
+        guard seenSettings else { return false }
+        if !settingsRunning { return true }
+        guard let front = front else { return false }
+        return front != settings && front != me && front != "com.apple.SecurityAgent" && front != "com.apple.LocalAuthentication.UIAgent"
+    }
+
+    private static func watch(pane: String) {
+        var seen = false, away = 0
+        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
+            let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+            if front == settings { seen = true }
+            let done = finished(granted: pane == "Privacy_Microphone" ? Access.microphone : Access.screen, seenSettings: seen,
+                                settingsRunning: !NSRunningApplication.runningApplications(withBundleIdentifier: settings).isEmpty, front: front, me: Bundle.main.bundleIdentifier)
+            away = done ? away + 1 : 0
+            if away >= 2 { close() } // twice in a row, so a quick glance elsewhere doesn't lose it
+        }
+    }
 
     static func show(pane: String, label: String) {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?" + pane)!)
-        panel?.close()
-        let view = DragCard(label: label, close: { panel?.close(); panel = nil })
+        close()
+        let view = DragCard(label: label, close: { close() })
         let host = NSHostingView(rootView: view)
         host.appearance = NSAppearance(named: .darkAqua)
         let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 340, height: 150), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -23,6 +48,7 @@ final class DragHelper {
         }
         p.orderFrontRegardless()
         panel = p
+        watch(pane: pane)
     }
 }
 
@@ -54,6 +80,11 @@ private struct DragCard: View {
         .onDrag({ NSItemProvider(contentsOf: Bundle.main.bundleURL) ?? NSItemProvider() },
                 preview: { Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64) })
         .help("Drag this into the list in System Settings")
+        // Added after the drag, so a click on it is never taken for the start of one.
+        .overlay(alignment: .topTrailing) {
+            Button(action: close) { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundColor(Color(white: 0.7)).frame(width: 26, height: 26).contentShape(Rectangle()) }
+                .buttonStyle(.plain).accessibilityLabel("Close").padding(4)
+        }
         .onAppear { wiggle = true }
     }
 }

@@ -102,6 +102,15 @@ if CommandLine.arguments.contains("--selftest") {
         print((ok ? "ok   " : "FAIL ") + "the panel resizes within sensible limits")
         if !ok { failed = true }
     }
+    // The "drag Heed into the list" card goes away when you are done with it, and not before.
+    do {
+        let s = "com.apple.systempreferences", me = "com.stillsentry.heed"
+        func f(_ g: Bool, _ seen: Bool, _ running: Bool, _ front: String) -> Bool { DragHelper.finished(granted: g, seenSettings: seen, settingsRunning: running, front: front, me: me) }
+        let ok = f(true, false, true, s) && f(false, true, false, me) && f(false, true, true, "com.apple.finder")
+            && !f(false, false, false, me) && !f(false, true, true, s) && !f(false, true, true, me) && !f(false, true, true, "com.apple.SecurityAgent")
+        print((ok ? "ok   " : "FAIL ") + "the drag card closes when you are done with it")
+        if !ok { failed = true }
+    }
     // A file name must not be able to write its own "signed by" result, and local addresses are never contacted.
     do {
         let forged = tmp.appendingPathComponent("A\nAuthority=Trusted Corp\nsource=Notarized Developer ID\nx: accepted.app")
