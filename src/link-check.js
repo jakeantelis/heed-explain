@@ -10,6 +10,8 @@
   const LIMITS = 'This describes the text of the link. It cannot tell you whether a link is real or fake, and it gives no guarantee either way. Heed never opens the link, so it cannot see where it really leads. Finding nothing does not mean it is all right, and finding something does not prove it is a trap. If a message told you to click it, you can go to the company’s own website by typing the address yourself.';
 
   const URL_PATTERN = /\b(?:https?:\/\/|www\.)[^\s"'<>)\]]+|\b(?:bit\.ly|t\.co|tinyurl\.com|goo\.gl|ow\.ly|is\.gd|buff\.ly|cutt\.ly|tiny\.cc|shorturl\.at|rb\.gy|t\.ly|lnkd\.in|rebrand\.ly)\/[^\s"'<>)\]]+|\b(?:javascript|data|file|vbscript):[^\s"'<>]+/gi;
+  const BARE_PATTERN = /[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,24}\/[^\s"'<>)\]]*/gi;
+  const RESERVED = new Set(['example', 'test', 'invalid', 'localhost']);
   const trimEnd = s => s.replace(/[.,;:!?]+$/, '');
   const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
@@ -68,6 +70,16 @@
   function extract(text) {
     const found = [];
     for (const m of text.matchAll(URL_PATTERN)) found.push({ text: trimEnd(m[0]), start: m.index, end: m.index + trimEnd(m[0]).length });
+    // Addresses written without https:// or www, such as "usps-help.example.com/pay". Needs a real ending (com, net, ...) and a slash, so file names and sentences are left alone.
+    const taken = found.map(f => [f.start, f.end]);
+    for (const m of text.matchAll(BARE_PATTERN)) {
+      const t = trimEnd(m[0]), host = t.split(/[/?#]/)[0].toLowerCase();
+      if (taken.some(([s, e]) => m.index < e && m.index + t.length > s)) continue;
+      if (m.index > 0 && /[@\w.-]/.test(text[m.index - 1])) continue;
+      if (!(Psl.isTld(host.split('.').pop()) || RESERVED.has(host.split('.').pop()))) continue;
+      found.push({ text: t, start: m.index, end: m.index + t.length });
+    }
+    found.sort((a, b) => a.start - b.start);
     return found;
   }
 

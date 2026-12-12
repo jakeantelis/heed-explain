@@ -33,7 +33,10 @@
     return host.split('.').slice(-take).join('.');
   }
 
-  const api = { publicSuffix, registrableDomain };
+  // True when the last part of a name is a real top-level domain (com, net, uk, ...).
+  function isTld(label) { return exact.has(String(label).toLowerCase()); }
+
+  const api = { publicSuffix, registrableDomain, isTld };
   if (typeof module !== 'undefined') { module.exports = api; return; }
   root.HeedPsl = api;
 })(typeof window !== 'undefined' ? window : globalThis);

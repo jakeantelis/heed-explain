@@ -180,3 +180,13 @@ for (const file of ['src/link-check.js', 'src/message-check.js', 'src/psl.js', '
 }
 
 console.log('PASS: ' + scams.length + ' scam-shaped messages flagged, ' + genuine.length + ' genuine ones quiet, links and no verdict words checked');
+
+// Links written without https:// or www are found, and everyday text is left alone.
+{
+  const L = require('../src/link-check.js'), M = require('../src/message-check.js');
+  const bare = M.checkMessage('Act now: usps-redelivery-help.example/pay');
+  assert.equal(bare.links.length, 1); assert.equal(bare.links[0].site, 'usps-redelivery-help.example');
+  assert.equal(L.extract('paypal.com.verify-login.net/a?x=1').length, 1);
+  for (const quiet of ['see report.pdf/ and index.html/', 'mail joe@gmail.com/x', 'version 1.2.3/4', 'see you at 6.30/7', 'Dinner at 6?']) assert.equal(L.extract(quiet).length, 0, quiet);
+  console.log('PASS: links without https:// are found, everyday text is not');
+}
