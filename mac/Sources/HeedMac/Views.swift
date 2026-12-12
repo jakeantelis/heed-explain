@@ -42,16 +42,116 @@ enum Grain {
 struct HeedButton: ButtonStyle {
     var prominent = false
     var compact = false
-    @Environment(\.isEnabled) private var enabled
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: compact ? 12 : 13, weight: prominent ? .semibold : .medium))
-            .lineLimit(1).minimumScaleFactor(0.7)
-            .padding(.vertical, compact ? 6 : 10).padding(.horizontal, compact ? 12 : 10).frame(maxWidth: compact ? nil : .infinity)
-            .foregroundColor(prominent ? Look.canvas : Look.ink)
-            .background(Capsule().fill(prominent ? Look.accentFill : Color.white.opacity(0.03)))
-            .overlay(Capsule().stroke(prominent ? Color.clear : Look.line, lineWidth: 1))
-            .opacity(enabled ? (configuration.isPressed ? 0.78 : 1) : 0.45)
+    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration, prominent: prominent, compact: compact) }
+
+    private struct Face: View {
+        let configuration: Configuration; let prominent: Bool; let compact: Bool
+        @Environment(\.isEnabled) private var enabled
+        @State private var over = false
+        var body: some View {
+            configuration.label
+                .font(.system(size: compact ? 12 : 13, weight: prominent ? .semibold : .medium))
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.vertical, compact ? 6 : 10).padding(.horizontal, compact ? 12 : 10).frame(maxWidth: compact ? nil : .infinity)
+                .foregroundColor(prominent ? Look.canvas : Look.ink)
+                .background(Capsule().fill(prominent ? Look.accentFill : Color.white.opacity(over && enabled ? 0.10 : 0.03)))
+                .overlay(Capsule().stroke(prominent ? Color.clear : Look.line, lineWidth: 1))
+                .opacity(enabled ? (configuration.isPressed ? 0.78 : 1) : 0.45)
+                .onHover { over = $0 }
+                .animation(.easeOut(duration: 0.15), value: over)
+        }
+    }
+}
+
+/// Snapshots draw one still frame, so entrance animations are skipped there.
+enum Motion { static var still = false }
+
+/// One thing Heed noticed: its own card, with an icon and a colored edge, sliding in just after the one above.
+struct ClueCard: View {
+    let block: Block; let index: Int; let big: CGFloat; let reduceMotion: Bool
+    @State private var shown = Motion.still
+    private var style: (String, Color) {
+        let t = block.title.lowercased()
+        let blue = Color(red: 0.42, green: 0.58, blue: 1), amber = Color(red: 0.95, green: 0.72, blue: 0.32), rose = Color(red: 0.94, green: 0.50, blue: 0.55), teal = Color(red: 0.35, green: 0.78, blue: 0.74)
+        if t.hasPrefix("pause") { return ("hand.raised.fill", teal) }
+        if t.contains("alarm") || t.contains("scary") { return ("bell.badge.fill", rose) }
+        if t.contains("hurry") { return ("clock.fill", amber) }
+        if t.contains("pay") || t.contains("money") || t.contains("gift") { return ("creditcard.fill", amber) }
+        if t.contains("secret") { return ("lock.fill", rose) }
+        if t.contains("code") || t.contains("password") { return ("key.fill", rose) }
+        if t.contains("trouble") || t.contains("someone") { return ("person.fill.questionmark", amber) }
+        if t.contains("conversation") || t.contains("call") || t.contains("number") { return ("phone.fill", blue) }
+        if t.contains(".") && !t.contains(" ") || t.hasPrefix("http") { return ("link", blue) }
+        return ("magnifyingglass", blue)
+    }
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: style.0).font(.system(size: 13)).foregroundColor(style.1).frame(width: 30, height: 30).background(Circle().fill(style.1.opacity(0.16))).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(block.title).font(.system(size: 13.5 + big, weight: .semibold))
+                if let ph = block.phrases, !ph.isEmpty {
+                    Text("Your words: " + ph.map { "“" + $0 + "”" }.joined(separator: ", ")).font(.system(size: 12.5 + big, weight: .medium)).foregroundColor(Look.words).fixedSize(horizontal: false, vertical: true)
+                }
+                Text(block.body).font(.system(size: 12.5 + big)).foregroundColor(Look.ink.opacity(0.82)).fixedSize(horizontal: false, vertical: true)
+                if let learn = block.learn, let url = URL(string: "https://stillsentry.com/learn/#" + learn) {
+                    Link("Learn more", destination: url).font(.system(size: 12, weight: .semibold)).underline().foregroundColor(Look.gold).accessibilityLabel("Learn more about " + block.title)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.notice))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(style.1.opacity(0.28), lineWidth: 1))
+        .opacity(shown ? 1 : 0).offset(y: shown ? 0 : 10)
+        .onAppear { if reduceMotion { shown = true } else { withAnimation(.spring(response: 0.4, dampingFraction: 0.82).delay(Double(min(index, 6)) * 0.08)) { shown = true } } }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct TypingDots: View {
+    @State private var on = false
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(0..<3, id: \.self) { n in
+                Circle().fill(Look.muted).frame(width: 6, height: 6).opacity(on ? 1 : 0.25)
+                    .animation(.easeInOut(duration: 0.4).repeatForever(autoreverses: true).delay(Double(n) * 0.13), value: on)
+            }
+        }
+        .padding(.vertical, 4).onAppear { on = true }.accessibilityLabel("Looking")
+    }
+}
+
+struct ExampleCard: View {
+    let icon: String; let title: String; let detail: String; let run: () -> Void
+    @State private var over = false
+    var body: some View {
+        Button(action: run) {
+            VStack(alignment: .leading, spacing: 6) {
+                Image(systemName: icon).font(.system(size: 14)).foregroundColor(Look.accent)
+                Text(title).font(.system(size: 12.5, weight: .semibold)).multilineTextAlignment(.leading).lineLimit(2)
+                Text(detail).font(.system(size: 11)).foregroundColor(Look.muted)
+            }
+            .padding(12).frame(maxWidth: .infinity, minHeight: 82, alignment: .topLeading).contentShape(Rectangle())
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(over ? 0.08 : 0.03)))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Look.line, lineWidth: 1))
+        }
+        .buttonStyle(.plain).onHover { over = $0 }.animation(.easeOut(duration: 0.15), value: over)
+    }
+}
+
+struct FootButton: View {
+    let icon: String; let title: String; let help: String; let run: () -> Void
+    @State private var over = false
+    var body: some View {
+        Button(action: run) {
+            VStack(spacing: 3) {
+                Image(systemName: icon).font(.system(size: 14)).frame(height: 16)
+                Text(title).font(.system(size: 9.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundColor(over ? Look.ink : Look.muted).frame(maxWidth: .infinity).padding(.vertical, 6).contentShape(Rectangle())
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(over ? 0.07 : 0)))
+        }
+        .buttonStyle(.plain).onHover { over = $0 }.help(help).accessibilityLabel(help)
     }
 }
 
@@ -140,7 +240,7 @@ enum Access {
     /// Starts a fresh copy of Heed so a new Screen Recording permission takes effect, then quits this one.
     static func restart() {
         let task = Process(); task.executableURL = URL(fileURLWithPath: "/bin/sh")
-        task.arguments = ["-c", "sleep 1; open \"\(Bundle.main.bundlePath)\""]
+        task.arguments = ["-c", "sleep 1; open \"$0\"", Bundle.main.bundlePath]   // the path is an argument, never part of the command
         try? task.run(); NSApp.terminate(nil)
     }
 }
@@ -492,9 +592,10 @@ struct ContentView: View {
     var settingsOnly = false
     /// True in the small panel under the menu bar icon, which gets an "open in a window" button.
     var inPopover = false
-    /// The three "what Heed does" lines show until the first check, then step aside so the window stays short.
-    @AppStorage("heed-intro-seen") private var introSeen = false
     @State private var draft = ""
+    @State private var pending = ""      // just sent, while the three dots show
+    @State private var showHelp = false
+    @FocusState private var typing: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var hasResults: Bool { if let o = model.outcome, !o.empty { return true }; return false }
@@ -527,7 +628,7 @@ struct ContentView: View {
                     conversation
                     chips
                     composer
-                    Text("Clues, not a verdict. Finding nothing doesn’t mean it’s genuine. Check another way, using a number or website you already have.")
+                    Text("Clues, not a verdict. Check another way, using a number or website you already have.")
                         .font(.system(size: 11)).foregroundColor(Look.muted).frame(maxWidth: .infinity).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
                 footer
@@ -540,7 +641,6 @@ struct ContentView: View {
         .overlay { if dropping { DropOverlay(reduceMotion: reduceMotion) } }
         .animation(.easeOut(duration: 0.18), value: dropping)
         .onChange(of: model.text) { _ in if model.showingFile && model.text.isEmpty { return }; model.showingFile = false; model.check() }
-        .onReceive(model.$outcome) { o in if let o = o, !o.empty { introSeen = true } }
         .onDrop(of: [.fileURL], isTargeted: $dropping) { providers in
             guard let provider = providers.first else { return false }
             _ = provider.loadObject(ofClass: URL.self) { url, _ in
@@ -556,7 +656,7 @@ struct ContentView: View {
             .frame(width: 38, height: 38).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text("HEED").font(.system(size: 20, weight: .semibold)).tracking(4).foregroundColor(Look.ink)
-                Text("Pause. Look closer.").font(.system(size: 12)).foregroundColor(Look.muted)
+                Text("Pause. Look closer. · by StillSentry").font(.system(size: 12)).foregroundColor(Look.muted)
             }
             Spacer()
             if inPopover {
@@ -570,46 +670,64 @@ struct ContentView: View {
 
     private var panelOpen: Bool { model.showSetup || model.showAfter || model.showPrivacy }
 
+    private static let helpWords: Set<String> = ["help", "?", "what can you do", "what can you do?", "what can heed do", "what can heed do?", "how do i use this", "how do i use this?"]
+
     private func send() {
         let t = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
-        model.note = ""; draft = ""
-        if t == model.text { model.showingFile = false; model.check() } else { model.text = t }
+        model.note = ""; draft = ""; showHelp = false
+        if Self.helpWords.contains(t.lowercased()) { model.clear(); showHelp = true; return }
+        let go = { pending = ""; if t == model.text { model.showingFile = false; model.check() } else { model.text = t } }
+        if reduceMotion { go(); return }
+        model.clear(); pending = t
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { if pending == t { go() } }
+    }
+
+    private var helpBubble: some View {
+        bubble {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("Here’s what I can look at").font(.system(size: 14, weight: .semibold))
+                ForEach([("text.bubble", "A message, link, phone number or Terminal command: type or paste it below."),
+                         ("paperclip", "A picture, voice note, zip, app or download: drop it on the window."),
+                         ("viewfinder", "Something on your screen: use Screen area, Window or Screen."),
+                         ("mic", "A call or voicemail: press the microphone."),
+                         ("keyboard", "From any app: copy it, then press Control-Option-H.")], id: \.1) { icon, text in
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: icon).font(.system(size: 12)).foregroundColor(Look.accent).frame(width: 18)
+                        Text(text).font(.system(size: 12.5)).fixedSize(horizontal: false, vertical: true)
+                    }.accessibilityElement(children: .combine)
+                }
+                Text("I give clues, never a verdict, and everything stays on this Mac.").font(.system(size: 11.5)).foregroundColor(Look.muted)
+            }
+        }
     }
 
     /// The conversation: what you gave Heed on the right, what it noticed underneath.
     private var conversation: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if !model.text.isEmpty {
+            if !model.text.isEmpty || !pending.isEmpty {
                 HStack { Spacer(minLength: 60)
-                    Text(model.text).font(.system(size: 13)).lineLimit(3).truncationMode(.tail).textSelection(.enabled)
+                    Text(pending.isEmpty ? model.text : pending).font(.system(size: 13)).lineLimit(3).truncationMode(.tail).textSelection(.enabled)
                         .padding(.horizontal, 14).padding(.vertical, 10)
                         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.28)))
-                        .accessibilityLabel("What you gave Heed: " + model.text)
+                        .accessibilityLabel("What you gave Heed: " + (pending.isEmpty ? model.text : pending))
                 }
             }
-            if model.busy {
+            if !pending.isEmpty {
+                bubble { TypingDots() }
+            } else if model.busy {
                 bubble {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(model.note.isEmpty ? "Looking at it on this Mac…" : model.note).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
                         ProgressView().progressViewStyle(.linear).accessibilityLabel("Checking")
                     }
                 }
-            } else if !model.note.isEmpty {
-                bubble { Text(model.note).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true) }.accessibilityLabel(model.note)
-            }
-            if hasResults, let out = model.outcome, !model.busy { results(out).transition(.opacity.combined(with: .move(edge: .bottom))) }
-            else if !model.busy {
-                if model.text.isEmpty {
-                    bubble {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Got something that feels off?").font(.system(size: 14, weight: .semibold))
-                            Text("Type or paste it below, or drop a file anywhere. I’ll point out what to notice.").font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    dropCard
+            } else {
+                if !model.note.isEmpty {
+                    bubble { Text(model.note).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true) }.accessibilityLabel(model.note)
                 }
-                emptyState
+                if hasResults, let out = model.outcome { results(out).transition(.opacity.combined(with: .move(edge: .bottom))) }
+                else if model.text.isEmpty { ScrollView { VStack(alignment: .leading, spacing: 10) { if showHelp { helpBubble } else { welcome } } } }
             }
             Spacer(minLength: 0)
         }
@@ -669,7 +787,7 @@ struct ContentView: View {
             roundIcon("paperclip", "Choose a file (Command-O)") { model.chooseFile() }.keyboardShortcut("o", modifiers: .command)
             TextField("Message Heed… never passwords", text: $draft, axis: .vertical)
                 .textFieldStyle(.plain).font(.system(size: 14)).lineLimit(1...5).padding(.vertical, 6)
-                .onSubmit(send)
+                .focused($typing).onSubmit(send)
                 .accessibilityLabel("Text to check").accessibilityHint("Type or paste a message, link, phone number or command, then press Return.")
             roundIcon(model.listening ? "stop.fill" : "mic.fill", "Listen live (Command-L)") { model.toggleListening() }.keyboardShortcut("l", modifiers: .command)
             Button(action: send) {
@@ -677,10 +795,13 @@ struct ContentView: View {
                     .foregroundColor(draft.isEmpty ? Look.muted : .white).frame(width: 30, height: 30)
                     .background(Circle().fill(draft.isEmpty ? Look.fill : Color(red: 0.271, green: 0.455, blue: 0.961)))
             }.buttonStyle(.plain).disabled(draft.isEmpty).help("Check it").accessibilityLabel("Check it")
+                .scaleEffect(draft.isEmpty ? 0.9 : 1).animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.55), value: draft.isEmpty)
         }
         .padding(8)
         .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Look.surface))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(draft.isEmpty ? Look.line : Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.6), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(typing || !draft.isEmpty ? Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.7) : Look.line, lineWidth: 1))
+        .shadow(color: Color(red: 0.271, green: 0.455, blue: 0.961).opacity(typing ? 0.28 : 0), radius: 10)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: typing)
     }
 
     private func roundIcon(_ name: String, _ label: String, _ run: @escaping () -> Void) -> some View {
@@ -688,45 +809,22 @@ struct ContentView: View {
             .buttonStyle(.plain).help(label).accessibilityLabel(label)
     }
 
-    private var emptyState: some View {
-        ScrollView { VStack(alignment: .leading, spacing: 14) {
-            if !introSeen {
-            Text("What Heed does").font(.system(size: 12, weight: .semibold)).foregroundColor(Look.accent).tracking(1.2).textCase(.uppercase)
-            ForEach([("text.alignleft", "Paste something you were sent", "A message, link, phone number or Terminal command."),
-                     ("photo.on.rectangle", "Drop a picture or a download", "Heed reads it on this Mac and never opens or runs it."),
-                     ("mic", "Listen to a call or a voice note", "It writes down what is said, on this Mac, so you can see what to notice. Drop in a recording, or press Listen live.")], id: \.1) { icon, title, detail in
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: icon).font(.system(size: 15)).foregroundColor(Look.accent).frame(width: 26, height: 26)
-                        .background(Circle().fill(Look.fill))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title).font(.system(size: 13.5, weight: .semibold))
-                        Text(detail).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-            }
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                Text("TRY AN EXAMPLE").font(.system(size: 11, weight: .semibold)).tracking(1.4).foregroundColor(Look.accent)
-                HStack(spacing: 8) {
-                    ForEach(Array(HeedExamples.all.enumerated()), id: \.offset) { _, ex in
-                        Button(ex.title) { model.note = ""; model.text = ex.text; model.check() }.buttonStyle(HeedButton(compact: true))
-                    }
-                }
-                Text("These are made-up messages, so it is safe to practice. Nothing is opened or sent.").font(.system(size: 12)).foregroundColor(Look.muted)
-                Link("Want more practice? StillSentry has free training", destination: URL(string: "https://stillsentry.com/training")!).font(.system(size: 12, weight: .medium)).foregroundColor(Look.gold)
-            }.padding(.top, 2)
-            Text("Nothing leaves your Mac and nothing is saved.").font(.system(size: 12)).foregroundColor(Look.muted).padding(.top, 2)
-            if !introSeen {
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: "keyboard").font(.system(size: 12)).foregroundColor(Look.accent).padding(.top, 1)
-                Text("Tip: Heed lives in your menu bar, top right. If you can’t see its icon, your Mac may be hiding it behind the « arrow. Press Control-Option-H anywhere to check what you just copied.")
-                    .font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.top, 4).accessibilityElement(children: .combine)
+    @ViewBuilder private var welcome: some View {
+        bubble {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Got something that feels off?").font(.system(size: 14, weight: .semibold))
+                Text("Type or paste it below, or drop a file anywhere. I’ll point out what to notice.").font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.top, 4).frame(maxWidth: .infinity, alignment: .topLeading) }.frame(maxHeight: .infinity).opacity(model.text.isEmpty ? 1 : 0)
+        dropCard
+        Text("TRY ONE").font(.system(size: 11, weight: .semibold)).tracking(1.4).foregroundColor(Look.accent).padding(.top, 4)
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            ForEach(Array(HeedExamples.all.enumerated()), id: \.offset) { n, ex in
+                ExampleCard(icon: ["building.columns", "shippingbox", "person.wave.2"][n % 3], title: ex.title, detail: "Made-up message") { model.note = ""; showHelp = false; model.text = ex.text; model.check() }
+            }
+            ExampleCard(icon: "questionmark.circle", title: "What can Heed do?", detail: "Quick tour") { showHelp = true }
+        }
+        Link("Want more practice? StillSentry has free training", destination: URL(string: "https://stillsentry.com/training/")!).font(.system(size: 12, weight: .medium)).foregroundColor(Look.accent)
     }
 
     private func results(_ out: Outcome) -> some View {
@@ -736,26 +834,11 @@ struct ContentView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     let shown = model.easyOn ? Array((out.blocks ?? []).prefix(3)) : (out.blocks ?? [])
-                    VStack(spacing: 0) {
+                    VStack(spacing: 8) {
                         ForEach(Array(shown.enumerated()), id: \.element.id) { idx, block in
-                            if idx > 0 { Rectangle().fill(Look.line).frame(height: 1).padding(.horizontal, 18) }
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(block.title).font(.system(size: 13.5 + big, weight: .semibold))
-                                if let ph = block.phrases, !ph.isEmpty {
-                                    Text("Your words: " + ph.map { "“" + $0 + "”" }.joined(separator: ", ")).font(.system(size: 12.5 + big, weight: .medium)).foregroundColor(Look.words).fixedSize(horizontal: false, vertical: true)
-                                }
-                                Text(block.body).font(.system(size: 12.5 + big)).foregroundColor(Look.ink.opacity(0.82)).fixedSize(horizontal: false, vertical: true)
-                                if let learn = block.learn, let url = URL(string: "https://stillsentry.com/learn/#" + learn) {
-                                    Link("Learn more", destination: url).font(.system(size: 12, weight: .semibold)).underline().foregroundColor(Look.gold)
-                                        .accessibilityLabel("Learn more about " + block.title)
-                                }
-                            }
-                            .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityElement(children: .combine)
+                            ClueCard(block: block, index: idx, big: big, reduceMotion: reduceMotion)
                         }
                     }
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
-                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
                     if model.easyOn && (out.blocks ?? []).count > 3 {
                         Text("Showing the first 3 things. Turn off Easy reading in Set up to see all \((out.blocks ?? []).count).").font(.system(size: 12 + big)).foregroundColor(Look.muted)
                     }
@@ -922,23 +1005,18 @@ struct ContentView: View {
             .buttonStyle(.plain).onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
     }
 
-    /// Everything is in plain sight: no "More" menu to open.
+    /// Everything is in plain sight: one row of small labeled buttons, no menu to open.
     private var footer: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 14) {
-                quietLink(model.askCopied ? "Note copied" : "Ask someone I trust") { model.copyAskNote() }
-                quietLink("Already clicked or paid?") { model.showAfter.toggle(); model.showPrivacy = false; model.showSetup = false }
-                Spacer(minLength: 0)
-                if model.outcome != nil && !panelOpen { quietLink(model.copied ? "Copied" : "Copy summary") { model.copySummary() } }
-            }
+        VStack(spacing: 6) {
             if model.redirectsOn && model.firstLink != nil { quietLink(model.tracing ? "Following…" : "Where does this link go?") { model.traceLink() } }
-            HStack(spacing: 14) {
-                quietLink("Who can see this Mac?") { model.showPrivacy.toggle(); model.showAfter = false; model.showSetup = false }
-                quietLink(model.planCopied ? "Plan copied" : "Family plan") { model.copyFamilyPlan() }
-                quietLink("Settings") { NotificationCenter.default.post(name: .heedOpenSettings, object: nil) }
-                quietLink("About") { NotificationCenter.default.post(name: .heedAbout, object: nil) }
-                Spacer(minLength: 0)
-                Link("StillSentry", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 11)).foregroundColor(Look.muted).lineLimit(1).fixedSize()
+            HStack(spacing: 0) {
+                FootButton(icon: model.askCopied ? "checkmark" : "person.2", title: model.askCopied ? "Copied" : "Ask a friend", help: "Copy a note for someone you trust") { model.copyAskNote() }
+                if model.outcome != nil && !panelOpen { FootButton(icon: model.copied ? "checkmark" : "doc.on.doc", title: model.copied ? "Copied" : "Copy", help: "Copy a summary of what Heed noticed") { model.copySummary() } }
+                FootButton(icon: "exclamationmark.circle", title: "Clicked?", help: "Already clicked or paid? What to do now") { model.showAfter.toggle(); model.showPrivacy = false; model.showSetup = false }
+                FootButton(icon: "eye", title: "Who sees", help: "Who can see or hear this Mac?") { model.showPrivacy.toggle(); model.showAfter = false; model.showSetup = false }
+                FootButton(icon: model.planCopied ? "checkmark" : "house", title: model.planCopied ? "Copied" : "Family plan", help: "Copy a family plan to agree on ahead of time") { model.copyFamilyPlan() }
+                FootButton(icon: "gearshape", title: "Settings", help: "Settings (Command-comma)") { NotificationCenter.default.post(name: .heedOpenSettings, object: nil) }
+                FootButton(icon: "info.circle", title: "About", help: "About Heed") { NotificationCenter.default.post(name: .heedAbout, object: nil) }
             }
         }
     }

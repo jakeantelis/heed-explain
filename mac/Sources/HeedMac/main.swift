@@ -129,6 +129,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--icon"), i + 1 < CommandLine.a
 // `HeedMac --snapshot file.png` draws the popover with a sample message into a picture, without showing any window.
 if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
     _ = NSApplication.shared
+    Motion.still = true
     let model = Model()
     if !CommandLine.arguments.contains("--empty") {
         model.text = "URGENT: Your account has been suspended. Act now to avoid closure. Call 555-0100 immediately and pay with gift cards. Do not tell anyone."
