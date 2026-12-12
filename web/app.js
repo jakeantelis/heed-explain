@@ -1,6 +1,6 @@
 // Heed demo page. Reads what you give it and shows plain words. Nothing is run, sent or saved.
 (() => {
-  const { explain } = window.PasteCheck, { summarise } = window.HeedSummary, { checkLink } = window.HeedLink, { checkMessage } = window.HeedMessage, { checkFile } = window.HeedFile;
+  const { explain } = window.PasteCheck, { summarise } = window.HeedSummary, { checkLink } = window.HeedLink, { checkMessage } = window.HeedMessage, { checkFile } = window.HeedFile, { checkNumber, findNumbers } = window.HeedPhone, { checkHeaders, looksLikeHeaders } = window.HeedHeaders;
   const $ = id => document.getElementById(id);
   const input = $('cmd'), result = $('result'), left = $('left'), warnings = $('warnings'), addresses = $('addresses'), chipsBox = $('chips');
   const make = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -8,7 +8,7 @@
   const plural = (n, one, many) => (n === 1 ? one : many);
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const TITLES = { message: 'What to notice in this message', link: 'Where this link goes', command: 'What it appears to do', photo: 'Inside this picture', audio: 'Inside this recording' };
+  const TITLES = { message: 'What to notice in this message', link: 'Where this link goes', command: 'What it appears to do', photo: 'Inside this picture', audio: 'Inside this recording', number: 'What to notice about this number', headers: 'What the email details say' };
   const EXAMPLES = [
     ['Alarming message', 'URGENT: Your account has been suspended. Act now to avoid closure. Call 555-0100 immediately and pay with gift cards to restore access. Do not tell anyone.'],
     ['Family in trouble', 'Hi Gran, I lost my phone, this is my new number. I’m in a bit of trouble and need money fast. Please don’t tell Mom.'],
@@ -30,6 +30,8 @@
 
   function detect(text) {
     const t = text.trim();
+    if (looksLikeHeaders(t)) return 'headers';
+    if (/^\+?[\d\s().\-]{7,24}$/.test(t) && (t.match(/\d/g) || []).length >= 7 && (t.match(/\d/g) || []).length <= 15) return 'number';
     if (/^(?:https?:\/\/|www\.)\S+$/i.test(t)) return 'link';
     if (/^\s*(sudo\s+)?(curl|wget|bash|sh|zsh|brew|npm|npx|pip3?|git|echo|eval|python3?|osascript|xattr|chmod|rm|sed|cat|ls|cd|tar|unzip)\b/.test(t) && /[|;&$`]|\s-{1,2}\w/.test(t)) return 'command';
     return 'message';
@@ -78,6 +80,24 @@
     if (flagged.length) for (const l of flagged) for (const n of l.notes.slice(0, 1)) warnings.appendChild(make('li', n));
     else warnings.appendChild(make('li', 'Heed did not spot a strong pattern it knows. That does not mean the link is all right to open.'));
     $('headline').textContent = flagged.length ? flagged.length + plural(flagged.length, ' thing to notice about this link', ' things to notice about these links') : 'No strong pattern it knows. That doesn’t mean it’s all right to open.';
+    return found.limits;
+  }
+
+  function renderNumber(found) {
+    for (const n of found.numbers) { const card = make('div', '', 'lcard'); card.appendChild(make('code', n.text)); for (const t of n.notes) card.appendChild(make('p', t)); left.appendChild(card); }
+    const flagged = found.numbers.filter(n => n.flagged).length;
+    if (!found.numbers.length) warnings.appendChild(make('li', 'Heed found no phone number in the text.'));
+    else warnings.appendChild(make('li', flagged ? 'Something about this number is worth a second look. See the notes on the left.' : 'Heed did not spot a pattern it knows. That does not mean the number is who it says.'));
+    $('headline').textContent = flagged ? (flagged === 1 ? 'One thing worth a second look' : flagged + ' things worth a second look') : 'Nothing it knows. That doesn’t mean it’s who it says.';
+    return found.limits;
+  }
+
+  function renderHeaders(found) {
+    const card = make('div', '', 'facts'); const dl = make('dl');
+    for (const [k, v] of found.facts) { dl.appendChild(make('dt', k)); dl.appendChild(make('dd', v)); }
+    if (found.facts.length) { card.appendChild(dl); left.appendChild(card); }
+    for (const t of found.notes) warnings.appendChild(make('li', t));
+    $('headline').textContent = found.flagged ? (found.flagged === 1 ? 'One thing worth a second look' : found.flagged + ' things worth a second look') : 'Nothing it knows. That doesn’t mean it’s genuine.';
     return found.limits;
   }
 
@@ -180,21 +200,46 @@
     card.appendChild(note); card.appendChild(btn); left.appendChild(card);
     btn.addEventListener('click', async () => {
       btn.disabled = true;
-      try {
-        const out = await window.HeedVoice.transcribe(file, m => { if (seq === fileSeq) note.textContent = m; });
-        if (seq !== fileSeq) return;
-        if (!out.text) { note.textContent = 'Heed could not make out any words in this recording.'; btn.hidden = true; return; }
-        manual = false; input.value = out.text; showText();
-        objectUrl = URL.createObjectURL(file);
-        const box = make('div', '', 'preview'); const au = make('audio'); au.controls = true; au.src = objectUrl; au.setAttribute('aria-label', 'Play the recording you chose'); box.appendChild(au); left.insertBefore(box, left.firstChild);
-        warnings.insertBefore(make('li', 'These words were written on this device by a speech-to-text tool and may contain mistakes' + (out.cut ? '. Only the first ' + Math.round(window.HeedVoice.MAX_SECONDS / 60) + ' minutes were used' : '') + '. Heed checks what is said, not whether the voice is real.'), warnings.firstChild);
-        $('result-title').textContent = 'Inside the voice note';
-      } catch (e) {
-        if (seq !== fileSeq) return;
-        note.textContent = 'Heed could not turn this recording into words (' + String(e && e.message || e).slice(0, 80) + '). That is not a sign of anything either way.'; btn.disabled = false;
-      }
+      try { const done = await writeDownWords(file, seq, m => { if (seq === fileSeq) note.textContent = m; }); if (done === false && seq === fileSeq) btn.hidden = true; }
+      catch (e) { if (seq !== fileSeq) return; note.textContent = 'Heed could not turn this recording into words (' + String(e && e.message || e).slice(0, 80) + '). That is not a sign of anything either way.'; btn.disabled = false; }
     });
   }
+
+  // Writes the words down on this device, shows them, and runs the message check on them. Returns false if no words were heard.
+  async function writeDownWords(file, seq, status) {
+    const out = await window.HeedVoice.transcribe(file, status);
+    if (seq !== fileSeq) return true;
+    if (!out.text) { status('Heed could not make out any words in this recording.'); return false; }
+    manual = false; input.value = out.text; showText();
+    objectUrl = URL.createObjectURL(file);
+    const box = make('div', '', 'preview'); const au = make('audio'); au.controls = true; au.src = objectUrl; au.setAttribute('aria-label', 'Play the recording'); box.appendChild(au); left.insertBefore(box, left.firstChild);
+    warnings.insertBefore(make('li', 'These words were written on this device by a speech-to-text tool and may contain mistakes' + (out.cut ? '. Only the first ' + Math.round(window.HeedVoice.MAX_SECONDS / 60) + ' minutes were used' : '') + '. Heed checks what is said, not whether the voice is real.'), warnings.firstChild);
+    $('result-title').textContent = 'Inside the voice note';
+    return true;
+  }
+
+  // Microphone: record, then write down the words and check them. The recording stays in memory and is never saved or sent.
+  let rec = null;
+  const micNote = t => { $('mic-note').textContent = t; };
+  async function toggleMic() {
+    if (rec) { rec.mr.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder || !window.HeedVoice) { micNote('This browser cannot record from the microphone.'); return; }
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { micNote('Heed could not use the microphone. You may need to allow it for this page.'); return; }
+    const chunks = []; const mr = new MediaRecorder(stream); const stop = setTimeout(() => { if (mr.state === 'recording') mr.stop(); }, window.HeedVoice.MAX_SECONDS * 1000);
+    rec = { mr };
+    mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = async () => {
+      clearTimeout(stop); stream.getTracks().forEach(t => t.stop()); rec = null; $('mic').textContent = 'Listen with the microphone'; micNote('');
+      if (!chunks.length) return;
+      const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
+      reset(); input.value = ''; const seq = ++fileSeq;
+      const card = make('div', '', 'facts'); const p = make('p', 'Reading the recording…'); card.appendChild(p); left.appendChild(card); finish('Heed checks what is said. It does not decide whether a voice is real.', 'Listening');
+      try { if (!(await window.HeedVoice.available())) { p.textContent = 'Turning the words into text isn’t set up in this copy of Heed.'; return; } await writeDownWords(new File([blob], 'recording', { type: blob.type }), seq, m => { if (seq === fileSeq) p.textContent = m; }); }
+      catch (e) { if (seq === fileSeq) p.textContent = 'Heed could not turn this recording into words (' + String(e && e.message || e).slice(0, 80) + '). That is not a sign of anything either way.'; }
+    };
+    mr.start(); $('mic').textContent = 'Stop and check'; micNote('Listening… nothing is saved or sent. Press Stop when you are done.');
+  }
+  $('mic').addEventListener('click', toggleMic);
 
   const sniffType = b => b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b[0] === 0x52 && b[8] === 0x57 ? 'image/webp' : '';
   async function readCredentials(file, bytes, seq) {
@@ -231,10 +276,11 @@
     const text = input.value;
     if (!text.trim()) { result.hidden = true; last = null; return; }
     if (!manual) setMode(detect(text));
-    const found = mode === 'command' ? explain(text) : mode === 'link' ? checkLink(text) : checkMessage(text);
+    const found = mode === 'command' ? explain(text) : mode === 'link' ? checkLink(text) : mode === 'number' ? checkNumber(text) : mode === 'headers' ? checkHeaders(text, d => { const r = checkLink('https://' + d); return r.links && r.links[0]; }) : checkMessage(text);
     if (found.empty) { result.hidden = true; last = null; return; }
     last = { mode, found };
-    const limits = mode === 'command' ? renderCommand(found) : mode === 'link' ? renderLink(found) : renderMessage(found);
+    const limits = mode === 'command' ? renderCommand(found) : mode === 'link' ? renderLink(found) : mode === 'number' ? renderNumber(found) : mode === 'headers' ? renderHeaders(found) : renderMessage(found);
+    if (mode === 'message') for (const n of findNumbers(text).filter(x => x.flagged)) warnings.appendChild(make('li', 'About the number ' + n.text + ': ' + n.notes[0]));
     finish(limits, TITLES[mode]);
   }
 

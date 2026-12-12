@@ -28,6 +28,13 @@
       lines.push('Heed looked at a link:');
       for (const l of found.links) lines.push('- ' + clip(l.text, 80) + (l.site ? ' (the website is really ' + safe(l.site) + ')' : '') + '. ' + l.notes.join(' '));
       if (!found.links.length) lines.push('Heed found no link in the text.');
+    } else if (mode === 'number') {
+      lines.push('Heed looked at a phone number:');
+      for (const n of found.numbers) lines.push('- ' + clip(n.text, 30) + '. ' + n.notes.join(' '));
+      if (!found.numbers.length) lines.push('Heed found no phone number in the text.');
+    } else if (mode === 'headers') {
+      lines.push('Heed looked at the details of an email:');
+      for (const n of found.notes) lines.push('- ' + n);
     } else {
       lines.push('Heed looked at a Terminal command:');
       for (const s of found.steps) lines.push('- ' + clip(s.code, 80) + ': ' + s.notes.join(' '));

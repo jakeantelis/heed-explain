@@ -12,6 +12,9 @@
 - **Link:** shows the website a link really belongs to, and flags lookalike letters, shortened links and number addresses.
 - **Command:** describes a Terminal command in plain words and points out common tricks.
 - **Photo:** drop a picture to see the details stored inside it, such as where and when it was taken, the camera, and any program or prompt named in the file. Handy before you share a photo. If the picture holds a QR code, Heed reads what it holds and checks it like any link or message.
+- **Number:** paste a phone number to see which country it is from and a few well-known patterns, such as island area codes that look like US numbers.
+- **Email details:** paste an email's technical details ("show original") to see where replies go, whether the sender checks passed, and whether the name shown matches where it came from.
+- **Microphone:** listen to a call or a voice for a short while, then write down the words and check them. The recording stays in memory and is never saved or sent.
 - **Voice note or recording:** drop a sound file to see what is stored inside, play it, and get plain tips on what to listen for. Heed does not claim to detect computer-made voices.
 - It reads text only: nothing is run, sent or saved.
 - Links to short, free explanations at [stillsentry.com/learn](https://stillsentry.com/learn/).

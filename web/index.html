@@ -33,13 +33,17 @@
       <div class="drop-hint" aria-hidden="true">Drop a photo or voice note here</div>
       <div class="actions">
         <button id="pick" class="btn primary" type="button">Choose a photo or voice note</button>
+        <button id="mic" class="btn quiet" type="button">Listen with the microphone</button>
         <input id="file" type="file" accept="image/*,audio/*,.m4a,.mp3,.wav,.heic" hidden>
         <button id="clear" class="btn quiet" type="button">Clear</button>
+        <span id="mic-note" class="mic-note" role="status" aria-live="polite"></span>
         <span class="spacer"></span>
         <span class="seg" role="group" aria-label="What Heed is reading it as">
           <button class="tab" aria-pressed="true" data-mode="message" type="button">Message</button>
           <button class="tab" aria-pressed="false" data-mode="link" type="button">Link</button>
           <button class="tab" aria-pressed="false" data-mode="command" type="button">Command</button>
+          <button class="tab" aria-pressed="false" data-mode="number" type="button">Number</button>
+          <button class="tab" aria-pressed="false" data-mode="headers" type="button">Email details</button>
         </span>
       </div>
       <div class="try"><span class="try-label">Try an example</span><span id="chips" class="chips"></span></div>
@@ -143,6 +147,8 @@
 <script src="../src/data/tldr-data.js"></script>
 <script src="../src/paste-check.js"></script>
 <script src="../src/file-check.js"></script>
+<script src="../src/phone-check.js"></script>
+<script src="../src/header-check.js"></script>
 <script src="../src/credentials.js"></script>
 <script src="vendor/jsQR.js"></script>
 <script src="../src/qr.js"></script>

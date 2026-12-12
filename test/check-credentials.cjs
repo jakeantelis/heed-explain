@@ -47,3 +47,8 @@ assert.match(voice, /allowRemoteModels = false/); assert.match(voice, /useWasmCa
 assert.ok(!/https?:\/\//.test(voice.replace(/\/\* [\s\S]*?\*\//, '').replace(/\/\/ .*$/gm, '')), 'no web addresses in voice.js');
 assert.ok(!/\b(fetch\s*\((?!MODEL_URL)|XMLHttpRequest|WebSocket|sendBeacon)/.test(voice), 'voice.js only checks for its own model file');
 console.log('PASS: voice to words is set to stay on the device');
+
+// The microphone is only used on a button press and always released.
+assert.match(app, /getUserMedia\(\{ audio: true \}\)/); assert.match(app, /stream\.getTracks\(\)\.forEach\(t => t\.stop\(\)\)/); assert.match(app, /never saved or sent|nothing is saved or sent/i);
+assert.equal((app.match(/getUserMedia/g) || []).length, 1, 'one place asks for the microphone');
+console.log('PASS: microphone only on a button press, always released');
