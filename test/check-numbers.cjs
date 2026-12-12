@@ -40,4 +40,15 @@ for (const junk of ['', 'x', 'From: \u0000‮', 'Received: ' + 'a'.repeat(300000
 const text = all([j, us, uk, r, good]) + LIMITS + H.LIMITS;
 assert.ok(!/\b(definitely|guaranteed|certainly)\b/i.test(text), text);
 assert.ok(!/\bis (a |an )?(scam|fake|fraud|genuine|safe)\b/i.test(all([j, r, good])), 'no verdicts');
+// Line types and numbering rules (libphonenumber): each kind says its own thing; the default US case is covered first.
+{ const D = require('../src/phone-check.js').describe; const words = t => D(t).notes.join(' ');
+  assert.match(words('(201) 555-0123'), /no country code/);                                   // default (US-style) number, no country code
+  assert.doesNotMatch(words('(201) 555-0123'), /do not match a real numbering pattern/);       // a real-looking US number is not called odd
+  assert.match(words('+1 800 555 0199'), /toll-free/);
+  assert.match(words('+1 (900) 555-0123'), /premium-rate/); assert.equal(D('+1 (900) 555-0123').flagged, true);
+  assert.match(words('+44 9061 234567'), /premium-rate/); assert.equal(D('+44 9061 234567').flagged, true);
+  assert.match(words('+44 70 1234 5678'), /personal number/);
+  assert.match(words('+1 202 055 0000'), /do not match a real numbering pattern/);             // too many/too few real digits for the country
+  assert.equal(D('+1 800 555 0199').flagged, false);                                          // toll-free alone is not flagged
+  assert.doesNotMatch(words('+1 800 555 0199') + words('+44 9061 234567'), /\b(is a scam|fake|safe)\b/i); }
 console.log('PASS: phone numbers and email details described in plain words, no verdicts, junk survived');

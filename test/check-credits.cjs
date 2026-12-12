@@ -12,7 +12,7 @@ for (const m of notices.matchAll(/`(licen[sc]es\/[^`\s]+\.[a-z]+)`/g)) assert.ok
 const mustMention = [
   ['web/vendor/c2pa', /c2pa-web/i, /MIT/], ['web/vendor/jsQR.js', /jsQR/, /Apache-2\.0/], ['web/vendor/ocr', /Tesseract/, /Apache-2\.0/],
   ['web/fonts/inter.woff2', /Inter/, /Open Font Licen[sc]e/i], ['src/data/psl-data.js', /Public Suffix List/, /Mozilla Public License/],
-  ['src/data/confusables-data.js', /confusables/i, /Unicode License/], ['src/data/tldr-data.js', /tldr-pages/, /CC BY 4\.0/],
+  ['src/data/confusables-data.js', /confusables/i, /Unicode License/], ['src/data/tldr-data.js', /tldr-pages/, /CC BY 4\.0/], ['src/vendor/libphonenumber.js', /libphonenumber/, /Apache-2\.0/],
 ];
 for (const [file, name, license] of mustMention) { if (!exists(file)) continue; assert.match(notices, name, file + ' is not credited'); assert.match(notices, license, file + ' has no license named'); }
 for (const word of [/Transformers\.js/, /ONNX Runtime/, /Whisper/, /OpenAI/, /Vision/, /esbuild/]) assert.match(notices, word, 'not credited: ' + word);

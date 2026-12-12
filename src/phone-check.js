@@ -3,6 +3,22 @@
    It cannot tell who owns a number, and the number a call or text shows can be faked. */
 (function (root) {
   'use strict';
+  // libphonenumber (Google, Apache-2.0, packaged by google-libphonenumber, MIT) knows each country's number rules, offline.
+  const LPN = root.libphonenumber || (typeof require === 'function' ? (() => { try { return require('./vendor/libphonenumber.js'); } catch (e) { return null; } })() : null);
+  // What libphonenumber says about the kind of line, in plain words. Never a verdict about who is calling.
+  function kindNotes(text, intl, out) {
+    if (!LPN) return;
+    let pnu, num;
+    try { pnu = LPN.PhoneNumberUtil.getInstance(); num = pnu.parseAndKeepRawInput(text, 'US'); } catch (e) { return; }
+    if (!pnu.isValidNumber(num)) { out.notes.push('These digits do not match a real numbering pattern' + (intl ? '' : ' for the United States') + '. That can be a typo, or a number that was made up.'); return; }
+    const T = LPN.PhoneNumberType, k = pnu.getNumberType(num);
+    if (k === T.PREMIUM_RATE && !out.flagged) { out.notes.push('This is a premium-rate number. Calls and texts to these can cost a lot more than normal.'); out.flagged = true; }
+    else if (k === T.SHARED_COST) out.notes.push('This is a shared-cost number, so you may pay part of the price of the call.');
+    else if (k === T.TOLL_FREE) out.notes.push('This is a toll-free number. Calling it is free, but anyone can get one, so it does not show who is behind it.');
+    else if (k === T.VOIP) out.notes.push('This is an internet-based (VoIP) number. These can be set up in minutes from anywhere, so the number does not show where the caller really is.');
+    else if (k === T.PERSONAL_NUMBER && !/personal number/.test(out.notes.join(' '))) out.notes.push('This is a “personal number” that can be forwarded to any phone anywhere.');
+  }
+
   const LIMITS = 'Heed describes the shape of the number only. It cannot tell who owns it or whether they are who they say. The number shown on a call or text can be faked, so a number that looks right is not proof, and one that looks odd is not proof either. Check by contacting the company or person using a number you already have.';
 
   // Country calling codes (a prefix-free list of common ones). Unknown codes are described as international.
@@ -40,6 +56,7 @@
       }
       if (/^88[23]/.test(national)) { out.notes.push('Numbers starting +882 or +883 are on shared international networks, and calls to them can be charged at high rates.'); out.flagged = true; }
     }
+    kindNotes(text, intl, out);
     return out;
   }
 

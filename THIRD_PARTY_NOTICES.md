@@ -53,6 +53,12 @@ Every other borrowed file, list or library goes here with its name, link, author
 - Changes: none to the model. The build script bundles the engine into one file and points it at this page's own folder; remote models and downloads are switched off.
 - Heed checks what is said. It does not decide whether a voice is real.
 
+## libphonenumber (phone number rules)
+
+- Used for: knowing whether a number follows a country's numbering rules and what kind of line it is (toll-free, premium-rate, internet-based), all offline (`src/vendor/libphonenumber.js`, used by `src/phone-check.js`).
+- Source: https://github.com/google/libphonenumber (Apache-2.0, Google), packaged for JavaScript by https://github.com/ruimarinho/google-libphonenumber (version 3.2.49, MIT). The package also bundles the Google Closure Library (Apache-2.0).
+- License: MIT and Apache-2.0 (`licenses/google-libphonenumber-MIT-and-Apache-2.0.txt`). Changes: none.
+
 ## Tesseract.js (reading words in pictures, web page)
 
 - Used for: reading the words in a screenshot or photo on the web page (`web/ocr.js`, files in `web/vendor/ocr/`).
