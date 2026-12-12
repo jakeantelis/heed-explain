@@ -96,7 +96,7 @@ enum HeedExamples {
     struct Example { let title: String; let text: String }
     static let all = [
         Example(title: "A text from \"the bank\"", text: "URGENT: Your account has been suspended. Act now to avoid closure. Call 555-0100 immediately and verify your card number. Do not tell anyone."),
-        Example(title: "A delivery notice", text: "USPS: Your package is on hold. Pay the redelivery fee within 12 hours at https://usps.redelivery-fee.example/pay or it will be returned."),
+        Example(title: "A delivery notice", text: "Delivery notice: Your package is on hold. Pay the redelivery fee within 12 hours at https://parcel.redelivery-fee.example/pay or it will be returned."),
         Example(title: "\"Grandma, it's me\"", text: "Grandma it's me, I'm in trouble and need money right now. Please don't tell mom or dad. Buy gift cards and send me the codes.")
     ]
 }
@@ -135,7 +135,7 @@ final class Model: ObservableObject {
     }
 
     func check() {
-        copied = false
+        copied = false; showSetup = false; showAfter = false
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { outcome = nil; return }
         outcome = engine?.run(text)
     }
@@ -204,7 +204,7 @@ final class Model: ObservableObject {
             guard let self = self, self.listening else { return }
             self.showingFile = false; self.text = words; self.check()
         }
-        listener = live; listening = true; showingFile = false; outcome = nil; text = ""
+        listener = live; listening = true; showSetup = false; showAfter = false; showingFile = false; outcome = nil; text = ""
         note = "Listening… the words are written on this Mac and nothing is saved or sent. Tell anyone on the call that you are listening."
         Task {
             do { try await live.start() } catch {
@@ -296,7 +296,7 @@ final class Model: ObservableObject {
         DispatchQueue.global(qos: .userInitiated).async {
             let result = FileInspector.inspect(url) { address in checker?.run(address) }
             DispatchQueue.main.async {
-                self.busy = false; self.outcome = result
+                self.busy = false; self.showSetup = false; self.showAfter = false; self.outcome = result
                 self.note = "Checked " + url.lastPathComponent + ". Nothing was opened or run."
                 self.announce(result.headline ?? self.note)
             }
@@ -409,7 +409,7 @@ struct ContentView: View {
 
     private var actions: some View {
         VStack(spacing: 10) { HStack(spacing: 10) {
-            Button(action: { model.checkClipboard() }) { Label("Check copied", systemImage: "doc.on.clipboard") }
+            Button(action: { model.checkClipboard() }) { Label("Paste and check", systemImage: "doc.on.clipboard") }
                 .buttonStyle(HeedButton(prominent: true)).keyboardShortcut("v", modifiers: [.command, .shift]).help("Check what I copied (Shift-Command-V)")
             Button(action: { model.chooseFile() }) { Label("Choose file…", systemImage: "folder") }
                 .buttonStyle(HeedButton()).disabled(model.busy).keyboardShortcut("o", modifiers: .command).help("Choose a picture, app or download (Command-O)")

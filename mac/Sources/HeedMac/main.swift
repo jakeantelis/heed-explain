@@ -159,6 +159,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSUpdateDynamicServices()
         // Opening Heed from Applications or Spotlight shows its window, so it never looks like nothing happened.
         // (The menu-bar icon can hide behind the overflow arrow on a crowded menu bar.) `--background` keeps it quiet.
+        if let i = CommandLine.arguments.firstIndex(of: "--access-report"), i + 1 < CommandLine.arguments.count {
+            let text = "screen=\(Access.screen) microphone=\(Access.microphone)\n"
+            try? text.write(toFile: CommandLine.arguments[i + 1], atomically: true, encoding: .utf8)
+            NSApp.terminate(nil); return
+        }
         if !CommandLine.arguments.contains("--background") { DispatchQueue.main.async { self.showWindow() } }
         if !UserDefaults.standard.bool(forKey: "heed-setup-seen") && !CommandLine.arguments.contains("--background") && !CommandLine.arguments.contains("--selftest") { model.showSetup = true }
     }
