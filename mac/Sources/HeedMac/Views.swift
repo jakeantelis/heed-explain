@@ -136,7 +136,7 @@ final class Model: ObservableObject {
     }
 
     func check() {
-        copied = false; showSetup = false; showAfter = false
+        copied = false; showSetup = false; showAfter = false; showPrivacy = false
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { outcome = nil; return }
         outcome = engine?.run(text)
     }
@@ -213,7 +213,7 @@ final class Model: ObservableObject {
             guard let self = self, self.listening else { return }
             self.showingFile = false; self.text = words; self.check()
         }
-        listener = live; listening = true; showSetup = false; showAfter = false; showingFile = false; outcome = nil; text = ""
+        listener = live; listening = true; showSetup = false; showAfter = false; showPrivacy = false; showingFile = false; outcome = nil; text = ""
         note = call ? "● Listening to the sound playing on this Mac. The words are written here and nothing is saved or sent. Tell anyone on the call that you are listening." : "● Listening… the words are written on this Mac and nothing is saved or sent. Tell anyone on the call that you are listening."
         Task {
             do { if call { try await live.startCallAudio() } else { try await live.start() } } catch {
@@ -305,7 +305,7 @@ final class Model: ObservableObject {
         DispatchQueue.global(qos: .userInitiated).async {
             let result = FileInspector.inspect(url) { address in checker?.run(address) }
             DispatchQueue.main.async {
-                self.busy = false; self.showSetup = false; self.showAfter = false; self.outcome = result
+                self.busy = false; self.showSetup = false; self.showAfter = false; self.showPrivacy = false; self.outcome = result
                 self.note = "Checked " + url.lastPathComponent + ". Nothing was opened or run."
                 self.announce(result.headline ?? self.note)
             }
@@ -326,6 +326,7 @@ final class Model: ObservableObject {
 
     @Published var planCopied = false
     @Published var showAfter = false
+    @Published var showPrivacy = false
     @Published var showSetup = false
     @Published var dockOn = UserDefaults.standard.bool(forKey: "heed-dock") { didSet {
         UserDefaults.standard.set(dockOn, forKey: "heed-dock")
@@ -391,7 +392,7 @@ final class Model: ObservableObject {
         planCopied = true
     }
 
-    func clear() { if listening { stopListening() }; showAfter = false; showSetup = false; showingFile = false; text = ""; outcome = nil; copied = false; note = "" }
+    func clear() { if listening { stopListening() }; showAfter = false; showPrivacy = false; showSetup = false; showingFile = false; text = ""; outcome = nil; copied = false; note = "" }
 }
 
 struct ContentView: View {
@@ -413,7 +414,7 @@ struct ContentView: View {
                 if !model.note.isEmpty {
                     Text(model.note).font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true).accessibilityLabel(model.note)
                 }
-                if model.showSetup { setupView } else if model.showAfter { afterView } else if hasResults, let out = model.outcome { results(out) } else { emptyState }
+                if model.showSetup { setupView } else if model.showAfter { afterView } else if model.showPrivacy { privacyView } else if hasResults, let out = model.outcome { results(out) } else { emptyState }
                 disclaimer
                 footer
             }
@@ -640,6 +641,44 @@ struct ContentView: View {
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in model.refreshAccess() }
     }
 
+    private static let privacyItems: [(icon: String, name: String, what: String, look: String, pane: String)] = [
+        ("rectangle.dashed.badge.record", "Screen Recording", "Apps here can see everything on your screen, including passwords you type and messages you read.", "Keep only apps you use and trust, such as a meeting or screenshot tool. Switch off anything you do not recognize.", "Privacy_ScreenCapture"),
+        ("mic", "Microphone", "Apps here can listen through your microphone.", "A calling or recording app makes sense. A game or a utility you never speak into does not.", "Privacy_Microphone"),
+        ("camera", "Camera", "Apps here can use your camera.", "Keep only video-call or photo apps you trust.", "Privacy_Camera"),
+        ("keyboard", "Input Monitoring", "Apps here can see what you type, even when you are in another app.", "Very few apps need this. Be careful with any you do not recognize.", "Privacy_ListenEvent"),
+        ("hand.point.up.left", "Accessibility", "Apps here can control your Mac, click buttons and read what is on screen.", "Powerful. Keep only tools you chose to install and still use.", "Privacy_Accessibility"),
+        ("externaldrive", "Full Disk Access", "Apps here can read almost every file on your Mac.", "Keep only backup, security or cleanup tools you trust.", "Privacy_AllFiles"),
+    ]
+
+    private var privacyView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Who can see or hear this Mac?").font(.system(size: 15, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
+                Text("macOS keeps a list of which apps are allowed to watch your screen, listen, or control your Mac. Heed cannot read those lists for you, but each button below opens the right page in System Settings. Look for apps you do not recognize or no longer use, and switch them off. Nothing stops working if you turn an app off; it asks again.")
+                    .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                ForEach(Array(Self.privacyItems.enumerated()), id: \.offset) { _, item in
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: item.icon).font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).padding(.top, 2)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(item.name).font(.system(size: 13.5, weight: .semibold))
+                            Text(item.what).font(.system(size: 12.5)).foregroundColor(Look.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                            Text(item.look).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                            Button("Open this list") {
+                                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?" + item.pane) { NSWorkspace.shared.open(url) }
+                            }.buttonStyle(HeedButton(compact: true)).padding(.top, 2).accessibilityLabel("Open the " + item.name + " list in System Settings")
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
+                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
+                }
+                Text("An app being on a list does not mean it is doing anything wrong, and an empty list does not prove nothing is watching. This is a way to check for yourself.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxHeight: .infinity)
+    }
+
     private var afterView: some View {
         let help = model.engine?.afterHelp()
         return ScrollView {
@@ -690,11 +729,16 @@ struct ContentView: View {
             if model.outcome != nil { quietLink(model.copied ? "Copied" : "Copy summary") { model.copySummary() } }
             if model.redirectsOn && model.firstLink != nil { quietLink(model.tracing ? "Following…" : "Where does this link go?") { model.traceLink() } }
             quietLink(model.askCopied ? "Note copied" : "Ask someone I trust") { model.copyAskNote() }
-            quietLink(model.planCopied ? "Family plan copied" : "Copy a family plan") { model.copyFamilyPlan() }
-            quietLink(model.showAfter ? "Back" : "Already clicked or paid?") { model.showAfter.toggle() }
-            quietLink(model.showSetup ? "Back" : "Set up") { model.showSetup.toggle() }
+            Menu {
+                Button("Already clicked or paid?") { model.showAfter.toggle(); model.showPrivacy = false; model.showSetup = false }
+                Button("Who can see this Mac?") { model.showPrivacy.toggle(); model.showAfter = false; model.showSetup = false }
+                Button(model.planCopied ? "Family plan copied" : "Copy a family plan") { model.copyFamilyPlan() }
+                Button("Set up") { model.showSetup.toggle(); model.showAfter = false; model.showPrivacy = false }
+            } label: { Text("More").font(.system(size: 12, weight: .medium)).foregroundColor(Look.accent.opacity(0.9)) }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+            if model.showSetup || model.showAfter || model.showPrivacy { quietLink("Back") { model.showSetup = false; model.showAfter = false; model.showPrivacy = false } }
             Spacer(minLength: 0)
-            Link("StillSentry", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 11)).foregroundColor(Look.muted)
+            Link("StillSentry", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 11)).foregroundColor(Look.muted).lineLimit(1).fixedSize()
         }
     }
 }

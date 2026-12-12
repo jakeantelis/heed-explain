@@ -128,6 +128,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLi
         model.check()
     }
     if CommandLine.arguments.contains("--setup") { model.showSetup = true }
+    if CommandLine.arguments.contains("--privacy") { model.showPrivacy = true }
     let host = NSHostingView(rootView: ContentView(model: model))
     host.appearance = NSAppearance(named: .darkAqua)
     let size = NSSize(width: 500, height: 760)
