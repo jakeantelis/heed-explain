@@ -45,7 +45,7 @@ private struct DragCard: View {
                 Text("Drag Heed into the list").font(.system(size: 14, weight: .semibold))
                 Text("In System Settings, \(label): drag this icon into the list, or press the + button and choose Heed. Then switch it on.")
                     .font(.system(size: 12)).foregroundColor(Color(white: 0.7)).fixedSize(horizontal: false, vertical: true)
-                Button("Done", action: close).buttonStyle(.plain).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(red: 0.55, green: 0.72, blue: 1.0))
+                Button("Done", action: close).buttonStyle(.plain).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(red: 0.271, green: 0.455, blue: 0.961))
             }
         }
         .foregroundColor(.white)

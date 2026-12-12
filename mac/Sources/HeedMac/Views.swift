@@ -13,9 +13,9 @@ enum Look {
     static let line = Color.white.opacity(0.08)
     static let ink = Color(red: 0.933, green: 0.941, blue: 0.957)
     static let muted = Color(red: 0.553, green: 0.584, blue: 0.647)
-    static let accent = Color(red: 0.357, green: 0.549, blue: 1.0)
+    static let accent = Color(red: 0.271, green: 0.455, blue: 0.961)
     static let deepGreen = Color.clear // unused glow (name kept)
-    static let gold = Color(red: 0.357, green: 0.549, blue: 1.0) // all emphasis uses the one accent
+    static let gold = Color(red: 0.271, green: 0.455, blue: 0.961) // all emphasis uses the one accent
 }
 
 /// A fine film grain, made once and tiled over the background.
@@ -41,7 +41,7 @@ struct HeedButton: ButtonStyle {
             .font(.system(size: compact ? 12 : 13, weight: .semibold))
             .lineLimit(1).minimumScaleFactor(0.7)
             .padding(.vertical, compact ? 6 : 10).padding(.horizontal, compact ? 12 : 10).frame(maxWidth: compact ? nil : .infinity)
-            .foregroundColor(prominent ? Look.canvas : Look.ink)
+            .foregroundColor(prominent ? Color.white : Look.ink)
             .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(prominent ? Look.accent : Look.fill))
             .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(prominent ? Color.clear : Look.line, lineWidth: 1))
             .opacity(enabled ? (configuration.isPressed ? 0.78 : 1) : 0.45)
@@ -84,7 +84,7 @@ enum HeedMark {
             let inset = n * 0.098
             let t = rect.insetBy(dx: inset, dy: inset)
             let shape = NSBezierPath(roundedRect: t, xRadius: t.width * 0.225, yRadius: t.width * 0.225)
-            NSColor(red: 0.357, green: 0.549, blue: 1.0, alpha: 1).setFill(); shape.fill()
+            NSColor(red: 0.169, green: 0.341, blue: 0.863, alpha: 1).setFill(); shape.fill()
             glyph(in: t, scale: 1, main: NSColor.white, bars: NSColor.white)
             return true
         }
