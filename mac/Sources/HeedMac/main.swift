@@ -88,6 +88,16 @@ if CommandLine.arguments.contains("--selftest") {
             if !ok { failed = true }
         } catch { print("FAIL live listening: \(error)"); failed = true }
     } else { print("skip live listening: needs macOS 26") }
+    // Reset and uninstall must only remove Heed's own items: tried here in a made-up home folder, with neighbors that have to survive.
+    do {
+        let fm = FileManager.default, home = tmp.appendingPathComponent("home")
+        let keep = ["Library/Caches/com.example.other", "Library/Caches/com.stillsentry", "Documents/notes.txt"].map { home.appendingPathComponent($0) }
+        for url in keep + Cleanup.leftovers(home: home) { try? fm.createDirectory(at: url, withIntermediateDirectories: true) }
+        Cleanup.removeLeftovers(home: home)
+        let ok = keep.allSatisfy { fm.fileExists(atPath: $0.path) } && !Cleanup.leftovers(home: home).contains { fm.fileExists(atPath: $0.path) }
+        print((ok ? "ok   " : "FAIL ") + "reset and uninstall remove only Heed's own items")
+        if !ok { failed = true }
+    }
     try? FileManager.default.removeItem(at: tmp)
     print(failed ? "FAIL" : "PASS: the same engine runs in the Mac app, and pictures and downloads are read on this Mac")
     exit(failed ? 1 : 0)

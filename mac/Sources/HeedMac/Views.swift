@@ -721,6 +721,7 @@ struct ContentView: View {
     @State private var pending = ""      // just sent, while the three dots show
     @State private var showHelp = false
     @State private var showWhy = false
+    @State private var showPick = false
     @FocusState private var typing: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -871,12 +872,12 @@ struct ContentView: View {
     }
 
     private var dropCard: some View {
-        Button(action: { model.chooseFile() }) {
+        Button(action: { showPick = true }) {
             HStack(spacing: 14) {
                 BobbingIcon(name: "arrow.down.doc.fill", size: 20, reduceMotion: reduceMotion)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Drop a picture, voice note or download").font(.system(size: 13, weight: .semibold))
-                    Text("Or click to choose. It is never opened or run.").font(.system(size: 11.5)).foregroundColor(Look.muted)
+                    Text("Or click for more ways. It is never opened or run.").font(.system(size: 11.5)).foregroundColor(Look.muted)
                 }
                 Spacer(minLength: 0)
             }
@@ -884,7 +885,37 @@ struct ContentView: View {
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.02)))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [6, 5])))
         }
-        .buttonStyle(.plain).disabled(model.busy).accessibilityLabel("Drop a file here, or choose one")
+        .buttonStyle(.plain).disabled(model.busy).accessibilityLabel("Drop a file here, or click for ways to add one")
+        .popover(isPresented: $showPick, arrowEdge: .bottom) { pickView }
+    }
+
+    private var pickView: some View {
+        func row(_ icon: String, _ title: String, _ detail: String, _ run: @escaping () -> Void) -> some View {
+            Button {
+                showPick = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { run() }
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: icon).font(.system(size: 17)).foregroundColor(Look.accent).frame(width: 24).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(.system(size: 13, weight: .semibold))
+                        Text(detail).font(.system(size: 11.5)).foregroundColor(Look.muted)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 9).contentShape(Rectangle())
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.surface))
+            }
+            .buttonStyle(.plain)
+        }
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("Add something to check").font(.system(size: 13, weight: .semibold)).padding(.bottom, 2)
+            row("folder", "Choose a file", "Picture, voice note or download") { model.chooseFile() }
+            row("doc.on.clipboard", "Paste what I copied", "Text, a link or a picture") { model.checkClipboard() }
+            row("viewfinder", "Grab part of the screen", "Drag a box around it") { model.lookAtScreen(.part) }
+            row("macwindow", "Read a window", "Pick the window") { model.lookAtScreen(.window) }
+        }
+        .padding(14).frame(width: 290).foregroundColor(Look.ink).background(Look.canvas).preferredColorScheme(.dark)
     }
 
     private var chips: some View {
@@ -1011,7 +1042,7 @@ struct ContentView: View {
     }
 
     private var setupView: some View {
-        ScrollView {
+        MoreBelow {
             VStack(alignment: .leading, spacing: 12) {
                 Text(settingsOnly ? "Settings" : "Optional setup").font(.system(size: 15, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
                 Text("Heed works without any of these. Turn on only what you want. Everything stays on this Mac, and you can switch each one off again in System Settings.")
@@ -1040,6 +1071,16 @@ struct ContentView: View {
                     }.padding(.top, 10)
                 } label: { Text("Extras (off unless you turn them on)").font(.system(size: 13, weight: .semibold)).foregroundColor(Look.accent) }
                 .tint(Look.accent)
+                if settingsOnly {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Clear or remove").font(.system(size: 13, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
+                        Text("Heed keeps no history of what you check. These clear its settings and cache.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: 8) {
+                            Button("Reset Heed…") { Cleanup.askReset() }.buttonStyle(HeedButton(compact: true))
+                            Button("Uninstall Heed…") { Cleanup.askUninstall() }.buttonStyle(HeedButton(compact: true))
+                        }
+                    }
+                }
                 Button("Done") { UserDefaults.standard.set(true, forKey: "heed-setup-seen"); if settingsOnly { NotificationCenter.default.post(name: .heedCloseSettings, object: nil) } else { model.showSetup = false } }.buttonStyle(HeedButton(prominent: true, compact: true)).padding(.top, 4)
             }
         }
