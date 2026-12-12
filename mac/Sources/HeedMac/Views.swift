@@ -67,9 +67,9 @@ enum HeedMark {
         let lens = NSPoint(x: c.x - 6 * u, y: c.y + 6 * u)
         (main ?? NSColor.black).setFill(); (main ?? NSColor.black).setStroke()
         if main == nil { NSGraphicsContext.current?.cgContext.saveGState() }
-        ring(lens, 22 * u, 7 * u).fill()
         let h = NSBezierPath(); h.move(to: NSPoint(x: lens.x + 15.6 * u, y: lens.y - 15.6 * u)); h.line(to: NSPoint(x: c.x + 26 * u, y: c.y - 26 * u))
         h.lineWidth = 9 * u; h.lineCapStyle = .round; h.stroke()
+        ring(lens, 22 * u, 7 * u).fill()
         if main == nil { NSGraphicsContext.current?.cgContext.restoreGState() }
         (bars ?? main ?? NSColor.black).setFill()
         for dx in [-6.5, 6.5] {
