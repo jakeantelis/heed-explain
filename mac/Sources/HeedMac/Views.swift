@@ -2,15 +2,48 @@ import SwiftUI
 import AppKit
 import AVFoundation
 
-// Same family as the StillSentry app: graphite with a sea-green tint, Heed's gold underline as its own signature.
+// Near-black with a green cast and a fine grain. Light sea-green and a dark green for fills, a warm gold only for small accents.
 enum Look {
-    static let canvas = Color(red: 0.059, green: 0.078, blue: 0.075)
-    static let surface = Color(red: 0.090, green: 0.118, blue: 0.114)
-    static let notice = Color(red: 0.110, green: 0.169, blue: 0.149)
-    static let ink = Color(red: 0.929, green: 0.929, blue: 0.925)
-    static let muted = Color(red: 0.62, green: 0.68, blue: 0.64)
+    static let canvas = Color(red: 0.043, green: 0.055, blue: 0.051)
+    static let surface = Color(red: 0.067, green: 0.086, blue: 0.080)
+    static let fill = Color(red: 0.090, green: 0.125, blue: 0.114)
+    static let notice = Color(red: 0.078, green: 0.122, blue: 0.106)
+    static let line = Color.white.opacity(0.09)
+    static let ink = Color(red: 0.929, green: 0.937, blue: 0.929)
+    static let muted = Color(red: 0.62, green: 0.69, blue: 0.65)
     static let accent = Color(red: 0.663, green: 0.812, blue: 0.769)
+    static let deepGreen = Color(red: 0.20, green: 0.36, blue: 0.30)
     static let gold = Color(red: 0.835, green: 0.725, blue: 0.518)
+}
+
+/// A fine film grain, made once and tiled over the background.
+enum Grain {
+    static let tile: NSImage = {
+        let n = 160
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: n, pixelsHigh: n, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        var g = SystemRandomNumberGenerator()
+        for y in 0..<n { for x in 0..<n {
+            let v = Int.random(in: 0...255, using: &g)
+            rep.setColor(NSColor(calibratedWhite: CGFloat(v) / 255, alpha: 1), atX: x, y: y)
+        } }
+        let img = NSImage(size: NSSize(width: n, height: n)); img.addRepresentation(rep); return img
+    }()
+}
+
+struct HeedButton: ButtonStyle {
+    var prominent = false
+    var compact = false
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: compact ? 12 : 13, weight: .semibold))
+            .lineLimit(1).minimumScaleFactor(0.85)
+            .padding(.vertical, compact ? 6 : 10).padding(.horizontal, compact ? 12 : 10).frame(maxWidth: compact ? nil : .infinity)
+            .foregroundColor(prominent ? Look.canvas : Look.ink)
+            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(prominent ? Look.accent : Look.fill))
+            .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(prominent ? Color.clear : Look.line, lineWidth: 1))
+            .opacity(enabled ? (configuration.isPressed ? 0.78 : 1) : 0.45)
+    }
 }
 
 extension Notification.Name { static let heedPickerDone = Notification.Name("heedPickerDone") }
@@ -176,91 +209,27 @@ final class Model: ObservableObject {
 struct ContentView: View {
     @ObservedObject var model: Model
 
+    private var hasResults: Bool { if let o = model.outcome, !o.empty { return true }; return false }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Heed").font(.system(size: 17, weight: .semibold))
-                Text("by StillSentry").font(.system(size: 12)).foregroundColor(Look.muted)
-                Spacer()
-                Button("Clear") { model.clear() }.buttonStyle(.plain).foregroundColor(Look.muted).font(.system(size: 13)).accessibilityLabel("Clear everything").keyboardShortcut("k", modifiers: .command)
-            }
-
-            ZStack(alignment: .topLeading) {
-                TextEditor(text: $model.text)
-                    .font(.system(size: 13, design: .monospaced))
-                    .scrollContentBackground(.hidden)
-                    .padding(6)
-                    .frame(height: 96)
-                    .accessibilityLabel("Text to check")
-                    .accessibilityHint("Paste a message, link, phone number or Terminal command. Heed describes what to notice and never says whether it is real or fake.")
-                    .background(Look.surface)
-                    .cornerRadius(10)
-                    .onChange(of: model.text) { _ in if model.showingFile && model.text.isEmpty { return }; model.showingFile = false; model.check() }
-                if model.text.isEmpty {
-                    Text("Paste a message, link, number or command, or drop a picture or download here…")
-                        .font(.system(size: 13)).foregroundColor(Look.muted).padding(.horizontal, 12).padding(.vertical, 14).allowsHitTesting(false)
+        ZStack {
+            Look.canvas
+            RadialGradient(colors: [Look.deepGreen.opacity(0.30), .clear], center: .top, startRadius: 10, endRadius: 460)
+            Image(nsImage: Grain.tile).resizable(resizingMode: .tile).opacity(0.07).blendMode(.screen).allowsHitTesting(false)
+            VStack(alignment: .leading, spacing: 14) {
+                header
+                input
+                actions
+                if !model.note.isEmpty {
+                    Text(model.note).font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true).accessibilityLabel(model.note)
                 }
+                if hasResults, let out = model.outcome { results(out) } else { emptyState }
+                disclaimer
+                footer
             }
-
-            HStack(spacing: 8) {
-                Button(action: { model.checkClipboard() }) {
-                    Text("Check what I copied").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent).tint(Look.accent).foregroundColor(Look.canvas).controlSize(.large).keyboardShortcut("v", modifiers: [.command, .shift]).help("Check what I copied (Shift-Command-V)")
-                Button(action: { model.chooseFile() }) {
-                    Text("Choose a file…").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
-                }
-                .controlSize(.large).disabled(model.busy).keyboardShortcut("o", modifiers: .command).help("Choose a file (Command-O)")
-            }
-            Button(action: { model.toggleListening() }) {
-                Text(model.listening ? "Stop listening" : "Listen live (microphone)").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
-            }
-            .controlSize(.large).tint(model.listening ? Look.gold : nil).keyboardShortcut("l", modifiers: .command).help("Listen live (Command-L)")
-            if !model.note.isEmpty {
-                Text(model.note).font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true).accessibilityLabel(model.note)
-            }
-
-            if let out = model.outcome, !out.empty {
-                Text(out.headline ?? "").font(.system(size: 13, weight: .medium)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(out.blocks ?? []) { block in
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(block.title).font(.system(size: 13, weight: .semibold)).underline(true, color: Look.gold)
-                                Text(block.body).font(.system(size: 12.5)).foregroundColor(Look.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
-                                if let learn = block.learn, let url = URL(string: "https://stillsentry.com/learn/#" + learn) {
-                                    Link("Learn more", destination: url).accessibilityLabel("Learn more about " + block.title).font(.system(size: 12, weight: .semibold)).foregroundColor(Look.gold)
-                                }
-                            }
-                            .padding(10).frame(maxWidth: .infinity, alignment: .leading).background(Look.notice).cornerRadius(10)
-                            .accessibilityElement(children: .combine)
-                        }
-                    }
-                }.frame(height: min(340, max(70, CGFloat((out.blocks ?? []).count) * 100)))
-            }
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text("This is not a verdict.").font(.system(size: 12, weight: .semibold))
-                Text("Heed can’t tell you whether something is real or fake, and it can’t promise either way. Finding nothing doesn’t mean it’s genuine, and finding something doesn’t prove it’s a scam. Check another way: contact the company or person using a number or website you already have.")
-                    .font(.system(size: 11)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            .background(Look.gold.opacity(0.10)).overlay(Rectangle().fill(Look.gold).frame(width: 3), alignment: .leading).cornerRadius(8)
-
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    if model.outcome != nil {
-                        Button(model.copied ? "Copied" : "Copy summary") { model.copySummary() }.controlSize(.small)
-                    }
-                    Button(model.planCopied ? "Family plan copied" : "Copy a family plan") { model.copyFamilyPlan() }.controlSize(.small)
-                }
-                Link("StillSentry Mac app: coming soon", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 11)).foregroundColor(Look.muted)
-            }
+            .padding(22)
         }
-        .padding(16)
-        .frame(width: 380)
-        .background(Look.canvas)
+        .frame(minWidth: 420, idealWidth: 480, maxWidth: .infinity, minHeight: 540, idealHeight: 720, maxHeight: .infinity)
         .foregroundColor(Look.ink)
         .preferredColorScheme(.dark)
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
@@ -269,6 +238,123 @@ struct ContentView: View {
                 if let url = url { DispatchQueue.main.async { model.checkAnything(url: url) } }
             }
             return true
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(nsImage: AppDelegate.menuIcon()).renderingMode(.template).resizable().frame(width: 30, height: 30).foregroundColor(Look.accent)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("HEED").font(.system(size: 27, weight: .heavy)).tracking(8).foregroundColor(Look.ink)
+                Text("The pause before you click, tap or paste.").font(.system(size: 12.5)).foregroundColor(Look.muted)
+            }
+            Spacer()
+            Button("Clear") { model.clear() }.buttonStyle(.plain).foregroundColor(Look.muted).font(.system(size: 13))
+                .accessibilityLabel("Clear everything").keyboardShortcut("k", modifiers: .command)
+        }
+    }
+
+    private var input: some View {
+        ZStack(alignment: .topLeading) {
+            TextEditor(text: $model.text)
+                .font(.system(size: 13.5, design: .monospaced))
+                .scrollContentBackground(.hidden)
+                .padding(10)
+                .frame(minHeight: 96, maxHeight: 130)
+                .accessibilityLabel("Text to check")
+                .accessibilityHint("Paste a message, link, phone number or Terminal command. Heed describes what to notice and never says whether it is real or fake.")
+                .onChange(of: model.text) { _ in if model.showingFile && model.text.isEmpty { return }; model.showingFile = false; model.check() }
+            if model.text.isEmpty {
+                Text("Paste a message, link, number or command, or drop a picture or download here…")
+                    .font(.system(size: 13.5)).foregroundColor(Look.muted).padding(.horizontal, 16).padding(.vertical, 18).allowsHitTesting(false)
+            }
+        }
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.surface))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Look.line, lineWidth: 1))
+    }
+
+    private var actions: some View {
+        HStack(spacing: 10) {
+            Button(action: { model.checkClipboard() }) { Label("Check copied", systemImage: "doc.on.clipboard") }
+                .buttonStyle(HeedButton(prominent: true)).keyboardShortcut("v", modifiers: [.command, .shift]).help("Check what I copied (Shift-Command-V)")
+            Button(action: { model.chooseFile() }) { Label("Choose file…", systemImage: "folder") }
+                .buttonStyle(HeedButton()).disabled(model.busy).keyboardShortcut("o", modifiers: .command).help("Choose a picture, app or download (Command-O)")
+            Button(action: { model.toggleListening() }) { Label(model.listening ? "Stop listening" : "Listen live", systemImage: model.listening ? "stop.circle.fill" : "mic") }
+                .buttonStyle(HeedButton()).keyboardShortcut("l", modifiers: .command).help("Listen live with the microphone (Command-L)")
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("What Heed does").font(.system(size: 12, weight: .semibold)).foregroundColor(Look.accent).tracking(1.2).textCase(.uppercase)
+            ForEach([("text.alignleft", "Paste something you were sent", "A message, link, phone number or Terminal command."),
+                     ("photo.on.rectangle", "Drop a picture or a download", "Heed reads it on this Mac and never opens or runs it."),
+                     ("mic", "Listen to a call", "It writes down what is said, on this Mac, so you can see what to notice.")], id: \.1) { icon, title, detail in
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: icon).font(.system(size: 15)).foregroundColor(Look.accent).frame(width: 26, height: 26)
+                        .background(Circle().fill(Look.fill))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(.system(size: 13.5, weight: .semibold))
+                        Text(detail).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            Text("Nothing leaves your Mac and nothing is saved.").font(.system(size: 12)).foregroundColor(Look.muted).padding(.top, 2)
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func results(_ out: Outcome) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(out.headline ?? "").font(.system(size: 14, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(out.blocks ?? []) { block in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(block.title).font(.system(size: 13.5, weight: .semibold))
+                            Text(block.body).font(.system(size: 12.5)).foregroundColor(Look.ink.opacity(0.82)).fixedSize(horizontal: false, vertical: true)
+                            if let learn = block.learn, let url = URL(string: "https://stillsentry.com/learn/#" + learn) {
+                                Link("Learn more", destination: url).font(.system(size: 12, weight: .semibold)).foregroundColor(Look.gold)
+                                    .accessibilityLabel("Learn more about " + block.title)
+                            }
+                        }
+                        .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
+                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private var disclaimer: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "info.circle").font(.system(size: 14)).foregroundColor(Look.gold).padding(.top, 1)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("This is not a verdict.").font(.system(size: 12, weight: .semibold))
+                Text("Heed can’t tell you whether something is real or fake, and it can’t promise either way. Finding nothing doesn’t mean it’s genuine, and finding something doesn’t prove it’s a scam. Check another way: contact the company or person using a number or website you already have.")
+                    .font(.system(size: 11)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.gold.opacity(0.07)))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.gold.opacity(0.22), lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var footer: some View {
+        HStack(spacing: 8) {
+            if model.outcome != nil {
+                Button(model.copied ? "Copied" : "Copy summary") { model.copySummary() }.buttonStyle(HeedButton(compact: true))
+            }
+            Button(model.planCopied ? "Family plan copied" : "Copy a family plan") { model.copyFamilyPlan() }.buttonStyle(HeedButton(compact: true))
+            Spacer()
+            Link("StillSentry Mac app: coming soon", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 11)).foregroundColor(Look.muted).lineLimit(1).minimumScaleFactor(0.75)
         }
     }
 }
