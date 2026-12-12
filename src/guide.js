@@ -1,6 +1,6 @@
 /* Heed: the short guide shown with voice notes, recordings and pictures. Plain words only, no checking logic.
    It never says whether a voice or picture is real. It explains why that can't be judged by ear or eye, and what to do instead.
-   Source for the advice: the US Federal Trade Commission's family emergency scams page. */
+   Source for the advice: the US Federal Trade Commission's consumer alert on AI voice cloning (checked in a browser 2026-12-11: it says not to trust the voice, to call the person on a number you know is theirs, and to try another family member or friend). */
 (function (root) {
   'use strict';
   const TITLE = 'No method is foolproof. Here are things to check';
@@ -14,7 +14,7 @@
     'Tools that guess can help as one more hint, but they are often wrong both ways. Never let one result make the decision.',
     'Tell someone you trust before you act, and take your time with money, codes and passwords.'
   ];
-  const LINK = { text: 'Official advice from the US Federal Trade Commission', href: 'https://consumer.ftc.gov/scams/family-emergency-scams' };
+  const LINK = { text: 'Official advice from the US Federal Trade Commission on voice cloning', href: 'https://consumer.ftc.gov/consumer-alerts/2023/03/scammers-use-ai-enhance-their-family-emergency-schemes' };
   // Shown when a message has two or more pressure patterns: slows things down, never judges.
   const PAUSE = { title: 'Pause before you act', steps: [
     'Do not send money, codes or passwords yet.',
