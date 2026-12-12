@@ -2,7 +2,7 @@
  "version": 1,
  "note": "Optional downloads. Data only (models, word lists), never programs. Each file is checked against its SHA-256 before it is kept. A pack larger than maxPackBytes is not allowed.",
  "maxPackBytes": 314572800,
- "base": "packs/",
+ "base": "https://packs.stillsentry.com/",
  "packs": [
   {
    "id": "whisper-base-en",

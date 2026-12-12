@@ -58,7 +58,7 @@ English only for now. Heed reads wording, not meaning. Text read from pictures a
 
 ## Privacy promises
 
-- **Runs on your device.** The checking happens in your browser or in the Mac app. The web page's security policy blocks every outside connection.
+- **Runs on your device.** The checking happens in your browser or in the Mac app. The web page's security policy blocks outside connections, with one exception: if you choose to add an optional download, the page fetches it from `packs.stillsentry.com`. Nothing you checked is sent with it.
 - **Reads only what you give it.** It never watches your messages, files or microphone on its own. The Mac app reads the clipboard only when you press the button.
 - **Saves nothing.** No history, no account, no analytics.
 - **Anything that goes beyond that is off by default** and explained in one plain sentence before you turn it on. Today that means: following a link's redirects to show where it ends up (Mac app), listening to the other side of a call (Mac app, needs Screen Recording), and optional downloads such as a better speech model.

@@ -1,6 +1,6 @@
 /* Heed: turns a voice note into words, on this device, so the normal message check can read them.
    Uses Whisper tiny English through Transformers.js and ONNX Runtime Web, all loaded from this page's own folder.
-   Nothing is sent anywhere: remote models are switched off and the page's security policy blocks outside connections.
+   Nothing is sent anywhere: remote models are switched off and the page's security policy blocks outside connections (other than Heed's optional downloads).
    It checks WHAT IS SAID, not whether the voice is real. */
 (function (root) {
   'use strict';

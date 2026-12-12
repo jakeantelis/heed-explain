@@ -36,7 +36,7 @@ Every other borrowed file, list or library goes here with its name, link, author
 - Source: https://github.com/contentauth/c2pa-js (package `@contentauth/c2pa-web` 0.17.3) and https://github.com/contentauth/c2pa-rs
 - Copyright 2025 Adobe. License: MIT (`licenses/c2pa-web-MIT.txt`).
 - The WebAssembly file inside it is built from the c2pa-rs engine and 100+ other Rust crates. Their licenses were read from crates.io and are listed in `licenses/c2pa-bundled-crates.txt`. All are permissive: MIT, Apache-2.0, BSD-3-Clause, Zlib, Unicode-3.0 or Unlicense. Texts: `licenses/`.
-- Changes: none to the library. `tools/build-c2pa.sh` bundles it into one file. Heed switches off remote lookups and certificate fetching, and the page's security policy blocks outside connections.
+- Changes: none to the library. `tools/build-c2pa.sh` bundles it into one file. Heed switches off remote lookups and certificate fetching, and the page's security policy blocks outside connections (the only exception is Heed's own optional downloads).
 
 ## jsQR (QR code reader)
 

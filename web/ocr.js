@@ -1,6 +1,6 @@
 /* Heed: reads the words out of a picture, such as a screenshot of a text message, so the normal checks can read them.
    Uses Tesseract.js (Apache-2.0) with its engine and English data loaded from this page's own folder.
-   Nothing is sent anywhere: the page's security policy blocks outside connections. Text read from a picture can contain mistakes. */
+   Nothing is sent anywhere: the page's security policy blocks outside connections (other than Heed's optional downloads). Text read from a picture can contain mistakes. */
 (function (root) {
   'use strict';
   const BASE = new URL('./vendor/ocr/', root.location.href).pathname;
