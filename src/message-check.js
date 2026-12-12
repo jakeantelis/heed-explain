@@ -68,7 +68,7 @@
       re: /\b((approve|accept|confirm) (the |this |your )?(sign.?in|login|log.?in)[^.]{0,40}(phone|device|app)|tap (yes|approve|accept)[^.]{0,30}(phone|app)|was this you\??)/gi },
     { id: 'cutoff', label: 'A threat to cut something off', learn: 'attack-phishing',
       note: 'Threats to shut off power, benefits or service are used to rush you into paying. Contact the company using a number you already have.',
-      re: /\b((power|electricity|gas|water|internet|service)\b[^.]{0,20}(will be|is going to be|is about to be) (shut off|disconnected|cut off|terminated|suspended)|(disconnection|shut.?off) notice|(benefits?|social security|medicare|unemployment)[^.]{0,40}(suspended|cancel+ed|terminated|on hold)|(government|federal) (grant|stimulus|relief))/gi },
+      re: /\b((power|electricity|gas|water|internet|service)\b[^.]{0,20}(will be|is going to be|is about to be) (shut off|disconnected|cut off|terminated|suspended)(?=[^.]*\b(pay|payment|today|immediately|now|unless|overdue|past due|balance|bill|avoid|within|hours?|minutes?)\b)|(disconnection|shut.?off) notice|(benefits?|social security|medicare|unemployment)[^.]{0,40}(suspended|cancel+ed|terminated|on hold)|(government|federal) (grant|stimulus|relief))/gi },
     { id: 'qr', label: 'Scan this code', learn: 'web-qr',
       note: 'A QR code hides the address it opens. Be careful with codes that ask you to verify, pay or sign in.',
       re: /\b(scan (this|the) (qr )?code[^.]{0,40}(verify|confirm|pay|payment|log.?in|sign.?in|account|refund|claim))/gi },
