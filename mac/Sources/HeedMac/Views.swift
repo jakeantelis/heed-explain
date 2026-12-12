@@ -681,6 +681,7 @@ struct MoreBelow<Content: View>: View {
     var body: some View {
         GeometryReader { box in
             ScrollViewReader { proxy in
+                VStack(spacing: 0) {
                 ScrollView {
                     VStack(spacing: 0) {
                         content
@@ -690,17 +691,13 @@ struct MoreBelow<Content: View>: View {
                 }
                 .coordinateSpace(name: "more")
                 .onPreferenceChange(ContentEndKey.self) { end = $0 }
-                .overlay(alignment: .bottom) {
                     if end > box.size.height + 12 {
-                        ZStack(alignment: .bottom) {
-                            LinearGradient(colors: [.clear, Color.black.opacity(0.85)], startPoint: .top, endPoint: .bottom).frame(height: 54).allowsHitTesting(false)
-                            Button { withAnimation { proxy.scrollTo("end", anchor: .bottom) } } label: {
-                                Label("More below", systemImage: "chevron.down").font(.system(size: 11.5, weight: .semibold)).foregroundColor(.white)
-                                    .padding(.horizontal, 12).padding(.vertical, 5)
-                                    .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961)))
-                            }
-                            .buttonStyle(.plain).padding(.bottom, 4).accessibilityLabel("More below. Scroll down")
+                        Button { withAnimation { proxy.scrollTo("end", anchor: .bottom) } } label: {
+                            Label("More below", systemImage: "chevron.down").font(.system(size: 11.5, weight: .semibold)).foregroundColor(.white)
+                                .padding(.horizontal, 12).padding(.vertical, 5)
+                                .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961)))
                         }
+                        .buttonStyle(.plain).padding(.top, 6).padding(.bottom, 2).accessibilityLabel("More below. Scroll down")
                     }
                 }
             }
@@ -709,6 +706,7 @@ struct MoreBelow<Content: View>: View {
 }
 
 struct ContentView: View {
+    @AppStorage("screenAsked") private var screenAsked = false
     @State private var dropping = false
     @State private var showExtras = false
     @ObservedObject var model: Model
@@ -1100,11 +1098,16 @@ struct ContentView: View {
                     .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                 sectionLabel("Needs your OK")
                 setupRow("magnifyingglass", "Look at part of my screen", "Lets Heed read a box you draw on the screen, once, and keep nothing.", ok: model.screenOK, action: "Turn on") {
+                    screenAsked = true
                     if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
                 }
-                if !model.screenOK {
-                    Text("After you switch Heed on in System Settings, come back here. macOS needs Heed to restart once.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                    Button("Restart Heed") { Access.restart() }.buttonStyle(HeedButton(compact: true))
+                if !model.screenOK && screenAsked {
+                    HStack(spacing: 10) {
+                        Text("Switched it on in System Settings? Heed needs to restart once.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 8)
+                        Button("Restart Heed") { Access.restart() }.buttonStyle(HeedButton(compact: true))
+                    }
+                    .padding(.horizontal, 13).padding(.top, -4)
                 }
                 setupRow("mic", "Listen live", "Lets Heed hear a call or voicemail through the microphone and write it down. Nothing is saved.", ok: model.micOK, action: Access.microphoneAsked ? "Open Settings" : "Turn on") {
                     if Access.microphoneAsked { Access.openMicrophoneSettings() }
