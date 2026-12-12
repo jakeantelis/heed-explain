@@ -753,7 +753,7 @@ struct ContentView: View {
             }
             .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 16)
         }
-        .frame(minWidth: 440, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 760, maxHeight: .infinity)
+        .frame(minWidth: 400, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 760, maxHeight: .infinity)
         .foregroundColor(Look.ink)
         .preferredColorScheme(.dark)
         .overlay { if dropping { DropOverlay(reduceMotion: reduceMotion) } }
@@ -927,7 +927,7 @@ struct ContentView: View {
             HStack(spacing: 8) {
                 Button(action: { model.checkClipboard() }) { Label("Paste", systemImage: "doc.on.clipboard") }
                     .buttonStyle(HeedButton(compact: true)).keyboardShortcut("v", modifiers: [.command, .shift]).help("Check what I copied (Shift-Command-V)")
-                Button(action: { model.lookAtScreen(.part) }) { Label("Screen area", systemImage: "viewfinder") }
+                Button(action: { model.lookAtScreen(.part) }) { Label("Area", systemImage: "viewfinder") }
                     .buttonStyle(HeedButton(compact: true)).disabled(model.busy).keyboardShortcut("s", modifiers: [.command, .shift]).help("Drag a box around something on screen for Heed to read")
                 Button(action: { model.lookAtScreen(.window) }) { Label("Window", systemImage: "macwindow") }
                     .buttonStyle(HeedButton(compact: true)).disabled(model.busy).help("Click an app or browser window for Heed to read")

@@ -362,7 +362,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         p.appearance = NSAppearance(named: .darkAqua)
         let host = NSHostingController(rootView: ContentView(model: model, inPopover: true))
         p.contentViewController = host
-        p.contentSize = NSSize(width: 460, height: 640)
+        p.contentSize = NSSize(width: 400, height: 560)
         return p
     }()
 
