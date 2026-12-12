@@ -35,6 +35,9 @@ const scams = [
   ['cutoff', 'Your electricity will be disconnected today unless you pay.'],
   ['qr', 'Scan this QR code to verify your account.'],
   ['money', 'Hey, I need you to send $10,000 today.'],
+  ['sendback', 'Oh no, I accidentally sent you $400. Can you send it back?'],
+  ['deposit', 'I am out of town, but send a deposit to hold the apartment before viewing.'],
+  ['favor', 'Are you available? I need a favor, please keep it discreet.'],
   ['newbank', 'This is your bank. Move your money to a safe account.']
 ];
 // First-person trouble and "don't tell mom" count only when money is involved.
