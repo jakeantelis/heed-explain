@@ -107,8 +107,8 @@ enum Access {
     static var screen: Bool { CGPreflightScreenCaptureAccess() }
     static var microphone: Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
     static var microphoneAsked: Bool { AVCaptureDevice.authorizationStatus(for: .audio) != .notDetermined }
-    static func openScreenSettings() { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!) }
-    static func openMicrophoneSettings() { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!) }
+    static func openScreenSettings() { DragHelper.show(pane: "Privacy_ScreenCapture", label: "Screen Recording") }
+    static func openMicrophoneSettings() { DragHelper.show(pane: "Privacy_Microphone", label: "Microphone") }
     /// Starts a fresh copy of Heed so a new Screen Recording permission takes effect, then quits this one.
     static func restart() {
         let task = Process(); task.executableURL = URL(fileURLWithPath: "/bin/sh")
