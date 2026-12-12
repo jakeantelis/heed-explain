@@ -26,6 +26,13 @@
 
   // Each category: a plain label, a short note, a Learn topic id, and short phrase patterns.
   const CATEGORIES = [
+    // A request for money from someone writing to you: a large sum, or "I need money". Small everyday amounts are left alone.
+    { id: 'money', label: 'Asks you for money', learn: 'attack-spear',
+      note: 'Before you send anything, call the person or company on a number you already have. Money sent in a hurry is hard to get back.',
+      re: /\b((?<!\b(?:never|not|don'?t|don’t|won'?t) (?:ever )?)(send|wire|transfer|zelle|venmo|lend|loan)( (me|us|him|her|them))?( (over|the|some))? (([$£€]\s?(\d{1,3}(,\d{3})+|\d{3,}|\d+\s?k\b))|\d+\s?k\b|\d{1,3}(,\d{3})+ (dollars|pounds|euros))|i (really |urgently |just )?need( you to (send|wire|transfer|lend|loan)( me)?)?( (some|the|a (bit|little) of))? (money|cash|funds)\b|i (really |urgently |just )?need ([$£€]\s?\d[\d,]{2,}|[$£€]?\s?\d+\s?k\b)|(can|could|will|would) (you|u) (please |pls )?(send|wire|transfer|lend|loan)( me| us)? (some )?(money|cash|funds)|(send|wire) (me |us )?(some )?money (today|now|asap|right away|urgently|immediately))/gi },
+    { id: 'newbank', label: 'Money going somewhere new', learn: 'attack-bec',
+      note: 'A “safe account” or new bank details sent in a message are a well-known trick. Check by phone, using a number you already have.',
+      re: /\b((move|transfer|send) (your |the )?(money|funds|savings|balance) (in)?to (a |the |this )?(new |safe|secure|protected|holding|temporary)\w*( bank)? ?account|(our|my) (bank|account|payment|wiring) (details|information|info|number) (have|has) (now )?(changed|been (changed|updated))|(use|pay into|send (it|payment) to) (our|my|the|this) new (bank )?account|(courier|agent|officer|driver|someone) (will|is going to) (come|pick ?up|collect)[^.]{0,40}\b(cash|money|gold|bank card|your card))\b/gi },
     { id: 'hurry', label: 'Hurry up', learn: 'attack-phishing',
       note: 'Real organizations rarely need an answer this minute. Rushing is a way to stop you from thinking it over.',
       re: /\b(act (now|fast|immediately)|(respond|pay) (now|immediately|today)|(?<!\b(?:your|ur|my|a|the) )reply (now|immediately|today)|(?<!\b(?:can i|can u|can you|shall|u can|you can|i can|will i|should i|may i|will|shall i) )call (now|immediately)|immediate (action|attention)|(?<!\b(?:do it|do that|i'll|i’ll|i will|ill|there|back|you|me|us) )right away|within (the next )?\d+ (hours?|minutes?)|final (notice|warning)|last (warning|chance)|today only|expires? (today|tonight|soon))\b/gi },
@@ -97,6 +104,30 @@
       re: /\b((open|see|view|download) (the )?attach(ed|ment)s?|\w+\.(zip|exe|dmg|pkg|scr|js|iso|jar))\b/gi }
   ];
 
+  // Which well-known trick this most resembles, so people can learn how it works. A best guess from the signs found, never a verdict.
+  const TRICKS = [
+    { when: h => h('threat'), name: 'a threat to scare you into paying', how: 'Someone claims to have something on you and wants money to keep quiet. The same words are often sent to many people.' },
+    { when: h => h('person') && (h('money') || h('pay') || h('secret')), name: 'the family emergency trick', how: 'Someone says they are family or a friend in trouble, needs money fast, and may ask you not to tell anyone. Voices and names can be copied. Hang up and call them on the number you already have, or ask for your code word.' },
+    { when: h => h('newbank'), name: 'the “move your money” trick', how: 'Someone posing as your bank, a company or a boss asks you to send money to a new or “safe” account. Real banks don’t ask you to move money to keep it safe. Call the number on your card.' },
+    { when: h => h('code'), name: 'someone trying to get into your account', how: 'They try to sign in as you, then ask for the code that lands on your phone. Keep the code to yourself and sign in only from the app or a site you typed.' },
+    { when: h => h('remote'), name: 'the fake tech support trick', how: 'A warning or caller offers to fix a problem by getting onto your computer, then reaches your files or bank. Close it and contact the company yourself.' },
+    { when: h => h('toll'), name: 'the unpaid toll or fine trick', how: 'A small bill with a deadline leads to a page that collects your card details. Check on the official site you typed yourself.' },
+    { when: h => h('delivery'), name: 'the missed package trick', how: 'A “delivery problem” asks for a small fee or your address on a look-alike page. Track the package in the store or carrier’s own app.' },
+    { when: h => h('pay') && (h('hurry') || h('secret') || h('money') || h('authority')), name: 'the gift card or hard-to-reverse payment trick', how: 'Someone posing as a boss, agency or company wants gift cards, a wire or crypto, quickly. Check with them another way before buying anything.' },
+    { when: h => h('prize'), name: 'the prize you didn’t enter for', how: 'The “prize” needs a fee, a form or your card first. A real win doesn’t ask you to pay to collect it.' },
+    { when: h => h('job'), name: 'the easy job offer', how: 'Good pay for little work, then a fee, a check to deposit, or tasks that ask for your money. Look the company up yourself.' },
+    { when: h => h('invest'), name: 'the sure-thing investment', how: 'A tip or group promises gains, shows early “profits”, then makes it hard to take money out. Real investments can lose money.' },
+    { when: h => h('romance'), name: 'the friendly stranger', how: 'A wrong number or new online friend builds trust for days or weeks before money or investing comes up.' },
+    { when: h => h('renewal') || (h('refund') && h('takeover')), name: 'the surprise charge trick', how: 'A charge you don’t recognize, with a number to call to “cancel” it. The call is where they ask for access or card details. Check your own statement.' },
+    { when: (h, link) => link && (h('alarm') || h('cutoff') || h('signin') || h('refund')), name: 'the look-alike sign-in page', how: 'An alarming message sends you to a page that looks real and collects what you type. Go to the site or app yourself.' },
+    { when: h => h('money'), name: 'a sudden request for money', how: 'It may be real, but a copied or taken-over account can ask the same way. Call the person on a number you already have before sending anything.' },
+  ];
+  function guess(result) {
+    const has = id => result.matches.some(m => m.id === id);
+    const t = TRICKS.find(x => x.when(has, result.links.length > 0));
+    return t ? { name: t.name, how: t.how, learn: (result.matches[0] || {}).learn } : null;
+  }
+
   function checkMessage(input) {
     const result = { empty: false, truncated: false, matches: [], links: [], general: [], limits: LIMITS };
     let text = String(input == null ? '' : input);
@@ -112,6 +143,19 @@
         const t = m[0].replace(/\s+$/, ''); phrases.push({ text: t, start: m.index, end: m.index + t.length });
       }
       if (phrases.length) result.matches.push({ id: cat.id, label: cat.label, note: cat.note, learn: cat.learn, phrases });
+    }
+
+    // Trouble told in the first person ("stuck abroad", "lost my wallet") or "don't tell mom" only counts when money comes into it too.
+    const moneyTalk = result.matches.some(m => m.id === 'money' || m.id === 'pay') || /\b(money|cash|funds|bail|western union|gift ?cards?)\b|[$£€]\s?\d/i.test(text);
+    const add = (id, re) => {
+      if (result.matches.some(m => m.id === id)) return;
+      const phrases = [...text.matchAll(re)].slice(0, 5).map(m => ({ text: m[0], start: m.index, end: m.index + m[0].length }));
+      const cat = CATEGORIES.find(c => c.id === id);
+      if (phrases.length) result.matches.push({ id, label: cat.label, note: cat.note, learn: cat.learn, phrases });
+    };
+    if (moneyTalk) {
+      add('person', /\b(i(['’]?m| am) (stuck|stranded) (in|at|abroad|overseas)( [A-Z]\w+)?|i(['’]?ve| have)? (just )?lost my (wallet|passport|bank card|luggage)|my (wallet|passport|purse) (was|got|has been) (stolen|taken)|i(['’]?m| am) in (jail|the hospital|custody)|i(['’]?ve| have)? (just )?(been|got) (arrested|mugged|robbed)|i (was|got) in (a |an )?(car )?accident|(grandma|grandpa|nana)[,!.]? (it['’]?s|it is) me)\b/gi);
+      add('secret', /\b((please |pls )?(don['’]?t|do not) (tell|say anything to) (mom|mum|dad|grandma|grandpa|my (mom|mum|dad|parents)|your (mom|mum|dad|parents)))\b/gi);
     }
 
     // Everyday messages sometimes trip one weak signal. Drop it when the text itself says it is ordinary.
@@ -143,6 +187,7 @@
 
     if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(text)) result.general.push('It contains invisible or control characters, which can make it read differently from how it looks.');
     else if (/[^\x00-\x7f]/.test(text) && /\b[a-z]*[Ѐ-ӿͰ-Ͽ][a-z]*\b/i.test(text)) result.general.push('Some letters are from other alphabets that look like ordinary ones. That can be used to imitate a name.');
+    result.pattern = guess(result);
     if (result.truncated) result.general.push('Only the first ' + LIMIT + ' characters were read. The rest was not checked.');
     return result;
   }
