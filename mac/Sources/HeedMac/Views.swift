@@ -634,7 +634,7 @@ struct ContentView: View {
                     if model.showSetup { setupView } else if model.showAfter { afterView } else { privacyView }
                 } else {
                     conversation
-                    Text("Clues, not a verdict. Check another way, with a number you already have.")
+                    Text("Clues, not a verdict. Check with a number you already have. Never paste passwords.")
                         .font(.system(size: 11)).foregroundColor(Look.muted).frame(maxWidth: .infinity).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     chips
                     composer
@@ -847,7 +847,7 @@ struct ContentView: View {
                         }
                     }
                     if model.easyOn && (out.blocks ?? []).count > 3 {
-                        Text("Showing the first 3 things. Turn off Easy reading in Set up to see all \((out.blocks ?? []).count).").font(.system(size: 12 + big)).foregroundColor(Look.muted)
+                        Text("Showing the first 3 things. Turn off Easy reading in Settings to see all \((out.blocks ?? []).count).").font(.system(size: 12 + big)).foregroundColor(Look.muted)
                     }
                 }
             }
@@ -912,7 +912,7 @@ struct ContentView: View {
                 }
                 sectionLabel("Easier to use")
                 toggleRow("textformat.size", "Easy reading", "Bigger words, and only the first three things.", $model.easyOn)
-                toggleRow("dock.rectangle", "Show Heed in the Dock", "Easier to find than the menu bar icon.", $model.dockOn)
+                toggleRow("dock.rectangle", "Show Heed in the Dock", "Keep it in the Dock even when the window is closed.", $model.dockOn)
                 toggleRow("power", "Open Heed when I log in", "So it is already there when something feels off.", $model.loginOn)
                 setupRow("keyboard", "Check copied from anywhere", "Press Control-Option-H in any app to check what you just copied. No permission needed.", ok: true, action: "") {}
                 DisclosureGroup(isExpanded: $showExtras) {
@@ -1019,8 +1019,8 @@ struct ContentView: View {
             HStack(spacing: 0) {
                 FootButton(icon: model.askCopied ? "checkmark" : "person.2", title: model.askCopied ? "Copied" : "Ask a friend", help: "Copy a note for someone you trust") { model.copyAskNote() }
                 if model.outcome != nil && !panelOpen { FootButton(icon: model.copied ? "checkmark" : "doc.on.doc", title: model.copied ? "Copied" : "Copy", help: "Copy a summary of what Heed noticed") { model.copySummary() } }
-                FootButton(icon: "exclamationmark.circle", title: "Clicked?", help: "Already clicked or paid? What to do now") { model.showAfter.toggle(); model.showPrivacy = false; model.showSetup = false }
-                FootButton(icon: "eye", title: "Who sees", help: "Who can see or hear this Mac?") { model.showPrivacy.toggle(); model.showAfter = false; model.showSetup = false }
+                FootButton(icon: "exclamationmark.circle", title: "I clicked", help: "Already clicked or paid? What to do now") { model.showAfter.toggle(); model.showPrivacy = false; model.showSetup = false }
+                FootButton(icon: "eye", title: "Privacy", help: "Who can see or hear this Mac?") { model.showPrivacy.toggle(); model.showAfter = false; model.showSetup = false }
                 FootButton(icon: model.planCopied ? "checkmark" : "key", title: model.planCopied ? "Copied" : "Code word", help: "Copy tips for agreeing a code word with your family") { model.copyFamilyPlan() }
                 FootButton(icon: "gearshape", title: "Settings", help: "Settings (Command-comma)") { NotificationCenter.default.post(name: .heedOpenSettings, object: nil) }
                 FootButton(icon: "info.circle", title: "About", help: "About Heed") { NotificationCenter.default.post(name: .heedAbout, object: nil) }
