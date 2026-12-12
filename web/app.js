@@ -25,7 +25,7 @@
 
   // Live proof: count network requests the page makes after it loaded.
   let baseline = 0;
-  const requests = () => performance.getEntriesByType('resource').length;
+  const requests = () => performance.getEntriesByType('resource').filter(e => { try { return new URL(e.name).origin !== location.origin; } catch (x) { return true; } }).length;
   window.addEventListener('load', () => { baseline = requests(); });
 
   function detect(text) {
@@ -40,6 +40,7 @@
   }
 
   function reset() {
+    fileSeq++;
     left.textContent = ''; warnings.textContent = ''; addresses.hidden = true; $('listen').hidden = true; $('clues').textContent = '';
     $('assure-text').textContent = ASSURE_TEXT; $('instead-list').replaceChildren(...INSTEAD.cloneNode(true).childNodes); $('instead-title').textContent = 'If someone is pressuring you';
     document.querySelector('.instead').hidden = false; document.querySelector('.already').hidden = false;
@@ -134,11 +135,49 @@
     return found.limits;
   }
 
+  function updateProof() {
+    const sent = Math.max(0, requests() - baseline);
+    $('proof').textContent = sent === 0 ? '0 requests to other sites since this page loaded. Nothing you gave Heed left this page.' : 'Nothing you gave Heed left this page.';
+  }
+
+  // Content credentials (C2PA): the reader is a ~9 MB file from this same page, loaded only when a picture has credentials.
+  // Remote lookups are switched off here and the page's security policy blocks outside connections as well.
+  let c2paLib = null, fileSeq = 0;
+  function loadC2pa() {
+    if (!c2paLib) c2paLib = (async () => {
+      const m = await import('./vendor/c2pa/c2pa.js');
+      const c2pa = await m.createC2pa({ wasmSrc: new URL('./vendor/c2pa/c2pa_bg.wasm', location.href).href });
+      const context = new m.Context({ verify: { verifyTrust: false, remoteManifestFetch: false, ocspFetch: false } });
+      return { m, c2pa, context };
+    })().catch(e => { c2paLib = null; throw e; });
+    return c2paLib;
+  }
+  const sniffType = b => b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b[0] === 0x52 && b[8] === 0x57 ? 'image/webp' : '';
+  async function readCredentials(file, bytes, seq) {
+    const type = sniffType(bytes); if (!type) return;
+    const card = make('div', '', 'facts'); card.appendChild(make('h3', 'Content credentials')); const body = make('p', 'Reading the credentials stored in this picture…'); card.appendChild(body); left.appendChild(card);
+    let reader = null;
+    try {
+      const { m, c2pa, context } = await loadC2pa();
+      reader = await m.Reader.fromBlob(c2pa, type, file.slice(0, file.size, type), context);
+      const store = await reader.manifestStore();
+      if (seq !== fileSeq) return;
+      const d = window.HeedCredentials.describe(store);
+      card.removeChild(body);
+      if (d.facts.length) { const dl = make('dl'); for (const [k, v] of d.facts) { dl.appendChild(make('dt', k)); dl.appendChild(make('dd', v)); } card.appendChild(dl); }
+      for (const n of d.notes) warnings.appendChild(make('li', n));
+      if (d.present) $('limits').textContent = $('limits').textContent + ' ' + d.limits;
+      if (d.aiLabel) $('headline').textContent = 'This picture’s credentials say a computer program was used on it.';
+    } catch (e) {
+      if (seq !== fileSeq) return;
+      body.textContent = 'Heed could not read the credentials in this picture (' + String(e && e.message || e).slice(0, 80) + '). That is not a sign of anything either way.';
+    } finally { try { if (reader) await reader.free(); } catch (x) {} updateProof(); }
+  }
+
   function finish(limits, title) {
     $('result-title').textContent = title;
     $('limits').textContent = limits;
-    const sent = Math.max(0, requests() - baseline);
-    $('proof').textContent = sent === 0 ? '0 requests sent since this page loaded. Nothing you gave Heed left this page.' : 'Nothing you gave Heed left this page.';
+    updateProof();
     result.hidden = false;
     result.style.animation = 'none'; void result.offsetWidth; result.style.animation = '';
   }
@@ -159,13 +198,15 @@
     if (!file) return;
     reset(); input.value = '';
     for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-pressed', 'false');
-    let found;
-    try { found = checkFile(new Uint8Array(await file.slice(0, 8 * 1024 * 1024).arrayBuffer()), file.size); } catch (e) { found = { empty: true }; }
+    let found, bytes; const seq = ++fileSeq;
+    try { bytes = new Uint8Array(await file.slice(0, 8 * 1024 * 1024).arrayBuffer()); found = checkFile(bytes, file.size); } catch (e) { found = { empty: true }; }
+    if (seq !== fileSeq) return;
     if (found.empty) { result.hidden = true; return; }
     last = { mode: 'file', found };
     const limits = renderFile(found, file);
     finish(limits, found.kind === 'photo' ? TITLES.photo : found.kind === 'audio' ? TITLES.audio : 'This file');
     result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+    if (found.kind === 'photo' && found.found && found.found.credentials) readCredentials(file, bytes, seq);
   }
 
   // Examples

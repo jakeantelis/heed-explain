@@ -38,6 +38,7 @@ The engines are plain JavaScript: `src/message-check.js`, `src/link-check.js` an
 ## Credits
 
 - Command descriptions are adapted from [tldr-pages](https://github.com/tldr-pages/tldr) (CC BY 4.0).
+- Content credentials in pictures are read with Adobe's [c2pa-web](https://github.com/contentauth/c2pa-js) (MIT), loaded only when a picture has them.
 
 Heed uses the Public Suffix List (Mozilla Public License 2.0) and Unicode confusables data (Unicode License v3) for the Link check, and the Inter typeface (SIL Open Font License 1.1). Details are in `THIRD_PARTY_NOTICES.md`.
 

@@ -166,7 +166,7 @@
     if (info.software || info.creatorTool) notes.push('A program name is stored in the file. Editing programs, and some picture-making tools, put their name here. Many do not, and the name can be removed or changed.');
     if (info.aiLabel) notes.push('The file carries a label saying it was made by a computer program. That is the file describing itself. Labels like this can be added or removed by anyone, so a missing label tells you nothing.');
     if ((info.text || []).some(t => /^(parameters|prompt|workflow|sd-metadata|invokeai)/i.test(t[0]))) notes.push('The file stores text that looks like settings or a prompt from a picture-making tool. That is a strong hint about how it was made, but it can be copied or faked.');
-    if (info.credentials) notes.push('The file contains a content-credentials label. Heed cannot check whether it is genuine, so treat it as a lead to follow up and not as proof.');
+    if (info.credentials) notes.push('The file contains a content-credentials label. Where Heed can read it, the details are shown separately. Treat it as a lead to follow up and not as proof.');
     if (!facts.some(f => !['Kind of file', 'Size'].includes(f[0])) && !info.credentials && !info.aiLabel) {
       notes.push('Heed found no hidden details in this picture. Many apps and websites strip them, and so can anyone. That does not tell you whether the picture is real or computer-made.');
     }
