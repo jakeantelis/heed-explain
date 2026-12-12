@@ -20,6 +20,8 @@
     'Do not send money, codes or passwords yet.',
     'Hang up or stop replying. Then contact the person or company using a number you already have, not one from this message or call.',
     'Tell someone you trust what you were asked to do.',
+    'Unsure? Ask someone you know. If nobody’s life is at risk, you can also call your local police non-emergency line. If someone is in danger, call emergency services now.',
+    'These are general tips and opinions, not legal advice.',
     'People who care about you won’t mind that you checked. If it still feels off, slow down and HEED.'
   ] };
   // A code word plan to agree ahead of time, in person. Copied as plain text; Heed stores nothing.

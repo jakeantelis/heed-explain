@@ -661,6 +661,8 @@ struct PauseView: View {
             step("questionmark", "Not a verdict", "Heed shows clues. It can miss things, and real messages can look odd too.")
             step("arrow.up.right", "Go to the source", "Reach the person or company yourself: a saved number, the number on your card, their own app, or an address you type. Never the link or number in the message.")
             step("key", "Never share", "Passwords, or codes sent to your phone.")
+            step("person.2", "Still unsure? Ask", "Ask someone you know. If nobody’s life is at risk, you can also call your local police non-emergency line. Someone in danger? Call emergency services now.")
+            Text("General tips and opinions, not legal advice.").font(.system(size: 11)).foregroundColor(Look.muted)
         }
         .padding(18).frame(width: 320, alignment: .leading)
         .foregroundColor(Look.ink).background(Look.canvas).preferredColorScheme(.dark)
