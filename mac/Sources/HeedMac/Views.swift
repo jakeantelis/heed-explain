@@ -424,14 +424,38 @@ final class Model: ObservableObject {
     func clear() { if listening { stopListening() }; showAfter = false; showPrivacy = false; showSetup = false; showingFile = false; text = ""; outcome = nil; copied = false; note = "" }
 }
 
+extension Notification.Name {
+    static let heedOpenSettings = Notification.Name("heedOpenSettings")
+    static let heedCloseSettings = Notification.Name("heedCloseSettings")
+}
+
 struct ContentView: View {
     @State private var dropping = false
     @State private var showExtras = false
     @ObservedObject var model: Model
+    /// True in the Settings window, which shows only the setup rows.
+    var settingsOnly = false
+    /// The three "what Heed does" lines show until the first check, then step aside so the window stays short.
+    @AppStorage("heed-intro-seen") private var introSeen = false
 
     private var hasResults: Bool { if let o = model.outcome, !o.empty { return true }; return false }
 
     var body: some View {
+        if settingsOnly { settingsBody } else { mainBody }
+    }
+
+    private var settingsBody: some View {
+        ZStack {
+            Look.canvas
+            setupView.padding(24)
+        }
+        .frame(minWidth: 440, idealWidth: 460, minHeight: 520, idealHeight: 640)
+        .foregroundColor(Look.ink)
+        .preferredColorScheme(.dark)
+        .onAppear { model.refreshAccess() }
+    }
+
+    private var mainBody: some View {
         ZStack {
             Look.canvas
             VStack(alignment: .leading, spacing: 14) {
@@ -457,6 +481,7 @@ struct ContentView: View {
         .frame(minWidth: 440, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 760, maxHeight: .infinity)
         .foregroundColor(Look.ink)
         .preferredColorScheme(.dark)
+        .onReceive(model.$outcome) { o in if let o = o, !o.empty { introSeen = true } }
         .onDrop(of: [.fileURL], isTargeted: $dropping) { providers in
             guard let provider = providers.first else { return false }
             _ = provider.loadObject(ofClass: URL.self) { url, _ in
@@ -543,6 +568,7 @@ struct ContentView: View {
 
     private var emptyState: some View {
         ScrollView { VStack(alignment: .leading, spacing: 14) {
+            if !introSeen {
             Text("What Heed does").font(.system(size: 12, weight: .semibold)).foregroundColor(Look.accent).tracking(1.2).textCase(.uppercase)
             ForEach([("text.alignleft", "Paste something you were sent", "A message, link, phone number or Terminal command."),
                      ("photo.on.rectangle", "Drop a picture or a download", "Heed reads it on this Mac and never opens or runs it."),
@@ -557,6 +583,7 @@ struct ContentView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            }
             VStack(alignment: .leading, spacing: 8) {
                 Text("TRY AN EXAMPLE").font(.system(size: 11, weight: .semibold)).tracking(1.4).foregroundColor(Look.accent)
                 HStack(spacing: 8) {
@@ -568,12 +595,14 @@ struct ContentView: View {
                 Link("Want more practice? StillSentry has free training", destination: URL(string: "https://stillsentry.com/training")!).font(.system(size: 12, weight: .medium)).foregroundColor(Look.gold)
             }.padding(.top, 2)
             Text("Nothing leaves your Mac and nothing is saved.").font(.system(size: 12)).foregroundColor(Look.muted).padding(.top, 2)
+            if !introSeen {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "keyboard").font(.system(size: 12)).foregroundColor(Look.accent).padding(.top, 1)
                 Text("Tip: Heed lives in your menu bar, top right. If you can’t see its icon, your Mac may be hiding it behind the « arrow. Press Control-Option-H anywhere to check what you just copied.")
                     .font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, 4).accessibilityElement(children: .combine)
+            }
         }
         .padding(.top, 4).frame(maxWidth: .infinity, alignment: .topLeading) }.frame(maxHeight: .infinity)
     }
@@ -654,7 +683,7 @@ struct ContentView: View {
     private var setupView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Optional setup").font(.system(size: 15, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
+                Text(settingsOnly ? "Settings" : "Optional setup").font(.system(size: 15, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
                 Text("Heed works without any of these. Turn on only what you want. Everything stays on this Mac, and you can switch each one off again in System Settings.")
                     .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                 sectionLabel("Needs your OK")
@@ -681,7 +710,7 @@ struct ContentView: View {
                     }.padding(.top, 10)
                 } label: { Text("Extras (off unless you turn them on)").font(.system(size: 13, weight: .semibold)).foregroundColor(Look.accent) }
                 .tint(Look.accent)
-                Button("Done") { UserDefaults.standard.set(true, forKey: "heed-setup-seen"); model.showSetup = false }.buttonStyle(HeedButton(prominent: true, compact: true)).padding(.top, 4)
+                Button("Done") { UserDefaults.standard.set(true, forKey: "heed-setup-seen"); if settingsOnly { NotificationCenter.default.post(name: .heedCloseSettings, object: nil) } else { model.showSetup = false } }.buttonStyle(HeedButton(prominent: true, compact: true)).padding(.top, 4)
             }
         }
         .frame(maxHeight: .infinity)
@@ -756,7 +785,7 @@ struct ContentView: View {
             Image(systemName: "info.circle").font(.system(size: 14)).foregroundColor(Look.gold).padding(.top, 1)
             VStack(alignment: .leading, spacing: 3) {
                 Text("This is not a verdict.").font(.system(size: 12, weight: .semibold))
-                Text(hasResults ? "Clues, not an answer. Check another way, using a number or website you already have." : "Heed can’t tell you whether something is real or fake, and it can’t promise either way. Finding nothing doesn’t mean it’s genuine, and finding something doesn’t prove it’s a scam. Check another way: contact the company or person using a number or website you already have.")
+                Text(hasResults ? "Clues, not an answer. Check another way, using a number or website you already have." : "Finding nothing doesn’t mean it’s genuine, and finding something doesn’t prove it’s a scam. Check another way.")
                     .font(.system(size: 11)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -780,7 +809,7 @@ struct ContentView: View {
                 Button("Already clicked or paid?") { model.showAfter.toggle(); model.showPrivacy = false; model.showSetup = false }
                 Button("Who can see this Mac?") { model.showPrivacy.toggle(); model.showAfter = false; model.showSetup = false }
                 Button(model.planCopied ? "Family plan copied" : "Copy a family plan") { model.copyFamilyPlan() }
-                Button("Set up") { model.showSetup.toggle(); model.showAfter = false; model.showPrivacy = false }
+                Button("Settings…") { NotificationCenter.default.post(name: .heedOpenSettings, object: nil) }
             } label: { Text("More").font(.system(size: 12, weight: .medium)).foregroundColor(Look.accent.opacity(0.9)) }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
             Spacer(minLength: 0)
