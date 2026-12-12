@@ -201,7 +201,7 @@
     const G = window.HeedGuide, card = make('div', '', 'facts'); card.style.marginTop = '14px'; card.appendChild(make('h3', G.TITLE)); card.appendChild(make('p', G.INTRO));
     const ul = make('ul'); ul.style.margin = '10px 0 0'; for (const t of G.POINTS) ul.appendChild(make('li', t)); card.appendChild(ul);
     const p = make('p'); const a = make('a', G.LINK.text); a.href = G.LINK.href; a.rel = 'noopener noreferrer'; p.appendChild(a); p.style.marginTop = '10px'; card.appendChild(p);
-    const plan = make('button', 'Copy a family plan', 'btn'); plan.type = 'button'; plan.style.marginTop = '14px';
+    const plan = make('button', 'Copy code word tips', 'btn'); plan.type = 'button'; plan.style.marginTop = '14px';
     plan.addEventListener('click', async () => { try { await navigator.clipboard.writeText(G.planText()); plan.textContent = 'Copied. Share it in person or by a call you trust.'; } catch (e) { plan.textContent = 'Heed could not copy. Select the text and copy it yourself.'; } });
     card.appendChild(plan);
     left.appendChild(card);

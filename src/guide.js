@@ -21,14 +21,14 @@
     'Hang up or stop replying. Then contact the person or company using a number you already have, not one from this message or call.',
     'Tell someone you trust what you were asked to do.'
   ] };
-  // A family plan to agree ahead of time, in person. Copied as plain text; Heed stores nothing.
-  const PLAN = { title: 'Make a family plan before it happens', items: [
+  // A code word plan to agree ahead of time, in person. Copied as plain text; Heed stores nothing.
+  const PLAN = { title: 'Agree a code word before it happens', items: [
     'Agree a code word in person. Do not send it in a message, and pick something nobody could guess from social media. Change it after it has been used.',
     'Decide who calls whom back, and keep the real numbers for family and your bank saved in your contacts.',
     'If anyone asks for money or codes in a hurry, even in a voice you know, hang up and call back on the saved number.',
     'It is fine to say: I will call you right back. Real people will understand.'
   ] };
-  function planText() { return PLAN.title + '\n\n' + PLAN.items.map((t, i) => (i + 1) + '. ' + t).join('\n') + '\n\nMade with Heed by StillSentry. Nothing about this plan was saved or sent.'; }
+  function planText() { return PLAN.title + '\n\n' + PLAN.items.map((t, i) => (i + 1) + '. ' + t).join('\n') + '\n\nMade with Heed by StillSentry. Nothing here was saved or sent.'; }
   // For someone who already clicked, paid or shared something. General steps from official consumer advice; not professional advice.
   const AFTER = { title: 'Already clicked, paid or shared something?', intro: 'It happens to careful people. Acting quickly helps. These are general steps, not legal or financial advice.', groups: [
     { when: 'You gave a password or signed in on a page you were sent', steps: ['Change that password now, on the real website. Type the address yourself.', 'Change it everywhere else you used the same password.', 'Turn on two-step sign-in for important accounts.', 'Sign out of other devices if the site lets you.'] },

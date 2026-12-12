@@ -48,7 +48,7 @@ Heed is a mix of education and awareness. It is not a cloud service: nothing is 
 | **A zip file** | The names inside, read from the list at the end of the file, without unpacking: programs or scripts, names made to look like documents, password locks, names that reach outside the folder. It does not look inside the files. |
 | **Live listening** (microphone) | The words are written down as they are said and checked. Nothing is recorded or sent. |
 
-When a message shows two or more pressure signs, Heed adds a short "Pause before you act" card. One button copies a plain note for someone you trust. Another copies a "family plan" you can agree on ahead of time.
+When a message shows two or more pressure signs, Heed adds a short "Pause before you act" card. One button copies a plain note for someone you trust. Another copies "code word tips" you can agree on ahead of time.
 
 ## What Heed is not
 

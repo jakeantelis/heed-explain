@@ -1014,7 +1014,7 @@ struct ContentView: View {
                 if model.outcome != nil && !panelOpen { FootButton(icon: model.copied ? "checkmark" : "doc.on.doc", title: model.copied ? "Copied" : "Copy", help: "Copy a summary of what Heed noticed") { model.copySummary() } }
                 FootButton(icon: "exclamationmark.circle", title: "Clicked?", help: "Already clicked or paid? What to do now") { model.showAfter.toggle(); model.showPrivacy = false; model.showSetup = false }
                 FootButton(icon: "eye", title: "Who sees", help: "Who can see or hear this Mac?") { model.showPrivacy.toggle(); model.showAfter = false; model.showSetup = false }
-                FootButton(icon: model.planCopied ? "checkmark" : "house", title: model.planCopied ? "Copied" : "Family plan", help: "Copy a family plan to agree on ahead of time") { model.copyFamilyPlan() }
+                FootButton(icon: model.planCopied ? "checkmark" : "key", title: model.planCopied ? "Copied" : "Code word", help: "Copy tips for agreeing a code word with your family") { model.copyFamilyPlan() }
                 FootButton(icon: "gearshape", title: "Settings", help: "Settings (Command-comma)") { NotificationCenter.default.post(name: .heedOpenSettings, object: nil) }
                 FootButton(icon: "info.circle", title: "About", help: "About Heed") { NotificationCenter.default.post(name: .heedAbout, object: nil) }
             }
