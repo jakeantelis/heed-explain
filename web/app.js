@@ -28,14 +28,8 @@
   const requests = () => performance.getEntriesByType('resource').filter(e => { try { return new URL(e.name).origin !== location.origin; } catch (x) { return true; } }).length;
   window.addEventListener('load', () => { baseline = requests(); });
 
-  function detect(text) {
-    const t = text.trim();
-    if (looksLikeHeaders(t)) return 'headers';
-    if (/^\+?[\d\s().\-]{7,24}$/.test(t) && (t.match(/\d/g) || []).length >= 7 && (t.match(/\d/g) || []).length <= 15) return 'number';
-    if (/^(?:https?:\/\/|www\.)\S+$/i.test(t)) return 'link';
-    if (/^\s*(sudo\s+)?(curl|wget|bash|sh|zsh|brew|npm|npx|pip3?|git|echo|eval|python3?|osascript|xattr|chmod|rm|sed|cat|ls|cd|tar|unzip)\b/.test(t) && /[|;&$`]|\s-{1,2}\w/.test(t)) return 'command';
-    return 'message';
-  }
+  // One shared rule for what kind of thing was pasted, so the web page and the Mac app always agree.
+  const detect = text => window.HeedRun.detect(text);
   function setMode(next, fromUser) {
     mode = next; if (fromUser) manual = true;
     for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-pressed', String(t.dataset.mode === mode));
