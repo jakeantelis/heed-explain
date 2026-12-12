@@ -6,7 +6,7 @@ struct PauseBars: View {
     var height: CGFloat
     var body: some View {
         HStack(spacing: gap) {
-            ForEach(0..<2, id: \.self) { _ in Capsule().fill(Look.accent).frame(width: height * 0.28, height: height) }
+            ForEach(0..<2, id: \.self) { _ in Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961)).frame(width: height * 0.28, height: height) }
         }
     }
 }
@@ -17,7 +17,7 @@ struct BreathRing: View {
     @State private var out = false
     var body: some View {
         ZStack {
-            Circle().stroke(Look.accent, lineWidth: 1.5)
+            Circle().stroke(Color(red: 0.271, green: 0.455, blue: 0.961), lineWidth: 1.5)
                 .scaleEffect(out ? 1 : 0.55).opacity(out ? 0.1 : 0.9)
             PauseBars(gap: 3, height: 11)
         }
@@ -40,7 +40,7 @@ struct PauseIntro: View {
     var body: some View {
         ZStack {
             Look.canvas
-            Circle().stroke(Look.accent, lineWidth: 2).frame(width: 96, height: 96)
+            Circle().stroke(Color(red: 0.271, green: 0.455, blue: 0.961), lineWidth: 2).frame(width: 96, height: 96)
                 .scaleEffect(breathe ? 2.2 : 0.7).opacity(breathe ? 0 : (together ? 0.8 : 0))
             PauseBars(gap: together ? 12 : 90, height: 44)
                 .opacity(together ? 1 : 0).scaleEffect(open ? 3.5 : 1)
