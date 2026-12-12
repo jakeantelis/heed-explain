@@ -145,3 +145,4 @@ mark::after{content:attr(data-n);font:650 10px/1 Inter,sans-serif;vertical-align
 .packs-dialog::backdrop{background:rgba(0,0,0,.55)}.packs-dialog h2{margin:0 0 8px;font-size:22px}.packs-dialog>p{margin:0 0 16px;color:var(--muted)}
 .packs-dialog .row{display:flex;gap:10px;margin-top:6px}
 .packs-dialog .pack{background:var(--bg2)}
+@media (max-width:640px){.packs{width:calc(100% - 32px)}.seg{overflow-x:auto;scrollbar-width:none}.tab{flex:1 0 auto;white-space:nowrap;padding-left:11px;padding-right:11px;font-size:14px}}
