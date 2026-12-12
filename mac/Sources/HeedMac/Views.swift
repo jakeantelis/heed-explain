@@ -4,21 +4,23 @@ import AVFoundation
 import ServiceManagement
 
 // Near-black with a green cast and a fine grain. Light sea-green and a dark green for fills, a warm gold only for small accents.
-/// The look follows stillsentry.com: deep teal-blue, soft pale primary buttons, mint-tinted text. One flat system, no gradients.
+/// The look follows stillsentry.com: deep teal-blue, soft pale primary buttons, pale ink for emphasis, one quiet blue-teal for quotes from the user's message. One flat system, no gradients.
 enum Look {
-    static let canvas = Color(red: 0.043, green: 0.114, blue: 0.133)
-    static let surface = Color(red: 0.063, green: 0.165, blue: 0.188)
-    static let fill = Color(red: 0.082, green: 0.200, blue: 0.224)
-    static let notice = Color(red: 0.059, green: 0.157, blue: 0.180)
-    static let line = Color(red: 0.91, green: 0.94, blue: 0.93).opacity(0.14)
-    static let ink = Color(red: 0.933, green: 0.953, blue: 0.933)
-    static let muted = Color(red: 0.616, green: 0.725, blue: 0.694)
+    static let canvas = Color(red: 0.051, green: 0.137, blue: 0.161)
+    static let surface = Color(red: 0.075, green: 0.180, blue: 0.208)
+    static let fill = Color(red: 0.102, green: 0.227, blue: 0.259)
+    static let notice = Color(red: 0.067, green: 0.165, blue: 0.192)
+    static let line = Color(red: 0.165, green: 0.290, blue: 0.322)
+    static let ink = Color(red: 0.910, green: 0.941, blue: 0.925)
+    static let muted = Color(red: 0.576, green: 0.647, blue: 0.651)
     /// Text and highlights.
-    static let accent = Color(red: 0.561, green: 0.839, blue: 0.776)
+    static let accent = Color(red: 0.910, green: 0.941, blue: 0.925)
     /// Primary button fill (dark text on top).
-    static let accentFill = Color(red: 0.91, green: 0.94, blue: 0.925)
+    static let accentFill = Color(red: 0.910, green: 0.941, blue: 0.925)
     /// The logo tile.
-    static let tile = Color(red: 0.090, green: 0.376, blue: 0.408)
+    static let tile = Color(red: 0.122, green: 0.333, blue: 0.376)
+    /// Only for quotes from the user's own message ("Your words").
+    static let words = Color(red: 0.620, green: 0.769, blue: 0.788)
     static let deepGreen = Color.clear
     static let gold = accent
 }
@@ -90,7 +92,7 @@ enum HeedMark {
             let t = rect.insetBy(dx: inset, dy: inset)
             let shape = NSBezierPath(roundedRect: t, xRadius: t.width * 0.225, yRadius: t.width * 0.225)
             NSColor(Look.tile).setFill(); shape.fill()
-            glyph(in: t, scale: 1, main: NSColor(red: 0.91, green: 0.94, blue: 0.925, alpha: 1), bars: NSColor(red: 0.91, green: 0.94, blue: 0.925, alpha: 1))
+            glyph(in: t, scale: 1, main: NSColor(red: 0.91, green: 0.941, blue: 0.925, alpha: 1), bars: NSColor(red: 0.91, green: 0.941, blue: 0.925, alpha: 1))
             return true
         }
         return image
@@ -576,11 +578,11 @@ struct ContentView: View {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(block.title).font(.system(size: 13.5 + big, weight: .semibold))
                                 if let ph = block.phrases, !ph.isEmpty {
-                                    Text("Your words: " + ph.map { "“" + $0 + "”" }.joined(separator: ", ")).font(.system(size: 12.5 + big, weight: .medium)).foregroundColor(Look.gold).fixedSize(horizontal: false, vertical: true)
+                                    Text("Your words: " + ph.map { "“" + $0 + "”" }.joined(separator: ", ")).font(.system(size: 12.5 + big, weight: .medium)).foregroundColor(Look.words).fixedSize(horizontal: false, vertical: true)
                                 }
                                 Text(block.body).font(.system(size: 12.5 + big)).foregroundColor(Look.ink.opacity(0.82)).fixedSize(horizontal: false, vertical: true)
                                 if let learn = block.learn, let url = URL(string: "https://stillsentry.com/learn/#" + learn) {
-                                    Link("Learn more", destination: url).font(.system(size: 12, weight: .semibold)).foregroundColor(Look.gold)
+                                    Link("Learn more", destination: url).font(.system(size: 12, weight: .semibold)).underline().foregroundColor(Look.gold)
                                         .accessibilityLabel("Learn more about " + block.title)
                                 }
                             }
