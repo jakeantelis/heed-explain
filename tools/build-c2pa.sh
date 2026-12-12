@@ -7,5 +7,5 @@ npm init -y >/dev/null
 npm i --silent esbuild @contentauth/c2pa-web@0.17.3
 ./node_modules/.bin/esbuild node_modules/@contentauth/c2pa-web/dist/index.js --bundle --format=esm --minify --outfile="$HERE/web/vendor/c2pa/c2pa.js"
 cp node_modules/@contentauth/c2pa-web/dist/resources/c2pa_bg.wasm "$HERE/web/vendor/c2pa/c2pa_bg.wasm"
-cp node_modules/@contentauth/c2pa-web/LICENSE "$HERE/licences/c2pa-web-MIT.txt"
+cp node_modules/@contentauth/c2pa-web/LICENSE "$HERE/licenses/c2pa-web-MIT.txt"
 rm -rf "$TMP"; echo "done"

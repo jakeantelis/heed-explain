@@ -34,30 +34,30 @@ Every other borrowed file, list or library goes here with its name, link, author
 
 - Used for: reading the content credentials (C2PA) stored in a picture, on the web page only, only when a picture has them (`web/vendor/c2pa/`).
 - Source: https://github.com/contentauth/c2pa-js (package `@contentauth/c2pa-web` 0.17.3) and https://github.com/contentauth/c2pa-rs
-- Copyright 2025 Adobe. License: MIT (`licences/c2pa-web-MIT.txt`).
-- The WebAssembly file inside it is built from the c2pa-rs engine and 100+ other Rust crates. Their licenses were read from crates.io and are listed in `licences/c2pa-bundled-crates.txt`. All are permissive: MIT, Apache-2.0, BSD-3-Clause, Zlib, Unicode-3.0 or Unlicense. Texts: `licences/`.
+- Copyright 2025 Adobe. License: MIT (`licenses/c2pa-web-MIT.txt`).
+- The WebAssembly file inside it is built from the c2pa-rs engine and 100+ other Rust crates. Their licenses were read from crates.io and are listed in `licenses/c2pa-bundled-crates.txt`. All are permissive: MIT, Apache-2.0, BSD-3-Clause, Zlib, Unicode-3.0 or Unlicense. Texts: `licenses/`.
 - Changes: none to the library. `tools/build-c2pa.sh` bundles it into one file. Heed switches off remote lookups and certificate fetching, and the page's security policy blocks outside connections.
 
 ## jsQR (QR code reader)
 
 - Used for: reading a QR code from a picture on the web page (`web/vendor/jsQR.js`, wrapped by `src/qr.js`).
 - Source: https://github.com/cozmo/jsQR (version 1.4.0). Copyright cozmo and contributors.
-- License: Apache-2.0 (`licences/jsQR-Apache-2.0.txt`). Changes: none.
+- License: Apache-2.0 (`licenses/jsQR-Apache-2.0.txt`). Changes: none.
 
 ## Voice to words: Transformers.js, ONNX Runtime Web and Whisper (installed by `tools/get-voice.sh`, not stored in git)
 
 - Used for: writing down what is said in a voice note, on the device, so the normal message check can read the words (`web/voice.js`).
-- Transformers.js 4.3.2, https://github.com/huggingface/transformers.js. Apache-2.0 (`licences/transformers-js-Apache-2.0.txt`). It bundles @huggingface/jinja (MIT, `licences/huggingface-jinja-MIT.txt`) and @huggingface/tokenizers (Apache-2.0, `licences/huggingface-tokenizers-Apache-2.0.txt`).
-- ONNX Runtime Web 1.31.1, https://github.com/microsoft/onnxruntime. MIT, Copyright Microsoft Corporation (`licences/onnxruntime-web-MIT.txt`). Its CPU WebAssembly file is copied unchanged.
-- Whisper tiny English model, int8 ONNX version `Xenova/whisper-tiny.en` on Hugging Face. OpenAI's original is MIT on GitHub (https://github.com/openai/whisper) and tagged Apache-2.0 on its Hugging Face model card; both are permissive, and the Apache-2.0 notice is the stricter one. Copyright (c) 2022 OpenAI (`licences/whisper-MIT.txt`). The Hugging Face (Xenova) ONNX conversions are tagged Apache-2.0 (`licences/Apache-2.0.txt`). The larger optional models (`whisper-base.en`, `whisper-small.en`) are the same Whisper family from the same source and carry the same notices.
+- Transformers.js 4.3.2, https://github.com/huggingface/transformers.js. Apache-2.0 (`licenses/transformers-js-Apache-2.0.txt`). It bundles @huggingface/jinja (MIT, `licenses/huggingface-jinja-MIT.txt`) and @huggingface/tokenizers (Apache-2.0, `licenses/huggingface-tokenizers-Apache-2.0.txt`).
+- ONNX Runtime Web 1.31.1, https://github.com/microsoft/onnxruntime. MIT, Copyright Microsoft Corporation (`licenses/onnxruntime-web-MIT.txt`). Its CPU WebAssembly file is copied unchanged.
+- Whisper tiny English model, int8 ONNX version `Xenova/whisper-tiny.en` on Hugging Face. OpenAI's original is MIT on GitHub (https://github.com/openai/whisper) and tagged Apache-2.0 on its Hugging Face model card; both are permissive, and the Apache-2.0 notice is the stricter one. Copyright (c) 2022 OpenAI (`licenses/whisper-MIT.txt`). The Hugging Face (Xenova) ONNX conversions are tagged Apache-2.0 (`licenses/Apache-2.0.txt`). The larger optional models (`whisper-base.en`, `whisper-small.en`) are the same Whisper family from the same source and carry the same notices.
 - Changes: none to the model. The build script bundles the engine into one file and points it at this page's own folder; remote models and downloads are switched off.
 - Heed checks what is said. It does not decide whether a voice is real.
 
 ## Tesseract.js (reading words in pictures, web page)
 
 - Used for: reading the words in a screenshot or photo on the web page (`web/ocr.js`, files in `web/vendor/ocr/`).
-- Tesseract.js 7.0.0 (https://github.com/naptha/tesseract.js), Apache-2.0 (`licences/tesseract-js-Apache-2.0.txt`). The bundled helper packages are MIT or Apache-2.0; their notices are in `web/vendor/ocr/*.LICENSE.txt`.
-- Tesseract.js-core 7.0.0, the Tesseract OCR engine compiled to WebAssembly, Apache-2.0 (`licences/tesseract-js-core-Apache-2.0.txt`). It embeds the Leptonica image library (BSD-2-Clause style), plus libpng, libjpeg, zlib, libtiff and libwebp under their permissive licenses; see the core package's README for the list.
+- Tesseract.js 7.0.0 (https://github.com/naptha/tesseract.js), Apache-2.0 (`licenses/tesseract-js-Apache-2.0.txt`). The bundled helper packages are MIT or Apache-2.0; their notices are in `web/vendor/ocr/*.LICENSE.txt`.
+- Tesseract.js-core 7.0.0, the Tesseract OCR engine compiled to WebAssembly, Apache-2.0 (`licenses/tesseract-js-core-Apache-2.0.txt`). It embeds the Leptonica image library (BSD-2-Clause style), plus libpng, libjpeg, zlib, libtiff and libwebp under their permissive licenses; see the core package's README for the list.
 - English language data: "tessdata_best" (Apache-2.0, the Tesseract project), supplied by `@tesseract.js-data/eng` 1.0.0 (MIT).
 - Changes: none. `tools/build-ocr.sh` copies the files.
 

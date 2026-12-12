@@ -19,8 +19,8 @@ for (const word of [/Transformers\.js/, /ONNX Runtime/, /Whisper/, /OpenAI/, /Vi
 
 // 3. What each license requires us to say.
 assert.match(notices, /CC BY 4\.0/); assert.match(notices, /creativecommons\.org\/licenses\/by\/4\.0/); assert.match(notices, /[Cc]hanges?:/); // CC BY: credit, link to license, say what changed
-assert.ok(exists('licences/whisper-MIT.txt') && /OpenAI/.test(fs.readFileSync(path.join(root, 'licences/whisper-MIT.txt'), 'utf8')), 'Whisper MIT notice with copyright holder');
-for (const f of ['licences/Apache-2.0.txt', 'licences/MIT.txt', 'licences/BSD-3-Clause.txt']) assert.ok(exists(f), f);
+assert.ok(exists('licenses/whisper-MIT.txt') && /OpenAI/.test(fs.readFileSync(path.join(root, 'licenses/whisper-MIT.txt'), 'utf8')), 'Whisper MIT notice with copyright holder');
+for (const f of ['licenses/Apache-2.0.txt', 'licenses/MIT.txt', 'licenses/BSD-3-Clause.txt']) assert.ok(exists(f), f);
 // Apache-2.0 needs the license text beside the code and any upstream NOTICE kept; the notices file says "Changes:" for each.
 assert.match(notices, /Changes: none/);
 // Brand rule: the footer credit is StillSentry first; Antelis Labs only after it, as the publisher.

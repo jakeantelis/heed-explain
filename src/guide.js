@@ -38,7 +38,7 @@
   ], report: { text: 'Report it (US): reportfraud.ftc.gov', href: 'https://reportfraud.ftc.gov/' }, elsewhere: 'Outside the US, look for your country’s official government fraud-reporting site. Open it yourself, don’t follow a link someone sent you.' };
   function afterText() { return AFTER.title + '\n\n' + AFTER.intro + '\n\n' + AFTER.groups.map(g => g.when + '\n' + g.steps.map((t, i) => '  ' + (i + 1) + '. ' + t).join('\n')).join('\n\n') + '\n\n' + AFTER.report.text + '\n' + AFTER.elsewhere; }
   // A short note to send to someone you trust, so you are not deciding alone. `summary` is optional (what Heed noticed).
-  const ASK = 'Hi, I got something that feels off and I am pausing before I do anything. Could you look at it with me? I have not clicked, paid, replied or shared anything.';
+  const ASK = 'Hi, I got something that feels off and I want a second pair of eyes before I click, pay, reply or share anything. Could you look at it with me?';
   function askText(summary) { return ASK + (summary ? '\n\nHere is what Heed pointed out:\n' + summary : '') + '\n\nPlease call me, using a number we both already have.'; }
   const api = { ASK, askText, TITLE, INTRO, POINTS, LINK, PAUSE, PLAN, planText, AFTER, afterText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HeedGuide = api;

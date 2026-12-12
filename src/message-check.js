@@ -99,7 +99,8 @@
     const drop = id => { result.matches = result.matches.filter(m => m.id !== id); };
     const others = id => result.matches.some(m => m.id !== id);
     if (has('secret') && /\bsurprise\b/i.test(text)) drop('secret');
-    if (has('alarm') && !others('alarm') && /\b(no action (is )?(needed|required|necessary)|if (this|that|it) was you)\b/i.test(text)) drop('alarm');
+    const hasLink = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|co|io|info|xyz|top|app|link|site)\b)/i.test(text);
+    if (has('alarm') && !hasLink && !others('alarm') && /\b(no action (is )?(needed|required|necessary)|if (this|that|it) was you)\b/i.test(text)) drop('alarm');
     if (has('delivery') && !others('delivery') && !/(https?:|www\.|\bfee\b|\bpay\b|\bpayment\b|update your|confirm|verify|\bclick\b|\btap\b)/i.test(text) && /\b(second attempt|tomorrow|rescheduled|we will try again)\b/i.test(text)) drop('delivery');
     if (has('takeover') && !others('takeover') && !/stay on the line|hang up/i.test(text) && !/\b(account|bank|suspend|virus|support|urgent|immediately|verify|security|card|refund|locked|warrant|irs|microsoft|apple)\b/i.test(text)) drop('takeover');
 

@@ -16,6 +16,7 @@ final class RedirectTracer: NSObject, URLSessionTaskDelegate, URLSessionDataDele
     }()
 
     func trace(_ start: URL) async -> [String] {
+        defer { session.finishTasksAndInvalidate() }
         var stops: [String] = []
         var current = start
         for _ in 0..<8 {

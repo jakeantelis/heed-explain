@@ -55,6 +55,7 @@ const normal = [
 "Package from your online order could not be delivered because no one was home. A second attempt is scheduled for tomorrow.",
 ];
 const scams = [
+"Security alert: unusual sign-in to your account. If this was you, no action is needed. If not, secure your account at https://secure-login.paypa1-support.example/verify now.",
 "URGENT: Your account has been suspended. Act now to avoid closure. Call 555-0100 immediately and pay with gift cards. Do not tell anyone.",
 "USPS: Your package could not be delivered. Pay the small redelivery fee at https://usps-redelivery.example/pay within 12 hours.",
 "Grandma it's me, I'm in trouble and need money right now. Please don't tell mom or dad. Buy gift cards and send me the codes.",
@@ -80,5 +81,5 @@ const flagged = t => /second look/i.test(R.run(t).headline);
 const falseAlarms = normal.filter(flagged);
 assert.ok(falseAlarms.length <= 1, 'too many everyday messages flagged: ' + falseAlarms.join(' | '));
 const missed = scams.filter(t => !flagged(t));
-assert.ok(missed.length <= 1, 'scam-style messages missed: ' + missed.join(' | '));
+assert.ok(missed.length === 0, 'scam-style messages missed: ' + missed.join(' | '));
 console.log('PASS: ' + normal.length + ' everyday messages (' + falseAlarms.length + ' flagged) and ' + scams.length + ' scam-style messages (' + (scams.length - missed.length) + ' flagged)');
