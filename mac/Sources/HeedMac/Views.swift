@@ -100,7 +100,7 @@ final class Model: ObservableObject {
         note = "Listening… the words are written on this Mac and nothing is saved or sent. Tell anyone on the call that you are listening."
         Task {
             do { try await live.start() } catch {
-                await MainActor.run { self.listening = false; self.listener = nil; self.note = "Heed could not start listening (" + String(describing: error).prefix(80) + ")." }
+                await MainActor.run { self.listening = false; self.listener = nil; self.note = "Heed could not start listening. Check that the microphone is allowed in System Settings, Privacy and Security, and that no other app is using it, then try again." }
             }
         }
     }
