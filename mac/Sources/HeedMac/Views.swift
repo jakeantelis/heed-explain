@@ -5,16 +5,17 @@ import ServiceManagement
 
 // Near-black with a green cast and a fine grain. Light sea-green and a dark green for fills, a warm gold only for small accents.
 enum Look {
-    static let canvas = Color(red: 0.040, green: 0.045, blue: 0.062)
-    static let surface = Color(red: 0.066, green: 0.072, blue: 0.094)
-    static let fill = Color(red: 0.098, green: 0.108, blue: 0.140)
-    static let notice = Color(red: 0.082, green: 0.092, blue: 0.124)
-    static let line = Color.white.opacity(0.09)
-    static let ink = Color(red: 0.929, green: 0.934, blue: 0.945)
-    static let muted = Color(red: 0.60, green: 0.64, blue: 0.72)
-    static let accent = Color(red: 0.549, green: 0.722, blue: 1.0)
-    static let deepGreen = Color(red: 0.22, green: 0.32, blue: 0.58) // soft blue glow behind the header (name kept)
-    static let gold = Color(red: 0.835, green: 0.725, blue: 0.518)
+    // One flat system: near-black neutrals and a single blue accent. No gradients, no grain.
+    static let canvas = Color(red: 0.043, green: 0.051, blue: 0.067)
+    static let surface = Color(red: 0.071, green: 0.082, blue: 0.106)
+    static let fill = Color(red: 0.094, green: 0.110, blue: 0.141)
+    static let notice = Color(red: 0.075, green: 0.087, blue: 0.114)
+    static let line = Color.white.opacity(0.08)
+    static let ink = Color(red: 0.933, green: 0.941, blue: 0.957)
+    static let muted = Color(red: 0.553, green: 0.584, blue: 0.647)
+    static let accent = Color(red: 0.357, green: 0.549, blue: 1.0)
+    static let deepGreen = Color.clear // unused glow (name kept)
+    static let gold = Color(red: 0.357, green: 0.549, blue: 1.0) // all emphasis uses the one accent
 }
 
 /// A fine film grain, made once and tiled over the background.
@@ -67,7 +68,7 @@ enum HeedMark {
         let lens = NSPoint(x: c.x - 6 * u, y: c.y + 6 * u)
         (main ?? NSColor.black).setFill(); (main ?? NSColor.black).setStroke()
         if main == nil { NSGraphicsContext.current?.cgContext.saveGState() }
-        let h = NSBezierPath(); h.move(to: NSPoint(x: lens.x + 15.6 * u, y: lens.y - 15.6 * u)); h.line(to: NSPoint(x: c.x + 26 * u, y: c.y - 26 * u))
+        let h = NSBezierPath(); h.move(to: NSPoint(x: lens.x + 17.7 * u, y: lens.y - 17.7 * u)); h.line(to: NSPoint(x: c.x + 26 * u, y: c.y - 26 * u))
         h.lineWidth = 9 * u; h.lineCapStyle = .round; h.stroke()
         ring(lens, 22 * u, 7 * u).fill()
         if main == nil { NSGraphicsContext.current?.cgContext.restoreGState() }
@@ -83,13 +84,8 @@ enum HeedMark {
             let inset = n * 0.098
             let t = rect.insetBy(dx: inset, dy: inset)
             let shape = NSBezierPath(roundedRect: t, xRadius: t.width * 0.225, yRadius: t.width * 0.225)
-            NSGradient(colors: [NSColor(red: 0.16, green: 0.20, blue: 0.31, alpha: 1), NSColor(red: 0.05, green: 0.06, blue: 0.10, alpha: 1)])?.draw(in: shape, angle: -70)
-            NSGradient(colors: [NSColor.white.withAlphaComponent(0.14), NSColor.white.withAlphaComponent(0)])?.draw(in: shape, angle: -90)
-            NSColor.white.withAlphaComponent(0.22).setStroke(); shape.lineWidth = max(1, n * 0.004); shape.stroke()
-            NSGraphicsContext.saveGraphicsState()
-            let sh = NSShadow(); sh.shadowColor = NSColor.black.withAlphaComponent(0.45); sh.shadowOffset = NSSize(width: 0, height: -n * 0.014); sh.shadowBlurRadius = n * 0.025; sh.set()
-            glyph(in: t, scale: 1, main: NSColor(red: 0.93, green: 0.95, blue: 1.0, alpha: 1), bars: NSColor(red: 0.55, green: 0.72, blue: 1.0, alpha: 1))
-            NSGraphicsContext.restoreGraphicsState()
+            NSColor(red: 0.357, green: 0.549, blue: 1.0, alpha: 1).setFill(); shape.fill()
+            glyph(in: t, scale: 1, main: NSColor.white, bars: NSColor.white)
             return true
         }
         return image
@@ -418,8 +414,6 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             Look.canvas
-            RadialGradient(colors: [Look.deepGreen.opacity(0.30), .clear], center: .top, startRadius: 10, endRadius: 460)
-            Image(nsImage: Grain.tile).resizable(resizingMode: .tile).opacity(0.07).blendMode(.screen).allowsHitTesting(false)
             VStack(alignment: .leading, spacing: 14) {
                 header
                 if panelOpen {
@@ -457,7 +451,7 @@ struct ContentView: View {
             Image(nsImage: HeedMark.tile(pixels: 160)).resizable().interpolation(.high)
             .frame(width: 44, height: 44).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text("HEED").font(.system(size: 30, weight: .black)).tracking(11).foregroundStyle(LinearGradient(colors: [Look.ink, Look.accent], startPoint: .leading, endPoint: .trailing))
+                Text("HEED").font(.system(size: 28, weight: .heavy)).tracking(9).foregroundColor(Look.ink)
                 Text("Pause. Look closer.").font(.system(size: 12.5)).foregroundColor(Look.muted)
             }
             Spacer()

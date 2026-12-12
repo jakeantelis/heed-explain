@@ -2,21 +2,21 @@
    with its own signature: a gold underline and numbered badges on the words that matter. */
 @font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{
-  --bg:#0a0b10;--bg2:#0e1118;--glow:rgba(110,150,230,.16);
-  --card:rgba(255,255,255,.045);--card-solid:#14171f;--line:rgba(255,255,255,.11);--line2:rgba(255,255,255,.2);
-  --ink:#edeef1;--muted:#9aa3b5;--accent:#8cb8ff;--gold:#d5b984;--on-accent:#0a0f1a;
-  --notice:#1a2030;--shadow:0 24px 60px rgba(0,0,0,.35);--focus:#8cb8ff;
+  --bg:#0b0d11;--bg2:#0b0d11;--glow:transparent;
+  --card:rgba(255,255,255,.045);--card-solid:#12151b;--line:rgba(255,255,255,.11);--line2:rgba(255,255,255,.2);
+  --ink:#edeef1;--muted:#9aa3b5;--accent:#5b8cff;--gold:#5b8cff;--on-accent:#fff;
+  --notice:#13161d;--shadow:0 24px 60px rgba(0,0,0,.35);--focus:#5b8cff;
   --mono:ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:dark light}
 @media (prefers-color-scheme:light){:root{
-  --bg:#eceef3;--bg2:#f4f5f9;--glow:rgba(140,170,230,.28);
+  --bg:#f4f5f8;--bg2:#f4f5f8;--glow:transparent;
   --card:rgba(255,255,255,.62);--card-solid:#fafbfd;--line:rgba(25,35,55,.14);--line2:rgba(25,35,55,.28);
-  --ink:#16202f;--muted:#566070;--accent:#2a4f8f;--gold:#b8934f;--on-accent:#f3f5fa;
+  --ink:#16202f;--muted:#566070;--accent:#2f5fe0;--gold:#2f5fe0;--on-accent:#fff;
   --notice:#dde4f2;--shadow:0 20px 50px rgba(25,35,55,.12)}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}html.big{zoom:1.2}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 body{margin:0;min-height:100vh;font:16px/1.6 Inter,system-ui,-apple-system,sans-serif;color:var(--ink);letter-spacing:-.005em;
-  background:radial-gradient(1100px 520px at 50% -140px,var(--glow),transparent 70%),linear-gradient(180deg,var(--bg2),var(--bg) 520px);background-color:var(--bg);-webkit-font-smoothing:antialiased}
+  background:var(--bg);-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration-color:var(--gold);text-underline-offset:4px}
 a:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:10px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -25,8 +25,6 @@ a:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visibl
 .mark{display:inline-flex;align-items:center;gap:11px;font-weight:650;font-size:21px;letter-spacing:-.04em;text-decoration:none}
 .mark img{border-radius:8px}
 .mark span{text-transform:uppercase;letter-spacing:.32em;font-weight:800;font-size:17px;margin-right:-.32em}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.07;mix-blend-mode:screen;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
-@media (prefers-color-scheme:light){body::before{display:none}}
 .nav{display:flex;align-items:center;gap:22px;font-size:15px;color:var(--muted)}
 .nav a{text-decoration:none}.nav a:hover{color:var(--ink)}
 .size{font:inherit;font-size:14px;font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer}
@@ -78,19 +76,19 @@ h2{margin:0;font-size:clamp(24px,3.4vw,34px);letter-spacing:-.04em;font-weight:6
 .notice li{padding:12px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.55}
 .notice li:first-child{border-top:0;padding-top:0}
 .notice li strong{font-weight:650}
-.notice li .n{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;margin-right:8px;font:650 11px Inter,sans-serif;background:var(--gold);color:#1a1408}
+.notice li .n{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;margin-right:8px;font:650 11px Inter,sans-serif;background:var(--gold);color:#fff}
 .notice a{font-size:14px;font-weight:600}
 .addresses{margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .msg,.lcard,.facts,.preview{background:var(--card-solid);border:1px solid var(--line);border-radius:20px;padding:20px 22px}
 .msg{font-size:17px;line-height:1.95;white-space:pre-wrap;overflow-wrap:anywhere}
 mark{background:none;color:inherit;text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:6px}
-mark::after{content:attr(data-n);font:650 10px/1 Inter,sans-serif;vertical-align:super;margin-left:3px;padding:2px 6px;border-radius:999px;background:var(--gold);color:#1a1408}
+mark::after{content:attr(data-n);font:650 10px/1 Inter,sans-serif;vertical-align:super;margin-left:3px;padding:2px 6px;border-radius:999px;background:var(--gold);color:#fff}
 .lcard{margin-top:14px}.lcard:first-child{margin-top:0}
 .lcard code{display:block;font:15px/1.7 var(--mono);overflow-wrap:anywhere;text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:5px}
 .lcard p{margin:10px 0 0;font-size:15px;color:var(--muted)}.lcard .site{color:var(--ink)}.lcard .site strong{font-weight:650}
 .steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
 .steps li{counter-increment:s;background:var(--card-solid);border:1px solid var(--line);border-radius:18px;padding:16px 18px 16px 58px;position:relative}
-.steps li::before{content:counter(s);position:absolute;left:18px;top:17px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:650 12px Inter,sans-serif;background:var(--gold);color:#1a1408}
+.steps li::before{content:counter(s);position:absolute;left:18px;top:17px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:650 12px Inter,sans-serif;background:var(--gold);color:#fff}
 .steps .within{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .steps code{font:14.5px/1.7 var(--mono);text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:5px;overflow-wrap:anywhere}
 .steps p{margin:8px 0 0;font-size:15px;color:var(--muted)}.steps .inner{margin-left:18px}
