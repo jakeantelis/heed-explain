@@ -67,7 +67,7 @@ English only for now. Heed reads wording, not meaning. Text read from pictures a
 
 A small menu-bar app for macOS 13 or newer. It runs the exact same engine as the web page.
 
-- Check a message, link or command you copy: press **Paste and check**, use the right-click **Check with Heed** Service, or press **Control-Option-H** in any app.
+- Check a message, link or command you copy: press **Paste**, use the right-click **Check with Heed** Service, or press **Control-Option-H** in any app.
 - Drop or choose a picture, recording, app, disk image or installer. For downloads, Heed uses Apple's own tools to say who signed the file, whether Apple's notary service checked it, and where it came from. It never opens, mounts or runs the file.
 - Check a **screen area**, a **window** or the **whole screen** once, without keeping anything.
 - **Listen live** writes down what the microphone hears using Apple's on-device speech engine (macOS 26 or newer).
