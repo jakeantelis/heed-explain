@@ -49,12 +49,12 @@ struct HeedButton: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: compact ? 12 : 13, weight: .semibold))
+            .font(.system(size: compact ? 12 : 13, weight: .medium))
             .lineLimit(1).minimumScaleFactor(0.7)
             .padding(.vertical, compact ? 6 : 10).padding(.horizontal, compact ? 12 : 10).frame(maxWidth: compact ? nil : .infinity)
             .foregroundColor(prominent ? Color.white : Look.ink)
-            .background(Capsule().fill(prominent ? Look.accentFill : Look.fill))
-            .overlay(Capsule().stroke(prominent ? Color.clear : Look.line, lineWidth: 1))
+            .background(Capsule().fill(prominent ? Look.accentFill : Color.white.opacity(0.03)))
+            .overlay(Capsule().stroke(prominent ? Color.clear : Color.white.opacity(0.12), lineWidth: 1))
             .opacity(enabled ? (configuration.isPressed ? 0.78 : 1) : 0.45)
     }
 }
@@ -460,10 +460,10 @@ struct ContentView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
             Image(nsImage: HeedMark.tile(pixels: 160)).resizable().interpolation(.high)
-            .frame(width: 44, height: 44).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("HEED").font(.system(size: 28, weight: .heavy)).tracking(9).foregroundColor(Look.ink)
-                Text("Pause. Look closer.").font(.system(size: 12.5)).foregroundColor(Look.muted)
+            .frame(width: 38, height: 38).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("HEED").font(.system(size: 19, weight: .bold)).tracking(5).foregroundColor(Look.ink)
+                Text("Pause. Look closer.").font(.system(size: 12)).foregroundColor(Look.muted)
             }
             Spacer()
             Button("Clear") { model.clear() }.buttonStyle(.plain).foregroundColor(Look.muted).font(.system(size: 13))
@@ -476,15 +476,15 @@ struct ContentView: View {
     private var dropZone: some View {
         VStack(spacing: 6) {
             ZStack {
-                Circle().fill(Look.accent.opacity(dropping ? 0.30 : 0.12)).frame(width: 40, height: 40)
-                Image(systemName: dropping ? "arrow.down.circle.fill" : "arrow.down.doc").font(.system(size: 17, weight: .medium)).foregroundColor(Look.accent)
+                Circle().fill(Look.accent.opacity(dropping ? 0.30 : 0.10)).frame(width: 34, height: 34)
+                Image(systemName: dropping ? "arrow.down.circle.fill" : "arrow.down.doc").font(.system(size: 15, weight: .regular)).foregroundColor(Look.accent)
             }
-            Text(dropping ? "Let go to check it" : "Drop a picture, recording or download here").font(.system(size: 13, weight: .semibold)).foregroundColor(Look.ink)
+            Text(dropping ? "Let go to check it" : "Drop a picture, recording or download here").font(.system(size: 13, weight: .medium)).foregroundColor(Look.ink)
             if !hasResults { Text(dropping ? " " : "Heed reads it on this Mac and never opens or runs it").font(.system(size: 11.5)).foregroundColor(Look.muted) }
         }
         .frame(maxWidth: .infinity).padding(.vertical, hasResults ? 9 : 14)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.accent.opacity(dropping ? 0.16 : 0.05)))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.accent.opacity(dropping ? 1 : 0.4), style: StrokeStyle(lineWidth: dropping ? 1.6 : 1.2, dash: [6, 5])))
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(dropping ? Look.accent.opacity(0.14) : Color.white.opacity(0.02)))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(dropping ? Look.accent : Color.white.opacity(0.10), style: StrokeStyle(lineWidth: dropping ? 1.5 : 1)))
         .scaleEffect(dropping ? 1.015 : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.8), value: dropping)
         .accessibilityElement(children: .ignore).accessibilityLabel("Drop zone").accessibilityHint("Drag a picture, recording or download here to check it. You can also use Choose file.")
@@ -493,7 +493,7 @@ struct ContentView: View {
     private var input: some View {
         ZStack(alignment: .topLeading) {
             TextEditor(text: $model.text)
-                .font(.system(size: 13.5, design: .monospaced))
+                .font(.system(size: 14))
                 .scrollContentBackground(.hidden)
                 .padding(10)
                 .frame(minHeight: 78, maxHeight: 110)
