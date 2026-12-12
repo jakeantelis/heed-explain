@@ -609,6 +609,43 @@ struct WhyView: View {
     }
 }
 
+/// The reminder, as a button: slow down, this is not a verdict, check at the source.
+struct PauseButton: View {
+    @State private var open = false
+    var body: some View {
+        Button { open.toggle() } label: {
+            Label("Slow down. Not a verdict. Go to the source.", systemImage: "pause.circle.fill")
+                .font(.system(size: 11.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                .foregroundColor(Look.ink).padding(.horizontal, 14).padding(.vertical, 6)
+                .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.22)))
+        }
+        .buttonStyle(.plain).frame(maxWidth: .infinity).help("How to check before you act")
+        .popover(isPresented: $open, arrowEdge: .top) { PauseView() }
+    }
+}
+
+struct PauseView: View {
+    private func step(_ icon: String, _ title: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: icon).font(.system(size: 13)).foregroundColor(Look.accent).frame(width: 20).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 13, weight: .semibold))
+                Text(text).font(.system(size: 12.5)).foregroundColor(Look.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+            }
+        }.accessibilityElement(children: .combine)
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            step("pause.fill", "Slow down", "Nothing real is lost by taking a minute. Don’t pay, reply, click or share a code yet.")
+            step("questionmark", "Not a verdict", "Heed shows clues. It can miss things, and real messages can look odd too.")
+            step("arrow.up.right", "Go to the source", "Reach the person or company yourself: a saved number, the number on your card, their own app, or an address you type. Never the link or number in the message.")
+            step("key", "Never share", "Passwords, or codes sent to your phone.")
+        }
+        .padding(18).frame(width: 320, alignment: .leading)
+        .foregroundColor(Look.ink).background(Look.canvas).preferredColorScheme(.dark)
+    }
+}
+
 struct ContentView: View {
     @State private var dropping = false
     @State private var showExtras = false
@@ -654,8 +691,7 @@ struct ContentView: View {
                     if model.showSetup { setupView } else if model.showAfter { afterView } else { privacyView }
                 } else {
                     conversation
-                    Text("Clues, not a verdict. Check with a number you already have. Never paste passwords.")
-                        .font(.system(size: 11)).foregroundColor(Look.muted).frame(maxWidth: .infinity).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    PauseButton()
                     chips
                     composer
                 }
