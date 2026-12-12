@@ -33,7 +33,7 @@ Needs Node 18 or newer. No packages to install.
 npm test
 ```
 
-The engines are plain JavaScript: `src/message-check.js`, `src/link-check.js` and `src/paste-check.js`. The tests use made-up messages, links and commands only. Open `web/index.html` in a browser to try the demo.
+The engines are plain JavaScript: `src/message-check.js`, `src/link-check.js` and `src/paste-check.js`. The tests use made-up messages, links and commands only. Message, link and command checks work if you simply open `web/index.html`. Reading content credentials and writing down voice notes need the page served over http: run `python3 -m http.server` in this folder and open `http://localhost:8000/web/`. Voice to words also needs `tools/get-voice.sh` run once.
 
 ## Credits
 
