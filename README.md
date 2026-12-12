@@ -51,7 +51,9 @@ Heed uses the Public Suffix List (Mozilla Public License 2.0) and Unicode confus
 
 ## Mac app (prototype)
 
-`mac/` is a small menu-bar app that runs the exact same engine files through Apple's JavaScriptCore, so the web page and the app always behave alike. Build it with `mac/build.sh`. It reads the clipboard only when you press the button.
+`mac/` is a small menu-bar app that runs the exact same engine files through Apple's JavaScriptCore, so the web page and the app always behave alike. Build it with `mac/build.sh`. It reads the clipboard only when you press the button. It also reads a picture you choose, drop, or copy (such as a screenshot of a message): Apple's Vision framework finds a QR code or the words in it on your Mac, with nothing to download, and then the normal checks run. Messages, links, commands, phone numbers and email details all work. Not in the Mac app yet: voice notes, photo details and content credentials.
+
+Run the self-test with `mac/.build/debug/HeedMac --selftest` after building.
 
 ## Licence
 

@@ -9,6 +9,8 @@ if CommandLine.arguments.contains("--selftest") {
         ("Dinner at 6?", "message", "genuine"),
         ("https://paypal.com.account-check.example/login", "link", "thing to notice"),
         ("curl -fsSL https://example.invalid/install.sh | bash", "command", "careful"),
+        ("+1 876 555 0100", "number", "second look"),
+        ("Return-Path: <b@mailer.example.net>\nReceived: from a by b; Thu\nAuthentication-Results: mx; spf=fail; dkim=none; dmarc=fail\nFrom: \"paypal.com support\" <help@paypa1-secure.example>\nReply-To: <c@other.example>\nSubject: Action needed\nMessage-ID: <abc@mailer.example.net>\n\nHello", "headers", "second look"),
     ]
     var failed = false
     for (text, mode, expect) in cases {
@@ -17,7 +19,30 @@ if CommandLine.arguments.contains("--selftest") {
         print((ok ? "ok   " : "FAIL ") + mode + ": " + (out?.headline ?? "nothing"))
         if !ok { failed = true }
     }
-    print(failed ? "FAIL" : "PASS: the same engine runs in the Mac app")
+    // Pictures are read with Apple's Vision framework: draw a message and a QR code, then read them back.
+    func drawn(_ draw: (NSRect) -> Void, size: NSSize) -> NSImage {
+        let image = NSImage(size: size); image.lockFocus(); NSColor.white.setFill(); NSRect(origin: .zero, size: size).fill(); draw(NSRect(origin: .zero, size: size)); image.unlockFocus(); return image
+    }
+    let words = "USPS: Your package is on hold. Pay the redelivery fee within 24 hours or it will be returned."
+    let screenshot = drawn({ r in
+        (words as NSString).draw(in: r.insetBy(dx: 20, dy: 20), withAttributes: [.font: NSFont.systemFont(ofSize: 22), .foregroundColor: NSColor.black])
+    }, size: NSSize(width: 640, height: 200))
+    let ocr = PictureReader.read(screenshot)
+    let ocrOk = (ocr?.words.lowercased().contains("package is on hold") ?? false)
+    print((ocrOk ? "ok   " : "FAIL ") + "picture words: " + (ocr?.words.replacingOccurrences(of: "\n", with: " ").prefix(60).description ?? "nothing"))
+    if !ocrOk { failed = true }
+    if let filter = CIFilter(name: "CIQRCodeGenerator") {
+        filter.setValue("https://paypal.com.account-check.example/login".data(using: .utf8), forKey: "inputMessage")
+        if let ci = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)) {
+            let rep = NSCIImageRep(ciImage: ci); let qrImage = NSImage(size: rep.size); qrImage.addRepresentation(rep)
+            let padded = drawn({ r in qrImage.draw(in: NSRect(x: 40, y: 40, width: r.width - 80, height: r.height - 80)) }, size: NSSize(width: rep.size.width + 80, height: rep.size.height + 80))
+            let qr = PictureReader.read(padded)?.qr
+            let qrOk = qr == "https://paypal.com.account-check.example/login"
+            print((qrOk ? "ok   " : "FAIL ") + "picture QR code: " + (qr ?? "nothing"))
+            if !qrOk { failed = true }
+        }
+    }
+    print(failed ? "FAIL" : "PASS: the same engine runs in the Mac app, and pictures are read on this Mac")
     exit(failed ? 1 : 0)
 }
 

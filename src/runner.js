@@ -5,11 +5,15 @@
   const need = (name, file) => root[name] || (typeof require === 'function' ? require(file) : null);
   const Message = need('HeedMessage', './message-check.js'), Link = need('HeedLink', './link-check.js');
   const Command = need('PasteCheck', './paste-check.js'), Summary = need('HeedSummary', './summary.js');
+  const Phone = need('HeedPhone', './phone-check.js'), Headers = need('HeedHeaders', './header-check.js');
   const safe = s => (/[^\x00-\x7f]/.test(s) ? 'a name with letters from other alphabets' : s);
   const plural = (n, one, many) => (n === 1 ? one : many);
 
   function detect(text) {
     const t = String(text).trim();
+    if (Headers.looksLikeHeaders(t)) return 'headers';
+    const digits = (t.match(/\d/g) || []).length;
+    if (/^\+?[\d\s().\-]{7,24}$/.test(t) && digits >= 7 && digits <= 15) return 'number';
     if (/^(?:https?:\/\/|www\.)\S+$/i.test(t)) return 'link';
     if (/^\s*(sudo\s+)?(curl|wget|bash|sh|zsh|brew|npm|npx|pip3?|git|echo|eval|python3?|osascript|xattr|chmod|rm|sed|cat|ls|cd|tar|unzip)\b/.test(t) && /[|;&$`]|\s-{1,2}\w/.test(t)) return 'command';
     return 'message';
@@ -17,7 +21,7 @@
 
   function run(text, forced) {
     const mode = forced || detect(text);
-    const found = mode === 'command' ? Command.explain(text) : mode === 'link' ? Link.checkLink(text) : Message.checkMessage(text);
+    const found = mode === 'command' ? Command.explain(text) : mode === 'link' ? Link.checkLink(text) : mode === 'number' ? Phone.checkNumber(text) : mode === 'headers' ? Headers.checkHeaders(text, d => { const x = Link.checkLink('https://' + d); return x.links && x.links[0]; }) : Message.checkMessage(text);
     if (found.empty) return { empty: true, mode };
     const blocks = []; let headline = '';
     if (mode === 'message') {
@@ -25,6 +29,7 @@
       found.matches.forEach((m, i) => blocks.push({ title: (i + 1) + '. ' + m.label, body: m.note, learn: m.learn, phrases: m.phrases.map(p => p.text) }));
       for (const l of found.links) blocks.push({ title: l.text, body: (l.site ? 'The website is really ' + safe(l.site) + '. ' : '') + l.notes.join(' ') });
       for (const g of found.general) blocks.push({ title: 'Also', body: g });
+      for (const num of Phone.findNumbers(text).filter(x => x.flagged)) blocks.push({ title: 'The number ' + num.text, body: num.notes[0] });
       const n = found.matches.length;
       headline = n ? (n === 1 ? 'One thing worth a second look' : n + ' things worth a second look') : 'Nothing it knows. That doesn’t mean it’s genuine.';
     } else if (mode === 'link') {
@@ -32,6 +37,14 @@
       const flagged = found.links.filter(l => l.flagged).length;
       headline = flagged ? flagged + plural(flagged, ' thing to notice about this link', ' things to notice about these links') : 'No strong pattern it knows. That doesn’t mean it’s all right to open.';
       if (!found.links.length) { headline = 'Heed found no link in that text.'; }
+    } else if (mode === 'number') {
+      for (const n of found.numbers) blocks.push({ title: n.text, body: n.notes.join(' ') });
+      const flagged = found.numbers.filter(n => n.flagged).length;
+      headline = !found.numbers.length ? 'Heed found no phone number in that text.' : flagged ? (flagged === 1 ? 'One thing worth a second look' : flagged + ' things worth a second look') : 'Nothing it knows. That doesn’t mean it’s who it says.';
+    } else if (mode === 'headers') {
+      if (found.facts.length) blocks.push({ title: 'What the details say', body: found.facts.map(f => f[0] + ': ' + f[1]).join('. ') + '.' });
+      for (const t of found.notes) blocks.push({ title: 'Note', body: t });
+      headline = found.flagged ? (found.flagged === 1 ? 'One thing worth a second look' : found.flagged + ' things worth a second look') : 'Nothing it knows. That doesn’t mean it’s genuine.';
     } else {
       for (const s of found.steps) blocks.push({ title: s.code, body: s.notes.join(' ') });
       for (const w of found.warnings) blocks.push({ title: 'Be careful', body: w });

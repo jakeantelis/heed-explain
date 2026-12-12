@@ -16,6 +16,8 @@ final class Model: ObservableObject {
     @Published var text = ""
     @Published var outcome: Outcome?
     @Published var copied = false
+    @Published var note = ""
+    @Published var busy = false
     let engine = Engine()
 
     func check() {
@@ -24,10 +26,48 @@ final class Model: ObservableObject {
         outcome = engine?.run(text)
     }
 
-    /// Reads the clipboard only when you press the button.
+    /// Reads the clipboard only when you press the button. Words first, then a copied picture such as a screenshot.
     func checkClipboard() {
-        text = NSPasteboard.general.string(forType: .string) ?? ""
-        check()
+        note = ""
+        if let s = NSPasteboard.general.string(forType: .string), !s.isEmpty { text = s; check(); return }
+        if let image = NSImage(pasteboard: NSPasteboard.general) { checkPicture(image); return }
+        text = ""; check()
+        note = "There is nothing copied that Heed can read."
+    }
+
+    /// Reads a picture you choose or drop. Everything happens on this Mac.
+    func checkPicture(url: URL) {
+        guard let image = NSImage(contentsOf: url) else { note = "Heed could not open that file as a picture."; return }
+        checkPicture(image)
+    }
+
+    func checkPicture(_ image: NSImage) {
+        busy = true; note = "Reading the picture on this Mac…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            let reading = PictureReader.read(image)
+            DispatchQueue.main.async {
+                self.busy = false
+                guard let reading = reading else { self.note = "Heed could not read that picture."; return }
+                if let qr = reading.qr {
+                    self.text = qr; self.check()
+                    self.note = "This text was read from a QR code in your picture. A QR code is only a shortcut, and whoever made it chose where it leads."
+                } else if reading.words.filter({ $0.isLetter || $0.isNumber }).count >= 3 {
+                    self.text = reading.words; self.check()
+                    self.note = "These words were read from your picture on this Mac and may contain mistakes."
+                } else {
+                    self.text = ""; self.check()
+                    self.note = "Heed could not find a QR code or readable words in that picture."
+                }
+            }
+        }
+    }
+
+    func choosePicture() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = false
+        panel.message = "Choose a picture, such as a screenshot of a message. Heed reads it on this Mac."
+        if panel.runModal() == .OK, let url = panel.url { checkPicture(url: url) }
     }
 
     func copySummary() {
@@ -37,7 +77,7 @@ final class Model: ObservableObject {
         copied = true
     }
 
-    func clear() { text = ""; outcome = nil; copied = false }
+    func clear() { text = ""; outcome = nil; copied = false; note = "" }
 }
 
 struct ContentView: View {
@@ -67,10 +107,19 @@ struct ContentView: View {
                 }
             }
 
-            Button(action: { model.checkClipboard() }) {
-                Text("Check what I copied").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
+            HStack(spacing: 8) {
+                Button(action: { model.checkClipboard() }) {
+                    Text("Check what I copied").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent).tint(Look.accent).foregroundColor(Look.canvas).controlSize(.large)
+                Button(action: { model.choosePicture() }) {
+                    Text("Choose a picture…").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
+                }
+                .controlSize(.large).disabled(model.busy)
             }
-            .buttonStyle(.borderedProminent).tint(Look.accent).foregroundColor(Look.canvas).controlSize(.large)
+            if !model.note.isEmpty {
+                Text(model.note).font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+            }
 
             if let out = model.outcome, !out.empty {
                 Text(out.headline ?? "").font(.system(size: 13, weight: .medium)).foregroundColor(Look.accent)
@@ -111,5 +160,12 @@ struct ContentView: View {
         .background(Look.canvas)
         .foregroundColor(Look.ink)
         .preferredColorScheme(.dark)
+        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+            guard let provider = providers.first else { return false }
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                if let url = url { DispatchQueue.main.async { model.checkPicture(url: url) } }
+            }
+            return true
+        }
     }
 }
