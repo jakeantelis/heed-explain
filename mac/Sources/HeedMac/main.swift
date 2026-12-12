@@ -131,7 +131,8 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLi
     if CommandLine.arguments.contains("--privacy") { model.showPrivacy = true }
     let host = NSHostingView(rootView: ContentView(model: model))
     host.appearance = NSAppearance(named: .darkAqua)
-    let size = NSSize(width: 500, height: 760)
+    var size = NSSize(width: 500, height: 760)
+    if let k = CommandLine.arguments.firstIndex(of: "--size"), k + 1 < CommandLine.arguments.count { let d = CommandLine.arguments[k + 1].split(separator: "x").compactMap { Double($0) }; if d.count == 2 { size = NSSize(width: d[0], height: d[1]) } }
     host.frame = NSRect(origin: .zero, size: size)
     host.layoutSubtreeIfNeeded()
     guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { print("FAIL: no bitmap"); exit(1) }

@@ -38,7 +38,7 @@ struct HeedButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: compact ? 12 : 13, weight: .semibold))
-            .lineLimit(1).minimumScaleFactor(0.85)
+            .lineLimit(1).minimumScaleFactor(0.7)
             .padding(.vertical, compact ? 6 : 10).padding(.horizontal, compact ? 12 : 10).frame(maxWidth: compact ? nil : .infinity)
             .foregroundColor(prominent ? Look.canvas : Look.ink)
             .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(prominent ? Look.accent : Look.fill))
@@ -398,6 +398,7 @@ final class Model: ObservableObject {
 
 struct ContentView: View {
     @State private var dropping = false
+    @State private var showExtras = false
     @ObservedObject var model: Model
 
     private var hasResults: Bool { if let o = model.outcome, !o.empty { return true }; return false }
@@ -409,14 +410,20 @@ struct ContentView: View {
             Image(nsImage: Grain.tile).resizable(resizingMode: .tile).opacity(0.07).blendMode(.screen).allowsHitTesting(false)
             VStack(alignment: .leading, spacing: 14) {
                 header
-                input
-                dropZone
-                actions
-                if !model.note.isEmpty {
-                    Text(model.note).font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true).accessibilityLabel(model.note)
+                if panelOpen {
+                    Button(action: { model.showSetup = false; model.showAfter = false; model.showPrivacy = false }) { Label("Back", systemImage: "chevron.left") }
+                        .buttonStyle(.plain).foregroundColor(Look.accent).font(.system(size: 13, weight: .medium)).keyboardShortcut(.escape, modifiers: [])
+                    if model.showSetup { setupView } else if model.showAfter { afterView } else { privacyView }
+                } else {
+                    input
+                    dropZone
+                    actions
+                    if !model.note.isEmpty {
+                        Text(model.note).font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true).accessibilityLabel(model.note)
+                    }
+                    if hasResults, let out = model.outcome { results(out) } else { emptyState }
+                    disclaimer
                 }
-                if model.showSetup { setupView } else if model.showAfter { afterView } else if model.showPrivacy { privacyView } else if hasResults, let out = model.outcome { results(out) } else { emptyState }
-                disclaimer
                 footer
             }
             .padding(22)
@@ -446,6 +453,8 @@ struct ContentView: View {
                 .accessibilityLabel("Clear everything").keyboardShortcut("k", modifiers: .command)
         }
     }
+
+    private var panelOpen: Bool { model.showSetup || model.showAfter || model.showPrivacy }
 
     private var dropZone: some View {
         HStack(spacing: 10) {
@@ -572,6 +581,10 @@ struct ContentView: View {
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
+    private func sectionLabel(_ t: String) -> some View {
+        Text(t.uppercased()).font(.system(size: 11, weight: .semibold)).tracking(1.2).foregroundColor(Look.muted).padding(.top, 6).accessibilityAddTraits(.isHeader)
+    }
+
     private func toggleRow(_ icon: String, _ title: String, _ detail: String, _ on: Binding<Bool>) -> some View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: icon).font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26)
@@ -610,36 +623,30 @@ struct ContentView: View {
                 Text("Optional setup").font(.system(size: 15, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
                 Text("Heed works without any of these. Turn on only what you want. Everything stays on this Mac, and you can switch each one off again in System Settings.")
                     .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                setupRow("magnifyingglass", "Look at part of my screen", "Lets Heed read a box you draw on the screen. It looks once, only inside the box, and keeps nothing.", ok: model.screenOK, action: "Turn on") {
+                sectionLabel("Needs your OK")
+                setupRow("magnifyingglass", "Look at part of my screen", "Lets Heed read a box you draw on the screen, once, and keep nothing.", ok: model.screenOK, action: "Turn on") {
                     if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
                 }
                 if !model.screenOK {
                     Text("After you switch Heed on in System Settings, come back here. macOS needs Heed to restart once.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                     Button("Restart Heed") { Access.restart() }.buttonStyle(HeedButton(compact: true))
                 }
-                setupRow("mic", "Listen live", "Lets Heed hear a call or voicemail through the microphone and write down what is said. Nothing is recorded or saved.", ok: model.micOK, action: Access.microphoneAsked ? "Open Settings" : "Turn on") {
+                setupRow("mic", "Listen live", "Lets Heed hear a call or voicemail through the microphone and write it down. Nothing is saved.", ok: model.micOK, action: Access.microphoneAsked ? "Open Settings" : "Turn on") {
                     if Access.microphoneAsked { Access.openMicrophoneSettings() }
                     else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
                 }
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "phone.arrow.down.left").font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).padding(.top, 2)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Listen to a call (the other side)").font(.system(size: 13.5, weight: .semibold))
-                        Text("Off by default. When on, Heed can write down the sound playing on this Mac, like the other person on a call, so it can point out things to notice. It needs Screen Recording, shows a clear \"Listening\" note while it works, and never saves or sends anything. Some places have rules about recording or writing down calls, so check them where you are and tell the people you are talking to.")
-                            .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 8)
-                    Toggle("", isOn: $model.callAudioOn).labelsHidden().toggleStyle(.switch).tint(Look.accent)
-                        .accessibilityLabel("Listen to a call, the other side")
-                }
-                .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
-                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
-                toggleRow("arrow.triangle.turn.up.right.diamond", "Show where a link goes", "Off by default. When on, a button follows a link's redirects and shows each stop, without opening the page. It does contact the site from this Mac, only when you press the button.", $model.redirectsOn)
-                toggleRow("textformat.size", "Easy reading", "Bigger words and only the first three things. Off by default.", $model.easyOn)
-                toggleRow("dock.rectangle", "Show Heed in the Dock", "Easier to find than the menu bar icon. Off by default.", $model.dockOn)
-                toggleRow("power", "Open Heed when I log in", "So it is already there when something feels off. Off by default.", $model.loginOn)
-                setupRow("keyboard", "Check copied from anywhere", "Press Control-Option-H in any app to check what you just copied. This needs no permission.", ok: true, action: "") {}
+                sectionLabel("Easier to use")
+                toggleRow("textformat.size", "Easy reading", "Bigger words, and only the first three things.", $model.easyOn)
+                toggleRow("dock.rectangle", "Show Heed in the Dock", "Easier to find than the menu bar icon.", $model.dockOn)
+                toggleRow("power", "Open Heed when I log in", "So it is already there when something feels off.", $model.loginOn)
+                setupRow("keyboard", "Check copied from anywhere", "Press Control-Option-H in any app to check what you just copied. No permission needed.", ok: true, action: "") {}
+                DisclosureGroup(isExpanded: $showExtras) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        toggleRow("phone.arrow.down.left", "Listen to a call (the other side)", "Writes down the sound playing on this Mac, like the other person on a call. Needs Screen Recording. Nothing is saved or sent. Some places have rules about recording calls, so tell the people you talk to.", $model.callAudioOn)
+                        toggleRow("arrow.triangle.turn.up.right.diamond", "Show where a link goes", "A button that follows a link's redirects and shows each stop, without opening the page. It does contact the site, only when you press it.", $model.redirectsOn)
+                    }.padding(.top, 10)
+                } label: { Text("Extras (off unless you turn them on)").font(.system(size: 13, weight: .semibold)).foregroundColor(Look.accent) }
+                .tint(Look.accent)
                 Button("Done") { UserDefaults.standard.set(true, forKey: "heed-setup-seen"); model.showSetup = false }.buttonStyle(HeedButton(prominent: true, compact: true)).padding(.top, 4)
             }
         }
@@ -715,7 +722,7 @@ struct ContentView: View {
             Image(systemName: "info.circle").font(.system(size: 14)).foregroundColor(Look.gold).padding(.top, 1)
             VStack(alignment: .leading, spacing: 3) {
                 Text("This is not a verdict.").font(.system(size: 12, weight: .semibold))
-                Text("Heed can’t tell you whether something is real or fake, and it can’t promise either way. Finding nothing doesn’t mean it’s genuine, and finding something doesn’t prove it’s a scam. Check another way: contact the company or person using a number or website you already have.")
+                Text(hasResults ? "Clues, not an answer. Check another way, using a number or website you already have." : "Heed can’t tell you whether something is real or fake, and it can’t promise either way. Finding nothing doesn’t mean it’s genuine, and finding something doesn’t prove it’s a scam. Check another way: contact the company or person using a number or website you already have.")
                     .font(.system(size: 11)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -732,7 +739,7 @@ struct ContentView: View {
 
     private var footer: some View {
         HStack(spacing: 14) {
-            if model.outcome != nil { quietLink(model.copied ? "Copied" : "Copy summary") { model.copySummary() } }
+            if model.outcome != nil && !panelOpen { quietLink(model.copied ? "Copied" : "Copy summary") { model.copySummary() } }
             if model.redirectsOn && model.firstLink != nil { quietLink(model.tracing ? "Following…" : "Where does this link go?") { model.traceLink() } }
             quietLink(model.askCopied ? "Note copied" : "Ask someone I trust") { model.copyAskNote() }
             Menu {
@@ -742,7 +749,6 @@ struct ContentView: View {
                 Button("Set up") { model.showSetup.toggle(); model.showAfter = false; model.showPrivacy = false }
             } label: { Text("More").font(.system(size: 12, weight: .medium)).foregroundColor(Look.accent.opacity(0.9)) }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            if model.showSetup || model.showAfter || model.showPrivacy { quietLink("Back") { model.showSetup = false; model.showAfter = false; model.showPrivacy = false } }
             Spacer(minLength: 0)
             Link("StillSentry", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 11)).foregroundColor(Look.muted).lineLimit(1).fixedSize()
         }
