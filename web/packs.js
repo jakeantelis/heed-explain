@@ -5,6 +5,8 @@
 (function (root) {
   'use strict';
   const CACHE = 'heed-packs-v1', KEY = 'heed-packs-installed';
+  // The list of packs is signed. Only a list signed with the private key kept by the maker is accepted (Ed25519).
+  const PUBLIC_KEY = 'r/orrt71I5R0xm9IycyGUOuNKVKtAsnZLZhSJdp7ghc=';
   let manifest = null;
 
   const hex = buf => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -12,10 +14,15 @@
   const readInstalled = () => { try { return JSON.parse(root.localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
   const writeInstalled = list => { try { root.localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} };
 
+  const b64 = t => Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0));
   async function load() {
     if (manifest) return manifest;
-    const r = await fetch('packs.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('Heed could not read the list of packs.');
-    const m = await r.json();
+    const [r, rs] = await Promise.all([fetch('packs.json', { cache: 'no-cache' }), fetch('packs.json.sig', { cache: 'no-cache' })]);
+    if (!r.ok || !rs.ok) throw new Error('Heed could not read the list of packs.');
+    const bytes = await r.arrayBuffer(), sig = b64(await rs.text());
+    const key = await crypto.subtle.importKey('raw', b64(PUBLIC_KEY), { name: 'Ed25519' }, false, ['verify']);
+    if (!(await crypto.subtle.verify({ name: 'Ed25519' }, key, sig, bytes))) throw new Error('The list of packs is not signed by its maker, so Heed ignored it.');
+    const m = JSON.parse(new TextDecoder().decode(bytes));
     for (const p of m.packs) if (p.bytes > m.maxPackBytes) throw new Error('A pack is larger than the size limit and was ignored.');
     manifest = m; return m;
   }

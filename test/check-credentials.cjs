@@ -51,7 +51,8 @@ console.log('PASS: voice to words is set to stay on the device');
 // Packs: the only requests are for the list (packs.json) and the pack files named in it; no addresses are written in the code.
 const packs = fs.readFileSync(path.join(__dirname, '..', 'web', 'packs.js'), 'utf8').replace(/\/\* [\s\S]*?\*\//, '').replace(/\/\/ .*$/gm, '');
 assert.ok(!/https?:\/\//.test(packs), 'no web addresses in packs.js');
-assert.equal((packs.match(/\bfetch\s*\(/g) || []).length, 2, 'packs.js makes exactly two kinds of request');
+assert.equal((packs.match(/\bfetch\s*\(/g) || []).length, 3, 'packs.js makes exactly three kinds of request: the list, its signature, and the pack files');
+assert.match(packs, /fetch\('packs\.json\.sig'/); assert.match(packs, /name: 'Ed25519'/);
 assert.match(packs, /fetch\('packs\.json'/); assert.match(packs, /sha256/i); assert.ok(!/XMLHttpRequest|WebSocket|sendBeacon/.test(packs));
 const sw = fs.readFileSync(path.join(__dirname, '..', 'web', 'sw.js'), 'utf8');
 assert.ok(!/XMLHttpRequest|WebSocket|sendBeacon/.test(sw) && /url\.origin !== self\.location\.origin/.test(sw), 'the service worker only answers this page\'s own requests');

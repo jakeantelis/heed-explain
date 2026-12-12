@@ -15,6 +15,15 @@ for (const p of m.packs) {
   }
   assert.ok(/whisper/i.test(notices), 'Whisper is credited in THIRD_PARTY_NOTICES.md');
 }
+// The list must carry a valid signature from the key whose public half is in packs.js.
+const crypto = require('node:crypto');
+const js = fs.readFileSync(path.join(__dirname, '..', 'web', 'packs.js'), 'utf8');
+const pub = /PUBLIC_KEY = '([^']+)'/.exec(js)[1];
+const key = crypto.createPublicKey({ key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), Buffer.from(pub, 'base64')]), format: 'der', type: 'spki' });
+const listBytes = fs.readFileSync(path.join(__dirname, '..', 'web', 'packs.json')), sigBytes = Buffer.from(fs.readFileSync(path.join(__dirname, '..', 'web', 'packs.json.sig'), 'utf8').trim(), 'base64');
+assert.ok(crypto.verify(null, listBytes, key, sigBytes), 'packs.json is signed with the pack key (run node tools/sign-packs.cjs after any change)');
+assert.ok(!crypto.verify(null, Buffer.concat([listBytes, Buffer.from(' ')]), key, sigBytes), 'a changed list fails the signature');
+assert.ok(!fs.readdirSync(path.join(__dirname, '..')).some(f => /\.(pem|key)$/.test(f)), 'no private key file in the repo');
 const html = fs.readFileSync(path.join(__dirname, '..', 'web', 'index.html'), 'utf8');
 assert.match(html, /connect-src 'self'/, 'the page still allows connections only to itself');
 console.log('PASS: packs list is within the size cap, every file has a hash, only data files, licence and credit present');
