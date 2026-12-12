@@ -22,7 +22,7 @@ if [ -n "$SIGN" ]; then
   for part in "$FW"/Versions/B/XPCServices/*.xpc "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW"; do
     codesign --force --options runtime --timestamp --preserve-metadata=entitlements --sign "$SIGN" "$part"
   done
-  codesign --force --options runtime --timestamp --sign "$SIGN" "$APP"
+  codesign --force --options runtime --timestamp --entitlements Heed.entitlements --sign "$SIGN" "$APP"
   codesign --verify --deep --strict "$APP"
 fi
 DMG="dist/Heed-$VERSION.dmg"
