@@ -340,6 +340,7 @@ final class Model: ObservableObject {
 }
 
 struct ContentView: View {
+    @State private var dropping = false
     @ObservedObject var model: Model
 
     private var hasResults: Bool { if let o = model.outcome, !o.empty { return true }; return false }
@@ -352,6 +353,7 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 14) {
                 header
                 input
+                dropZone
                 actions
                 if !model.note.isEmpty {
                     Text(model.note).font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true).accessibilityLabel(model.note)
@@ -365,7 +367,7 @@ struct ContentView: View {
         .frame(minWidth: 440, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 760, maxHeight: .infinity)
         .foregroundColor(Look.ink)
         .preferredColorScheme(.dark)
-        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+        .onDrop(of: [.fileURL], isTargeted: $dropping) { providers in
             guard let provider = providers.first else { return false }
             _ = provider.loadObject(ofClass: URL.self) { url, _ in
                 if let url = url { DispatchQueue.main.async { model.checkAnything(url: url) } }
@@ -388,6 +390,19 @@ struct ContentView: View {
         }
     }
 
+    private var dropZone: some View {
+        HStack(spacing: 10) {
+            Image(systemName: dropping ? "arrow.down.doc.fill" : "arrow.down.doc").font(.system(size: 15))
+            Text(dropping ? "Let go to check it" : "Drop a picture, recording or download here").font(.system(size: 12.5, weight: .medium))
+        }
+        .foregroundColor(dropping ? Look.canvas : Look.accent)
+        .frame(maxWidth: .infinity).padding(.vertical, 11)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(dropping ? Look.accent : Color.clear))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.accent.opacity(dropping ? 1 : 0.45), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4])))
+        .animation(.easeOut(duration: 0.12), value: dropping)
+        .accessibilityElement(children: .ignore).accessibilityLabel("Drop zone").accessibilityHint("Drag a picture, recording or download here to check it. You can also use Choose file.")
+    }
+
     private var input: some View {
         ZStack(alignment: .topLeading) {
             TextEditor(text: $model.text)
@@ -399,7 +414,7 @@ struct ContentView: View {
                 .accessibilityHint("Paste a message, link, phone number or Terminal command. Heed describes what to notice and never says whether it is real or fake.")
                 .onChange(of: model.text) { _ in if model.showingFile && model.text.isEmpty { return }; model.showingFile = false; model.check() }
             if model.text.isEmpty {
-                Text("Paste a message, link, number or command, or drop a picture or download here…")
+                Text("Paste a message, link, number or command here…")
                     .font(.system(size: 13.5)).foregroundColor(Look.muted).padding(.horizontal, 16).padding(.vertical, 18).allowsHitTesting(false)
             }
         }
@@ -418,11 +433,11 @@ struct ContentView: View {
         }
         HStack(spacing: 10) {
             Button(action: { model.lookAtScreen(.part) }) { Label("Screen area", systemImage: "viewfinder") }
-                .buttonStyle(HeedButton()).disabled(model.busy).keyboardShortcut("s", modifiers: [.command, .shift]).help("Drag a box around something on screen for Heed to read (Shift-Command-S)")
+                .buttonStyle(HeedButton(compact: true)).disabled(model.busy).keyboardShortcut("s", modifiers: [.command, .shift]).help("Drag a box around something on screen for Heed to read (Shift-Command-S)")
             Button(action: { model.lookAtScreen(.window) }) { Label("A window", systemImage: "macwindow") }
-                .buttonStyle(HeedButton()).disabled(model.busy).help("Click an app or browser window for Heed to read. For a browser tab, click the window showing it.")
+                .buttonStyle(HeedButton(compact: true)).disabled(model.busy).help("Click an app or browser window for Heed to read. For a browser tab, click the window showing it.")
             Button(action: { model.lookAtScreen(.whole) }) { Label("Whole screen", systemImage: "display") }
-                .buttonStyle(HeedButton()).disabled(model.busy).help("Heed reads everything on your screen once")
+                .buttonStyle(HeedButton(compact: true)).disabled(model.busy).help("Heed reads everything on your screen once")
         } }
     }
 

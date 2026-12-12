@@ -2,8 +2,8 @@
    with its own signature: a gold underline and numbered badges on the words that matter. */
 @font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{
-  --bg:#0f1413;--bg2:#13201c;--glow:rgba(120,170,150,.16);
-  --card:rgba(255,255,255,.045);--card-solid:#171e1d;--line:rgba(255,255,255,.11);--line2:rgba(255,255,255,.2);
+  --bg:#0a0d0c;--bg2:#0e1714;--glow:rgba(110,180,150,.15);
+  --card:rgba(255,255,255,.045);--card-solid:#141b19;--line:rgba(255,255,255,.11);--line2:rgba(255,255,255,.2);
   --ink:#edeeea;--muted:#9fada4;--accent:#a9cfc4;--gold:#d5b984;--on-accent:#0f1413;
   --notice:#1c2b26;--shadow:0 24px 60px rgba(0,0,0,.35);--focus:#9aaf73;
   --mono:ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:dark light}
@@ -24,6 +24,9 @@ a:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visibl
 .bar{display:flex;align-items:center;justify-content:space-between;padding:26px 0 8px}
 .mark{display:inline-flex;align-items:center;gap:11px;font-weight:650;font-size:21px;letter-spacing:-.04em;text-decoration:none}
 .mark img{border-radius:8px}
+.mark span{text-transform:uppercase;letter-spacing:.32em;font-weight:800;font-size:17px;margin-right:-.32em}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.07;mix-blend-mode:screen;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+@media (prefers-color-scheme:light){body::before{display:none}}
 .nav{display:flex;align-items:center;gap:22px;font-size:15px;color:var(--muted)}
 .nav a{text-decoration:none}.nav a:hover{color:var(--ink)}
 .size{font:inherit;font-size:14px;font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer}
