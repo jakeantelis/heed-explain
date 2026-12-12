@@ -614,13 +614,26 @@ struct PauseButton: View {
     @State private var open = false
     var body: some View {
         Button { open.toggle() } label: {
-            Label("Slow down. Not a verdict. Go to the source.", systemImage: "pause.circle.fill")
+            Label("Slow down. Go to the source.", systemImage: "pause.circle.fill")
                 .font(.system(size: 11.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                 .foregroundColor(Look.ink).padding(.horizontal, 14).padding(.vertical, 6)
                 .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.22)))
         }
-        .buttonStyle(.plain).frame(maxWidth: .infinity).help("How to check before you act")
+        .buttonStyle(.plain).help("Not a verdict. How to check before you act")
         .popover(isPresented: $open, arrowEdge: .top) { PauseView() }
+    }
+}
+
+/// Always in sight: the free StillSentry training.
+struct TrainingPill: View {
+    var body: some View {
+        Link(destination: URL(string: "https://stillsentry.com/training/")!) {
+            Label("Free training", systemImage: "graduationcap.fill")
+                .font(.system(size: 11.5, weight: .semibold)).lineLimit(1).foregroundColor(.white)
+                .padding(.horizontal, 14).padding(.vertical, 6)
+                .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961)))
+        }
+        .help("Free scam-spotting training at stillsentry.com").accessibilityLabel("Free training at stillsentry.com")
     }
 }
 
@@ -691,7 +704,7 @@ struct ContentView: View {
                     if model.showSetup { setupView } else if model.showAfter { afterView } else { privacyView }
                 } else {
                     conversation
-                    PauseButton()
+                    HStack(spacing: 8) { PauseButton(); TrainingPill() }.frame(maxWidth: .infinity)
                     chips
                     composer
                 }
@@ -887,7 +900,6 @@ struct ContentView: View {
             }
             ExampleCard(icon: "questionmark.circle", title: "What can Heed do?", detail: "Quick tour") { showHelp = true }
         }
-        Link("Want more practice? StillSentry has free training", destination: URL(string: "https://stillsentry.com/training/")!).font(.system(size: 12, weight: .medium)).foregroundColor(Look.accent)
     }
 
     private func results(_ out: Outcome) -> some View {
