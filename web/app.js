@@ -64,7 +64,7 @@
     if (found.warnings.length) for (const w of found.warnings) warnings.appendChild(make('li', w));
     else warnings.appendChild(make('li', 'Heed did not spot a pattern it knows. That does not mean it is all right to run.'));
     if (found.addresses.length) { addresses.hidden = false; addresses.textContent = 'Web addresses in the text (don’t visit them to find out): ' + found.addresses.join(', '); }
-    $('headline').textContent = found.warnings.length ? found.warnings.length + plural(found.warnings.length, ' thing to be careful about', ' things to be careful about') : 'No pattern it knows. That doesn’t mean it’s all right to run.';
+    $('headline').textContent = found.warnings.length ? found.warnings.length + plural(found.warnings.length, ' thing to be careful about', ' things to be careful about') : 'Nothing stood out. That doesn’t mean it’s all right to run.';
     return found.limits;
   }
 
@@ -74,7 +74,7 @@
     const flagged = found.links.filter(l => l.flagged);
     if (flagged.length) for (const l of flagged) for (const n of l.notes.slice(0, 1)) warnings.appendChild(make('li', n));
     else warnings.appendChild(make('li', 'Heed did not spot a strong pattern it knows. That does not mean the link is all right to open.'));
-    $('headline').textContent = flagged.length ? flagged.length + plural(flagged.length, ' thing to notice about this link', ' things to notice about these links') : 'No strong pattern it knows. That doesn’t mean it’s all right to open.';
+    $('headline').textContent = flagged.length ? flagged.length + plural(flagged.length, ' thing to notice about this link', ' things to notice about these links') : 'Nothing stood out. That doesn’t mean it’s all right to open.';
     return found.limits;
   }
 
@@ -83,7 +83,7 @@
     const flagged = found.numbers.filter(n => n.flagged).length;
     if (!found.numbers.length) warnings.appendChild(make('li', 'Heed found no phone number in the text.'));
     else warnings.appendChild(make('li', flagged ? 'Something about this number is worth a second look. See the notes on the left.' : 'Heed did not spot a pattern it knows. That does not mean the number is who it says.'));
-    $('headline').textContent = flagged ? (flagged === 1 ? 'One thing worth a second look' : flagged + ' things worth a second look') : 'Nothing it knows. That doesn’t mean it’s who it says.';
+    $('headline').textContent = flagged ? (flagged === 1 ? 'One thing worth a second look' : flagged + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s who it says.';
     return found.limits;
   }
 
@@ -92,7 +92,7 @@
     for (const [k, v] of found.facts) { dl.appendChild(make('dt', k)); dl.appendChild(make('dd', v)); }
     if (found.facts.length) { card.appendChild(dl); left.appendChild(card); }
     for (const t of found.notes) warnings.appendChild(make('li', t));
-    $('headline').textContent = found.flagged ? (found.flagged === 1 ? 'One thing worth a second look' : found.flagged + ' things worth a second look') : 'Nothing it knows. That doesn’t mean it’s genuine.';
+    $('headline').textContent = found.flagged ? (found.flagged === 1 ? 'One thing worth a second look' : found.flagged + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s genuine.';
     return found.limits;
   }
 
@@ -121,7 +121,7 @@
     else if (!found.matches.length && !found.general.length) warnings.appendChild(make('li', 'Heed did not spot a pressure pattern in the words. See the link notes on the left.'));
     const n = found.matches.length;
     if (n >= 2 && window.HeedGuide) { const G = window.HeedGuide, c = make('div', '', 'facts'); c.style.marginTop = '14px'; c.appendChild(make('h3', G.PAUSE.title)); const ol = make('ol'); for (const t of G.PAUSE.steps) ol.appendChild(make('li', t)); c.appendChild(ol); left.appendChild(c); }
-    $('headline').textContent = n ? (n === 1 ? 'One thing worth a second look' : n + ' things worth a second look') : 'Nothing it knows. That doesn’t mean it’s genuine.';
+    $('headline').textContent = n ? (n === 1 ? 'One thing worth a second look' : n + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s genuine.';
     return found.limits;
   }
 

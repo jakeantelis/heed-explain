@@ -31,7 +31,7 @@ const check = (r) => { seen.push(r); return r; };
 // An ordinary zip: listed, nothing flagged, and no claim that it is fine.
 let r = check(read([{ name: 'holiday/' }, { name: 'holiday/beach.jpg' }, { name: 'holiday/notes.txt' }, { name: '__MACOSX/holiday/._beach.jpg' }, { name: 'site/app.min.js.map' }, { name: 'a.tar.gz' }]));
 assert.equal(r.kind, 'zip'); assert.equal(r.flagged, 0); assert.equal(fact(r, 'Files inside'), '4');
-assert.match(r.headline, /Nothing it knows/); assert.match(r.notes[0], /does not mean/);
+assert.match(r.headline, /Nothing stood out/); assert.match(r.notes[0], /does not mean/);
 
 r = check(read([{ name: 'invoice.pdf.exe' }, { name: 'photo.jpg                    .scr' }]));
 assert.equal(r.flagged, 1); assert.match(fact(r, 'Names made to look like something else'), /invoice\.pdf\.exe/); assert.match(all(r), /photo\.jpg \.scr/);

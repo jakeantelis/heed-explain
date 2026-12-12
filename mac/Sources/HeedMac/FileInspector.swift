@@ -133,7 +133,7 @@ enum FileInspector {
         let headline: String
         if let zip = zip, flagged == 0 { headline = zip.headline }
         else if flagged > 0 { headline = flagged == 1 ? "One thing worth a second look" : "\(flagged) things worth a second look" }
-        else if signable.contains(ext) { headline = "Nothing it knows. That doesn’t mean it’s who it says." }
+        else if signable.contains(ext) { headline = "Nothing stood out. That doesn’t mean it’s who it says." }
         else { headline = "Heed does not read this kind of file." }
         let said = zip?.limits ?? limits
         // The names found inside a zip stay out of the text people copy and send.
