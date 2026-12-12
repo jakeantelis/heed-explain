@@ -136,7 +136,8 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLi
     }
     if CommandLine.arguments.contains("--setup") { model.showSetup = true }
     if CommandLine.arguments.contains("--privacy") { model.showPrivacy = true }
-    let host = NSHostingView(rootView: ContentView(model: model, settingsOnly: CommandLine.arguments.contains("--settings")))
+    let root: AnyView = CommandLine.arguments.contains("--about") ? AnyView(AboutView()) : AnyView(ContentView(model: model, settingsOnly: CommandLine.arguments.contains("--settings")))
+    let host = NSHostingView(rootView: root)
     host.appearance = NSAppearance(named: .darkAqua)
     var size = NSSize(width: 500, height: 760)
     if let k = CommandLine.arguments.firstIndex(of: "--size"), k + 1 < CommandLine.arguments.count { let d = CommandLine.arguments[k + 1].split(separator: "x").compactMap { Double($0) }; if d.count == 2 { size = NSSize(width: d[0], height: d[1]) } }
@@ -162,6 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.action = #selector(toggle)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         item.button?.toolTip = "Heed. Click to open, right-click for more."
+        NotificationCenter.default.addObserver(forName: .heedAbout, object: nil, queue: .main) { [weak self] _ in self?.showAbout() }
         NotificationCenter.default.addObserver(forName: .heedPopOut, object: nil, queue: .main) { [weak self] _ in self?.showWindow() }
         Self.buildMenu()
         registerHotKey()
@@ -169,6 +171,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(forName: .heedPickerDone, object: nil, queue: .main) { [weak self] _ in self?.window?.makeKeyAndOrderFront(nil) }
         NotificationCenter.default.addObserver(forName: .heedOpenSettings, object: nil, queue: .main) { [weak self] _ in self?.showSettings() }
         NotificationCenter.default.addObserver(forName: .heedCloseSettings, object: nil, queue: .main) { [weak self] _ in self?.settingsWindow?.orderOut(nil) }
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { [weak self] n in self?.afterClose(n.object as? NSWindow) }
         NSApp.servicesProvider = self // right-click or Services menu: "Check with Heed"
         NSUpdateDynamicServices()
         // Opening Heed from Applications or Spotlight shows its window, so it never looks like nothing happened.
@@ -202,8 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             w.center()
             settingsWindow = w
         }
-        NSApp.activate(ignoringOtherApps: true)
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        present(settingsWindow)
     }
 
     /// Opening Heed again while it is already running brings its window back.
@@ -230,8 +232,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             w.setFrameAutosaveName("HeedMainWindow")
             window = w
         }
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
+        present(window)
     }
 
     /// Control-Option-H from any app: check what you just copied. Uses a system hot key, so it needs no extra permission.
@@ -281,15 +282,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openWindow() { showWindow() }
 
+    private var aboutWindow: NSWindow?
+
     @objc func showAbout() {
-        let style = NSMutableParagraphStyle(); style.alignment = .center
-        let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor, .paragraphStyle: style]
-        let credits = NSMutableAttributedString(string: "Pause. Look closer.\nClues, not a verdict. Everything stays on this Mac.\n\nMade by StillSentry. Published by Antelis Labs LLC.\nFree and open source (MIT).\n\n", attributes: attrs)
-        var link = attrs; link[.link] = URL(string: "https://stillsentry.com")!
-        credits.append(NSAttributedString(string: "stillsentry.com", attributes: link))
-        NSApp.activate(ignoringOtherApps: true)
-        NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "Heed", .credits: credits])
+        if aboutWindow == nil {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: AboutView()))
+            w.title = "About Heed"; w.styleMask = [.titled, .closable, .fullSizeContentView]
+            w.titlebarAppearsTransparent = true; w.titleVisibility = .hidden
+            w.appearance = NSAppearance(named: .darkAqua); w.isReleasedWhenClosed = false; w.center()
+            aboutWindow = w
+        }
+        present(aboutWindow)
     }
+
+    /// While a Heed window is open it behaves like any Mac app, with the menu bar at the top and a Dock icon.
+    private func present(_ w: NSWindow?) {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+        w?.makeKeyAndOrderFront(nil)
+    }
+
+    private func afterClose(_ closing: NSWindow?) {
+        DispatchQueue.main.async {
+            if UserDefaults.standard.bool(forKey: "heed-dock") { return }
+            if [self.window, self.settingsWindow, self.aboutWindow].contains(where: { $0 !== closing && ($0?.isVisible == true || $0?.isMiniaturized == true) }) { return }
+            NSApp.setActivationPolicy(.accessory)
+        }
+    }
+
+    @objc func newCheck() { showWindow(); model.clear() }
+    @objc func pasteAndCheck() { showWindow(); model.checkClipboard() }
+    @objc func openFile() { showWindow(); model.chooseFile() }
+    @objc func listenLive() { showWindow(); model.toggleListening() }
+    @objc func openLearn() { NSWorkspace.shared.open(URL(string: "https://stillsentry.com/learn/")!) }
+    @objc func openTraining() { NSWorkspace.shared.open(URL(string: "https://stillsentry.com/training/")!) }
 
     /// Without a menu bar Command-V, Command-C and Command-W do nothing, so give the app the standard few.
     private static func buildMenu() {
@@ -297,12 +323,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         func add(_ title: String, _ items: [(String, Selector, String)]) {
             let top = NSMenuItem(); main.addItem(top)
             let m = NSMenu(title: title); top.submenu = m
-            for (t, sel, key) in items { m.addItem(withTitle: t, action: sel, keyEquivalent: key) }
+            for (t, sel, key) in items { if t == "-" { m.addItem(.separator()) } else { m.addItem(withTitle: t, action: sel, keyEquivalent: key) } }
         }
-        add("Heed", [("About Heed", #selector(AppDelegate.showAbout), ""), ("Settings…", #selector(AppDelegate.showSettings), ","), ("Quit Heed", #selector(NSApplication.terminate(_:)), "q")])
+        add("Heed", [("About Heed", #selector(AppDelegate.showAbout), ""), ("-", #selector(AppDelegate.showAbout), ""), ("Settings…", #selector(AppDelegate.showSettings), ","),
+                     ("-", #selector(AppDelegate.showAbout), ""), ("Hide Heed", #selector(NSApplication.hide(_:)), "h"), ("Quit Heed", #selector(NSApplication.terminate(_:)), "q")])
+        add("File", [("New Check", #selector(AppDelegate.newCheck), "n"), ("Choose File…", #selector(AppDelegate.openFile), "o"), ("Paste and Check", #selector(AppDelegate.pasteAndCheck), "V"),
+                     ("Listen Live", #selector(AppDelegate.listenLive), "l"), ("-", #selector(AppDelegate.showAbout), ""), ("Close Window", #selector(NSWindow.performClose(_:)), "w")])
         add("Edit", [("Undo", Selector(("undo:")), "z"), ("Redo", Selector(("redo:")), "Z"), ("Cut", #selector(NSText.cut(_:)), "x"),
                      ("Copy", #selector(NSText.copy(_:)), "c"), ("Paste", #selector(NSText.paste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")])
-        add("Window", [("Close", #selector(NSWindow.performClose(_:)), "w"), ("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m")])
+        add("Window", [("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"), ("Zoom", #selector(NSWindow.performZoom(_:)), "")])
+        add("Help", [("Learn the Tricks", #selector(AppDelegate.openLearn), ""), ("Free Training", #selector(AppDelegate.openTraining), "")])
         NSApp.mainMenu = main
     }
 

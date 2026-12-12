@@ -428,6 +428,60 @@ extension Notification.Name {
     static let heedOpenSettings = Notification.Name("heedOpenSettings")
     static let heedCloseSettings = Notification.Name("heedCloseSettings")
     static let heedPopOut = Notification.Name("heedPopOut")
+    static let heedAbout = Notification.Name("heedAbout")
+}
+
+/// A small icon that gently floats, to invite a drop. Holds still when Reduce Motion is on.
+struct BobbingIcon: View {
+    let name: String; let size: CGFloat; let reduceMotion: Bool
+    @State private var up = false
+    var body: some View {
+        Image(systemName: name).font(.system(size: size)).foregroundColor(.white)
+            .frame(width: size * 2.2, height: size * 2.2)
+            .background(Circle().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.35)))
+            .offset(y: up ? -3 : 3)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 1.1).repeatForever(autoreverses: true), value: up)
+            .onAppear { if !reduceMotion { up = true } }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Covers the window while a file is held over it, so there is no missing the drop.
+struct DropOverlay: View {
+    let reduceMotion: Bool
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.72)
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .stroke(Color(red: 0.271, green: 0.455, blue: 0.961), style: StrokeStyle(lineWidth: 2, dash: [10, 7])).padding(18)
+            VStack(spacing: 14) {
+                BobbingIcon(name: "arrow.down", size: 34, reduceMotion: reduceMotion)
+                Text("Let go and I’ll take a look").font(.system(size: 17, weight: .semibold)).foregroundColor(.white)
+                Text("It stays on this Mac and is never opened or run.").font(.system(size: 12)).foregroundColor(Color(white: 0.75))
+            }
+        }
+        .allowsHitTesting(false).transition(.opacity)
+    }
+}
+
+/// The About window: logo, name, what it is and who made it.
+struct AboutView: View {
+    private var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(nsImage: HeedMark.tile(pixels: 256)).resizable().interpolation(.high).frame(width: 104, height: 104).accessibilityLabel("Heed logo")
+            Text("Heed").font(.system(size: 30, weight: .semibold))
+            Text("Pause. Look closer.").font(.system(size: 14)).foregroundColor(Look.muted)
+            Text("Version " + version).font(.system(size: 11)).foregroundColor(Look.muted)
+            Text("Heed points out what to notice in messages, links, pictures and calls. It gives clues, not a verdict, and everything stays on this Mac.")
+                .font(.system(size: 12.5)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            Text("Made by StillSentry").font(.system(size: 13, weight: .semibold)).padding(.top, 8)
+            Link("stillsentry.com", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 12))
+            Text("© 2026 Antelis Labs LLC · Free and open source (MIT)").font(.system(size: 11)).foregroundColor(Look.muted).multilineTextAlignment(.center).padding(.top, 8)
+        }
+        .padding(30).frame(width: 340)
+        .background(Look.canvas).foregroundColor(Look.ink).preferredColorScheme(.dark)
+    }
 }
 
 struct ContentView: View {
@@ -440,6 +494,8 @@ struct ContentView: View {
     var inPopover = false
     /// The three "what Heed does" lines show until the first check, then step aside so the window stays short.
     @AppStorage("heed-intro-seen") private var introSeen = false
+    @State private var draft = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var hasResults: Bool { if let o = model.outcome, !o.empty { return true }; return false }
 
@@ -468,14 +524,11 @@ struct ContentView: View {
                         .buttonStyle(.plain).foregroundColor(Look.accent).font(.system(size: 13, weight: .medium)).keyboardShortcut(.escape, modifiers: [])
                     if model.showSetup { setupView } else if model.showAfter { afterView } else { privacyView }
                 } else {
-                    input
-                    dropZone
-                    actions
-                    if !model.note.isEmpty {
-                        Text(model.note).font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true).accessibilityLabel(model.note)
-                    }
-                    if hasResults, let out = model.outcome { results(out) } else { emptyState }
-                    disclaimer
+                    conversation
+                    chips
+                    composer
+                    Text("Clues, not a verdict. Finding nothing doesn’t mean it’s genuine. Check another way, using a number or website you already have.")
+                        .font(.system(size: 11)).foregroundColor(Look.muted).frame(maxWidth: .infinity).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
                 footer
             }
@@ -484,6 +537,9 @@ struct ContentView: View {
         .frame(minWidth: 440, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 760, maxHeight: .infinity)
         .foregroundColor(Look.ink)
         .preferredColorScheme(.dark)
+        .overlay { if dropping { DropOverlay(reduceMotion: reduceMotion) } }
+        .animation(.easeOut(duration: 0.18), value: dropping)
+        .onChange(of: model.text) { _ in if model.showingFile && model.text.isEmpty { return }; model.showingFile = false; model.check() }
         .onReceive(model.$outcome) { o in if let o = o, !o.empty { introSeen = true } }
         .onDrop(of: [.fileURL], isTargeted: $dropping) { providers in
             guard let provider = providers.first else { return false }
@@ -514,63 +570,122 @@ struct ContentView: View {
 
     private var panelOpen: Bool { model.showSetup || model.showAfter || model.showPrivacy }
 
-    private var dropZone: some View {
-        VStack(spacing: 6) {
-            ZStack {
-                Circle().fill(Look.accent.opacity(dropping ? 0.30 : 0.10)).frame(width: 34, height: 34)
-                Image(systemName: dropping ? "arrow.down.circle.fill" : "arrow.down.doc").font(.system(size: 15, weight: .regular)).foregroundColor(Look.accent)
-            }
-            Text(dropping ? "Let go to check it" : "Drop a picture, recording or download here").font(.system(size: 13, weight: .medium)).foregroundColor(Look.ink)
-            if !hasResults { Text(dropping ? " " : "Heed reads it on this Mac and never opens or runs it").font(.system(size: 11.5)).foregroundColor(Look.muted) }
-        }
-        .frame(maxWidth: .infinity).padding(.vertical, hasResults ? 9 : 14)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(dropping ? Look.accent.opacity(0.14) : Color.white.opacity(0.02)))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(dropping ? Look.accent : Color.white.opacity(0.18), style: StrokeStyle(lineWidth: dropping ? 1.5 : 1, dash: dropping ? [] : [6, 5])))
-        .scaleEffect(dropping ? 1.015 : 1)
-        .animation(.spring(response: 0.25, dampingFraction: 0.8), value: dropping)
-        .accessibilityElement(children: .ignore).accessibilityLabel("Drop zone").accessibilityHint("Drag a picture, recording or download here to check it. You can also use Choose file.")
+    private func send() {
+        let t = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        model.note = ""; draft = ""
+        if t == model.text { model.showingFile = false; model.check() } else { model.text = t }
     }
 
-    private var input: some View {
-        ZStack(alignment: .topLeading) {
-            TextEditor(text: $model.text)
-                .font(.system(size: 14))
-                .scrollContentBackground(.hidden)
-                .padding(10)
-                .frame(minHeight: 78, maxHeight: 110)
-                .accessibilityLabel("Text to check")
-                .accessibilityHint("Paste a message, link, phone number or Terminal command. Heed describes what to notice and never says whether it is real or fake.")
-                .onChange(of: model.text) { _ in if model.showingFile && model.text.isEmpty { return }; model.showingFile = false; model.check() }
-            if model.text.isEmpty {
-                Text("Paste a message, link, number or command. Never passwords.")
-                    .font(.system(size: 13.5)).foregroundColor(Look.muted).padding(.horizontal, 16).padding(.vertical, 18).allowsHitTesting(false)
+    /// The conversation: what you gave Heed on the right, what it noticed underneath.
+    private var conversation: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if !model.text.isEmpty {
+                HStack { Spacer(minLength: 60)
+                    Text(model.text).font(.system(size: 13)).lineLimit(3).truncationMode(.tail).textSelection(.enabled)
+                        .padding(.horizontal, 14).padding(.vertical, 10)
+                        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.28)))
+                        .accessibilityLabel("What you gave Heed: " + model.text)
+                }
             }
+            if model.busy {
+                bubble {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(model.note.isEmpty ? "Looking at it on this Mac…" : model.note).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
+                        ProgressView().progressViewStyle(.linear).accessibilityLabel("Checking")
+                    }
+                }
+            } else if !model.note.isEmpty {
+                bubble { Text(model.note).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true) }.accessibilityLabel(model.note)
+            }
+            if hasResults, let out = model.outcome, !model.busy { results(out).transition(.opacity.combined(with: .move(edge: .bottom))) }
+            else if !model.busy {
+                if model.text.isEmpty {
+                    bubble {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Got something that feels off?").font(.system(size: 14, weight: .semibold))
+                            Text("Type or paste it below, or drop a file anywhere. I’ll point out what to notice.").font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    dropCard
+                }
+                emptyState
+            }
+            Spacer(minLength: 0)
         }
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.surface))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
+        .frame(maxHeight: .infinity, alignment: .top)
+        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85), value: hasResults)
     }
 
-    private var actions: some View {
-        VStack(spacing: 10) { HStack(spacing: 10) {
-            Button(action: { model.checkClipboard() }) { Label("Paste and check", systemImage: "doc.on.clipboard") }
-                .buttonStyle(HeedButton(prominent: true)).keyboardShortcut("v", modifiers: [.command, .shift]).help("Check what I copied (Shift-Command-V)")
-            Button(action: { model.chooseFile() }) { Label("Choose file…", systemImage: "folder") }
-                .buttonStyle(HeedButton()).disabled(model.busy).keyboardShortcut("o", modifiers: .command).help("Choose a picture, app or download (Command-O)")
-            Button(action: { model.toggleListening() }) { Label(model.listening ? "Stop listening" : "Listen live", systemImage: model.listening ? "stop.circle.fill" : "mic") }
-                .buttonStyle(HeedButton()).keyboardShortcut("l", modifiers: .command).help("Listen live with the microphone (Command-L)")
+    private func bubble<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(nsImage: HeedMark.tile(pixels: 80)).resizable().interpolation(.high).frame(width: 24, height: 24).accessibilityHidden(true)
+            content().padding(.horizontal, 14).padding(.vertical, 10)
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.surface))
+            Spacer(minLength: 24)
         }
-        if model.callAudioOn {
-            Button(action: { model.toggleCallListening() }) { Label(model.listening ? "Stop listening" : "Listen to a call (the other side)", systemImage: model.listening ? "stop.circle.fill" : "phone.arrow.down.left") }
-                .buttonStyle(HeedButton(compact: true)).help("Writes down the sound playing on this Mac, such as the other person on a call. Nothing is saved or sent.")
+    }
+
+    private var dropCard: some View {
+        Button(action: { model.chooseFile() }) {
+            HStack(spacing: 14) {
+                BobbingIcon(name: "arrow.down.doc.fill", size: 20, reduceMotion: reduceMotion)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Drop a picture, voice note or download").font(.system(size: 13, weight: .semibold))
+                    Text("Or click to choose. It is never opened or run.").font(.system(size: 11.5)).foregroundColor(Look.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(14).contentShape(Rectangle())
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.02)))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [6, 5])))
         }
-        HStack(spacing: 10) {
-            Button(action: { model.lookAtScreen(.part) }) { Label("Screen area", systemImage: "viewfinder") }
-                .buttonStyle(HeedButton(compact: true)).disabled(model.busy).keyboardShortcut("s", modifiers: [.command, .shift]).help("Drag a box around something on screen for Heed to read (Shift-Command-S)")
-            Button(action: { model.lookAtScreen(.window) }) { Label("A window", systemImage: "macwindow") }
-                .buttonStyle(HeedButton(compact: true)).disabled(model.busy).help("Click an app or browser window for Heed to read. For a browser tab, click the window showing it.")
-            Button(action: { model.lookAtScreen(.whole) }) { Label("Whole screen", systemImage: "display") }
-                .buttonStyle(HeedButton(compact: true)).disabled(model.busy).help("Heed reads everything on your screen once")
-        } }
+        .buttonStyle(.plain).disabled(model.busy).accessibilityLabel("Drop a file here, or choose one")
+    }
+
+    private var chips: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Button(action: { model.checkClipboard() }) { Label("Paste", systemImage: "doc.on.clipboard") }
+                    .buttonStyle(HeedButton(compact: true)).keyboardShortcut("v", modifiers: [.command, .shift]).help("Check what I copied (Shift-Command-V)")
+                Button(action: { model.lookAtScreen(.part) }) { Label("Screen area", systemImage: "viewfinder") }
+                    .buttonStyle(HeedButton(compact: true)).disabled(model.busy).keyboardShortcut("s", modifiers: [.command, .shift]).help("Drag a box around something on screen for Heed to read")
+                Button(action: { model.lookAtScreen(.window) }) { Label("Window", systemImage: "macwindow") }
+                    .buttonStyle(HeedButton(compact: true)).disabled(model.busy).help("Click an app or browser window for Heed to read")
+                Button(action: { model.lookAtScreen(.whole) }) { Label("Screen", systemImage: "display") }
+                    .buttonStyle(HeedButton(compact: true)).disabled(model.busy).help("Heed reads everything on your screen once")
+            }
+            if model.callAudioOn {
+                Button(action: { model.toggleCallListening() }) { Label(model.listening ? "Stop listening" : "Listen to a call (the other side)", systemImage: model.listening ? "stop.circle.fill" : "phone.arrow.down.left") }
+                    .buttonStyle(HeedButton(compact: true)).help("Writes down the sound playing on this Mac, such as the other person on a call. Nothing is saved or sent.")
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// The message box at the bottom, like a chat. Return sends.
+    private var composer: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            roundIcon("paperclip", "Choose a file (Command-O)") { model.chooseFile() }.keyboardShortcut("o", modifiers: .command)
+            TextField("Message Heed… never passwords", text: $draft, axis: .vertical)
+                .textFieldStyle(.plain).font(.system(size: 14)).lineLimit(1...5).padding(.vertical, 6)
+                .onSubmit(send)
+                .accessibilityLabel("Text to check").accessibilityHint("Type or paste a message, link, phone number or command, then press Return.")
+            roundIcon(model.listening ? "stop.fill" : "mic.fill", "Listen live (Command-L)") { model.toggleListening() }.keyboardShortcut("l", modifiers: .command)
+            Button(action: send) {
+                Image(systemName: "arrow.up").font(.system(size: 14, weight: .bold))
+                    .foregroundColor(draft.isEmpty ? Look.muted : .white).frame(width: 30, height: 30)
+                    .background(Circle().fill(draft.isEmpty ? Look.fill : Color(red: 0.271, green: 0.455, blue: 0.961)))
+            }.buttonStyle(.plain).disabled(draft.isEmpty).help("Check it").accessibilityLabel("Check it")
+        }
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Look.surface))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(draft.isEmpty ? Look.line : Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.6), lineWidth: 1))
+    }
+
+    private func roundIcon(_ name: String, _ label: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) { Image(systemName: name).font(.system(size: 14)).foregroundColor(Look.ink).frame(width: 30, height: 30).background(Circle().fill(Look.fill)) }
+            .buttonStyle(.plain).help(label).accessibilityLabel(label)
     }
 
     private var emptyState: some View {
@@ -611,7 +726,7 @@ struct ContentView: View {
             .padding(.top, 4).accessibilityElement(children: .combine)
             }
         }
-        .padding(.top, 4).frame(maxWidth: .infinity, alignment: .topLeading) }.frame(maxHeight: .infinity)
+        .padding(.top, 4).frame(maxWidth: .infinity, alignment: .topLeading) }.frame(maxHeight: .infinity).opacity(model.text.isEmpty ? 1 : 0)
     }
 
     private func results(_ out: Outcome) -> some View {
@@ -807,20 +922,24 @@ struct ContentView: View {
             .buttonStyle(.plain).onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
     }
 
+    /// Everything is in plain sight: no "More" menu to open.
     private var footer: some View {
-        HStack(spacing: 14) {
-            if model.outcome != nil && !panelOpen { quietLink(model.copied ? "Copied" : "Copy summary") { model.copySummary() } }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 14) {
+                quietLink(model.askCopied ? "Note copied" : "Ask someone I trust") { model.copyAskNote() }
+                quietLink("Already clicked or paid?") { model.showAfter.toggle(); model.showPrivacy = false; model.showSetup = false }
+                Spacer(minLength: 0)
+                if model.outcome != nil && !panelOpen { quietLink(model.copied ? "Copied" : "Copy summary") { model.copySummary() } }
+            }
             if model.redirectsOn && model.firstLink != nil { quietLink(model.tracing ? "Following…" : "Where does this link go?") { model.traceLink() } }
-            quietLink(model.askCopied ? "Note copied" : "Ask someone I trust") { model.copyAskNote() }
-            Menu {
-                Button("Already clicked or paid?") { model.showAfter.toggle(); model.showPrivacy = false; model.showSetup = false }
-                Button("Who can see this Mac?") { model.showPrivacy.toggle(); model.showAfter = false; model.showSetup = false }
-                Button(model.planCopied ? "Family plan copied" : "Copy a family plan") { model.copyFamilyPlan() }
-                Button("Settings…") { NotificationCenter.default.post(name: .heedOpenSettings, object: nil) }
-            } label: { Text("More").font(.system(size: 12, weight: .medium)).foregroundColor(Look.accent.opacity(0.9)) }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            Spacer(minLength: 0)
-            Link("StillSentry", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 11)).foregroundColor(Look.muted).lineLimit(1).fixedSize()
+            HStack(spacing: 14) {
+                quietLink("Who can see this Mac?") { model.showPrivacy.toggle(); model.showAfter = false; model.showSetup = false }
+                quietLink(model.planCopied ? "Plan copied" : "Family plan") { model.copyFamilyPlan() }
+                quietLink("Settings") { NotificationCenter.default.post(name: .heedOpenSettings, object: nil) }
+                quietLink("About") { NotificationCenter.default.post(name: .heedAbout, object: nil) }
+                Spacer(minLength: 0)
+                Link("StillSentry", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 11)).foregroundColor(Look.muted).lineLimit(1).fixedSize()
+            }
         }
     }
 }
