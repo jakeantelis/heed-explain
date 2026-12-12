@@ -66,6 +66,20 @@ if CommandLine.arguments.contains("--selftest") {
         print((ok ? "ok   " : "FAIL ") + "file, " + label + ": " + (out.headline ?? "nothing"))
         if !ok { failed = true }
     }
+    // Live listening: speak a scam message to a file, then feed it through the same path the microphone uses.
+    let spoken = tmp.appendingPathComponent("spoken.aiff")
+    let say = Process(); say.executableURL = URL(fileURLWithPath: "/usr/bin/say")
+    say.arguments = ["-o", spoken.path, "Hello, this is your bank. Your account has been suspended. Please buy gift cards right now and do not tell anyone about this call."]
+    try? say.run(); say.waitUntilExit()
+    if #available(macOS 26.0, *) {
+        do {
+            let heard = try await LiveListener().transcribe(file: spoken)
+            let out = engine.run(heard)
+            let ok = heard.lowercased().contains("gift cards") && (out?.headline ?? "").contains("things worth a second look")
+            print((ok ? "ok   " : "FAIL ") + "live listening path: \"" + heard.prefix(70) + "\" -> " + (out?.headline ?? "nothing"))
+            if !ok { failed = true }
+        } catch { print("FAIL live listening: \(error)"); failed = true }
+    } else { print("skip live listening: needs macOS 26") }
     try? FileManager.default.removeItem(at: tmp)
     print(failed ? "FAIL" : "PASS: the same engine runs in the Mac app, and pictures and downloads are read on this Mac")
     exit(failed ? 1 : 0)

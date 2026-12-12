@@ -22,6 +22,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHumanReadableCopyright</key><string>MIT licence. Made by StillSentry.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Heed listens only when you press Listen live. It writes down what is said on this Mac so it can point out things to notice. Nothing is recorded or sent anywhere.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Heed uses Apple's on-device speech recognition to write down what you ask it to listen to. Nothing leaves this Mac.</string>
   <key>NSServices</key>
   <array>
     <dict>

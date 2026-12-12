@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import AVFoundation
 
 // Same family as the StillSentry app: graphite with a sea-green tint, Heed's gold underline as its own signature.
 enum Look {
@@ -21,6 +22,8 @@ final class Model: ObservableObject {
     @Published var note = ""
     @Published var busy = false
     @Published var showingFile = false
+    @Published var listening = false
+    private var listener: AnyObject?
     var pickerOpen = false
     let engine = Engine()
 
@@ -66,6 +69,51 @@ final class Model: ObservableObject {
         }
     }
 
+
+    /// Listen live: only when you press the button and macOS has allowed the microphone. Nothing is saved or sent.
+    func toggleListening() {
+        if listening { stopListening(); return }
+        guard #available(macOS 26.0, *) else {
+            note = "Listening live needs macOS 26 or newer (it uses Apple's on-device speech engine). The rest of Heed works on this Mac."
+            return
+        }
+        guard Bundle.main.object(forInfoDictionaryKey: "NSMicrophoneUsageDescription") != nil else {
+            note = "Listening needs the Heed app. Build it with mac/make-app.sh and open it from Applications."
+            return
+        }
+        AVCaptureDevice.requestAccess(for: .audio) { granted in
+            DispatchQueue.main.async {
+                guard granted else { self.note = "Heed needs the microphone to listen. You can allow it in System Settings, Privacy and Security, Microphone."; return }
+                self.beginListening()
+            }
+        }
+    }
+
+    private func beginListening() {
+        guard #available(macOS 26.0, *) else { return }
+        let live = LiveListener()
+        live.onText = { [weak self] words in
+            guard let self = self, self.listening else { return }
+            self.showingFile = false; self.text = words; self.check()
+        }
+        listener = live; listening = true; showingFile = false; outcome = nil; text = ""
+        note = "Listening… the words are written on this Mac and nothing is saved or sent. Tell anyone on the call that you are listening."
+        Task {
+            do { try await live.start() } catch {
+                await MainActor.run { self.listening = false; self.listener = nil; self.note = "Heed could not start listening (" + String(describing: error).prefix(80) + ")." }
+            }
+        }
+    }
+
+    func stopListening() {
+        guard #available(macOS 26.0, *), let live = listener as? LiveListener else { listening = false; listener = nil; return }
+        listener = nil
+        Task {
+            await live.stop()
+            await MainActor.run { self.listening = false; self.note = "Stopped listening. These words were written on this Mac and may contain mistakes, and Heed checks what is said, not whether a voice is real." }
+        }
+    }
+
     /// Pictures are read for words or a QR code. Apps, disk images and installers are checked for who signed them.
     func checkAnything(url: URL) {
         let ext = url.pathExtension.lowercased()
@@ -105,7 +153,7 @@ final class Model: ObservableObject {
         copied = true
     }
 
-    func clear() { showingFile = false; text = ""; outcome = nil; copied = false; note = "" }
+    func clear() { if listening { stopListening() }; showingFile = false; text = ""; outcome = nil; copied = false; note = "" }
 }
 
 struct ContentView: View {
@@ -145,6 +193,10 @@ struct ContentView: View {
                 }
                 .controlSize(.large).disabled(model.busy)
             }
+            Button(action: { model.toggleListening() }) {
+                Text(model.listening ? "Stop listening" : "Listen live (microphone)").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
+            }
+            .controlSize(.large).tint(model.listening ? Look.gold : nil)
             if !model.note.isEmpty {
                 Text(model.note).font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }

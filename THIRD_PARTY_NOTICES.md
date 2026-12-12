@@ -63,7 +63,7 @@ Every other borrowed file, list or library goes here with its name, link, author
 
 ## Apple frameworks (Mac app)
 
-- The Mac app uses frameworks that ship with macOS: JavaScriptCore (runs the shared engine), Vision (reads words and QR codes in pictures), AppKit and SwiftUI (the window), and Apple's own command-line tools `codesign`, `spctl`, `pkgutil` and `xattr` (read signing and download information). No third-party code is included for these. "Apple", "macOS" and the tool names belong to Apple Inc.; Heed is not made or endorsed by Apple.
+- The Mac app uses frameworks that ship with macOS: JavaScriptCore (runs the shared engine), Vision (reads words and QR codes in pictures), Speech (on-device speech recognition for Listen live), AppKit and SwiftUI (the window), and Apple's own command-line tools `codesign`, `spctl`, `pkgutil` and `xattr` (read signing and download information). No third-party code is included for these. "Apple", "macOS" and the tool names belong to Apple Inc.; Heed is not made or endorsed by Apple.
 
 ## Build and test tools (not shipped inside Heed)
 
