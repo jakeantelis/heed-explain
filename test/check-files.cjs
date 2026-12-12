@@ -124,6 +124,19 @@ for (let i = 0; i < 300; i++) {
 // A truncated EXIF block with huge claimed counts is survived.
 checkFile(bytes([0xff, 0xd8, 0xff, 0xe1, 0, 40, ...str('Exif'), 0, 0, 0x49, 0x49, 0x2a, 0, 8, 0, 0, 0, 0xff, 0xff, 1, 0, 2, 0, 0xff, 0xff, 0xff, 0x7f]));
 
+
+// Everyday commands get a one-line description from tldr-pages, with credit and a safety hedge.
+const { explain } = require('../src/paste-check.js');
+const tl = require('../src/data/tldr-data.js');
+assert.ok(Object.keys(tl).length > 150);
+const e = explain('jq . data.json');
+assert.match(e.steps[0].notes.join(' '), /Description from tldr-pages/);
+assert.match(e.steps[0].notes.join(' '), /does not say whether this particular use is safe/);
+assert.equal(e.steps[0].unknown, false);
+assert.match(explain('zzqx --flag').steps[0].notes.join(' '), /don’t recognise/);
+const tsrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'data', 'tldr-data.js'), 'utf8');
+assert.match(tsrc, /CC BY 4\.0/); assert.match(fs.readFileSync(path.join(__dirname, '..', 'THIRD_PARTY_NOTICES.md'), 'utf8'), /tldr-pages/);
+
 // No network or storage calls in the reader.
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'file-check.js'), 'utf8');
 assert.doesNotMatch(src, /\b(fetch|XMLHttpRequest|WebSocket|localStorage|sessionStorage|indexedDB|innerHTML|eval|sendBeacon)\b/);

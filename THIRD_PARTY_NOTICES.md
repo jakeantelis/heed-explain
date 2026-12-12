@@ -20,3 +20,12 @@
 - Changes: only entries where one non-ASCII character looks like plain letters, digits or a hyphen are kept.
 
 Every other borrowed file, list or library goes here with its name, link, author, licence and what was used, and its licence text is kept alongside it.
+
+## tldr-pages (command descriptions)
+
+- Used for: the one-line description of everyday commands in the Command check (`src/data/tldr-data.js`).
+- Source: https://github.com/tldr-pages/tldr
+- Copyright © 2014—present the tldr-pages team and contributors.
+- Licence: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+- Changes: only the first summary line of each page is kept, with formatting removed and long lines shortened. The page text is shown with a credit.
+- Regenerate with `node tools/build-tldr.cjs <checkout>`.

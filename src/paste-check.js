@@ -3,6 +3,8 @@
 // a command to be all right to run.
 (function (root) {
   'use strict';
+  // One-line descriptions of everyday commands (tldr-pages, CC BY 4.0). Empty if the data file is not loaded.
+  const TLDR = root.HeedTldrData || (typeof require === 'function' ? require('./data/tldr-data.js') : {});
 
   const LIMIT = 5000, MAX_DEPTH = 4, MAX_STEPS = 40;
   const LIMITS = 'This describes the text. It cannot tell you whether a command is safe or harmful, and it gives no guarantee either way. Finding nothing does not mean it is safe to run, and finding something does not prove it is harmful. If a web page, pop-up, message or caller told you to paste this, don’t run it. Close the page and ask someone you trust.';
@@ -379,6 +381,8 @@
         if (cmd === 'installer' && seen.downloaded) report('It downloads something and then installs it.');
         if (cmd === 'history' && short(opts, 'c')) report('It clears the record of what you typed.');
         if ((cmd === 'git' && plain[0] && plain[0].v === 'clone') || ['npx', 'npm', 'pip', 'pip3', 'brew'].includes(cmd)) seen.downloaded = true;
+      } else if (Object.prototype.hasOwnProperty.call(TLDR, cmd)) {
+        notes.push(TLDR[cmd] + ' (Description from tldr-pages. It does not say whether this particular use is safe.)');
       } else unknown('I don’t recognise “' + clip(cmd, 60) + '”, so I can’t say what it does.');
 
       for (const r of step.redirects) {
