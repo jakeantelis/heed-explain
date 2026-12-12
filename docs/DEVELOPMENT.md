@@ -1,0 +1,38 @@
+# Heed: development notes
+
+How the project is laid out, how to run it, and the rules the code keeps. Anyone (or any tool) picking this up should read this first.
+
+## What Heed is
+A free, open-source (MIT) tool that explains, in plain words, what to notice in something you give it (a message, link, command, phone number, email details, picture, file or voice). It runs on the device. It never says something is real, fake, safe or a scam, and it never reads anything on its own.
+
+## Layout
+- `src/` the shared engine: plain JavaScript, no dependencies, no platform calls. Runs in the browser and (through JavaScriptCore) in the Mac app. Files: `paste-check.js` (commands), `message-check.js` (messages), `link-check.js` (links, finds addresses even without https://), `phone-check.js`, `header-check.js`, `file-check.js` (photo and sound details), `credentials.js` (content credentials), `qr.js`, `summary.js` (the short summary), `runner.js` (one entry point for apps), `psl.js` and `lookalike.js` plus `src/data/` (generated word and rule lists).
+- `web/` the web page: `index.html`, `app.js`, `styles.css`, `voice.js` (speech to words), `ocr.js` (words in pictures), `vendor/` (bundled libraries, see below). The page's security policy (a meta tag in `index.html`) blocks every outside connection; keep it that way.
+- `mac/` the Mac app (SwiftPM): `Engine.swift` (loads the shared engine in JavaScriptCore), `Views.swift` (window), `main.swift` (menu bar, right-click Services, `--selftest`, `--inspect <file>`, `--snapshot`, `--icon`), `FileInspector.swift` (signing checks for apps, disk images and installers), `PictureReader.swift` (Apple Vision), `LiveListener.swift` (Apple on-device speech, macOS 26+). `mac/build.sh` joins the engine files into `engine.js` and builds; `mac/make-app.sh` makes `mac/dist/Heed.app` (signed ad hoc only).
+- `test/` plain Node tests; `test/fixtures/` sample data (public sample files and generated pictures).
+- `tools/` scripts that fetch or rebuild bundled libraries: `get-voice.sh` (speech engine and model, about 60 MB, not stored in git), `build-c2pa.sh`, `build-ocr.sh`, `build-tldr.cjs`.
+- `licences/`, `licenses/`, `THIRD_PARTY_NOTICES.md` credits and licence texts. `docs/` extra notes.
+
+## Run and test
+```
+npm test                      # all engine and credits tests (needs only Node)
+sh tools/get-voice.sh         # once, to enable voice to words on the web page
+python3 -m http.server -d .   # then open http://localhost:8000/web/ (credits, voice and pictures need http, not file://)
+cd mac && ./build.sh && .build/debug/HeedMac --selftest
+cd mac && ./make-app.sh       # builds mac/dist/Heed.app
+```
+
+## Rules the code keeps (tests check most of them)
+1. No verdict wording. Findings describe clues and always say that finding nothing does not mean something is genuine. `test/check-*.cjs` scan output for forbidden claims.
+2. Nothing leaves the device. No network calls in the page (the security policy and a test enforce this), none in the Mac app.
+3. Only what the user gives it. No reading of messages, files or the microphone on its own; the clipboard is read only on a button press.
+4. Permissive licences only (MIT, Apache-2.0, BSD, Zlib, Unlicense, CC BY with credit, plus the data licences listed in the notices). No GPL, AGPL, non-commercial or no-derivatives code or models. Check model weights too.
+5. Every borrowed piece goes in `THIRD_PARTY_NOTICES.md` the same day, with its licence text under `licences/`. `test/check-credits.cjs` fails if one is missing.
+6. Keep all checking logic in `src/` so the web page and the Mac app cannot drift apart. Platform code only supplies ways to read a picture, a sound or a file.
+7. Wording is plain and kind, with no health or legal claims. New public text gets fact-checked.
+
+## Known limits (state these honestly)
+English only. Reads wording, not meaning. Text read from pictures and speech can contain mistakes. Listen live needs macOS 26 or newer. Speech was tested on computer-made voices, not real calls.
+
+## Git
+Commits are made as the project owner. Run `npm test` and the Mac self-test before committing.
