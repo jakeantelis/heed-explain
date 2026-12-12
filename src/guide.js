@@ -29,6 +29,14 @@
     'It is fine to say: I will call you right back. Real people will understand.'
   ] };
   function planText() { return PLAN.title + '\n\n' + PLAN.items.map((t, i) => (i + 1) + '. ' + t).join('\n') + '\n\nMade with Heed by StillSentry. Nothing about this plan was saved or sent.'; }
-  const api = { TITLE, INTRO, POINTS, LINK, PAUSE, PLAN, planText };
+  // For someone who already clicked, paid or shared something. General steps from official consumer advice; not professional advice.
+  const AFTER = { title: 'Already clicked, paid or shared something?', intro: 'It happens to careful people. Acting quickly helps. These are general steps, not legal or financial advice.', groups: [
+    { when: 'You gave a password or signed in on a page you were sent', steps: ['Change that password now, on the real website. Type the address yourself.', 'Change it everywhere else you used the same password.', 'Turn on two-step sign-in for important accounts.', 'Sign out of other devices if the site lets you.'] },
+    { when: 'You sent money, crypto or gift cards', steps: ['Call your bank or card company right away, using the number on your card or statement. Ask if the payment can be stopped or disputed.', 'For gift cards, call the company on the card and report what happened.', 'Keep the messages, receipts and numbers. Do not send more, even if they promise to fix it.'] },
+    { when: 'You shared a code or an ID number', steps: ['A one-time code works like a password. Contact the company that sent it and tell them.', 'If you gave a Social Security or other ID number, the US government site identitytheft.gov has a step-by-step recovery plan.'] },
+    { when: 'You installed something, opened a file or let someone control your computer', steps: ['Disconnect from the internet and stop the remote-access program.', 'Delete what you installed and run your system updates.', 'From a different device, change important passwords. Ask someone you trust or the maker’s official support for help.'] }
+  ], report: { text: 'Report it (US): reportfraud.ftc.gov', href: 'https://reportfraud.ftc.gov/' }, elsewhere: 'Outside the US, look for your country’s official government fraud-reporting site. Open it yourself, don’t follow a link someone sent you.' };
+  function afterText() { return AFTER.title + '\n\n' + AFTER.intro + '\n\n' + AFTER.groups.map(g => g.when + '\n' + g.steps.map((t, i) => '  ' + (i + 1) + '. ' + t).join('\n')).join('\n\n') + '\n\n' + AFTER.report.text + '\n' + AFTER.elsewhere; }
+  const api = { TITLE, INTRO, POINTS, LINK, PAUSE, PLAN, planText, AFTER, afterText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HeedGuide = api;
 })(typeof window !== 'undefined' ? window : globalThis);

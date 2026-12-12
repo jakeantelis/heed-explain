@@ -193,6 +193,16 @@
     plan.addEventListener('click', async () => { try { await navigator.clipboard.writeText(G.planText()); plan.textContent = 'Copied. Share it in person or by a call you trust.'; } catch (e) { plan.textContent = 'Heed could not copy. Select the text and copy it yourself.'; } });
     card.appendChild(plan);
     left.appendChild(card);
+    addAfter();
+  }
+  // "Already clicked, paid or shared something?" Shown as a closed disclosure so it is there when needed and quiet otherwise.
+  function addAfter() {
+    const A = window.HeedGuide && window.HeedGuide.AFTER; if (!A) return;
+    const d = document.createElement('details'); d.className = 'facts after'; d.style.marginTop = '14px';
+    d.appendChild(make('summary', A.title)); d.appendChild(make('p', A.intro));
+    for (const g of A.groups) { d.appendChild(make('h4', g.when)); const ol = make('ol'); for (const t of g.steps) ol.appendChild(make('li', t)); d.appendChild(ol); }
+    const p = make('p'); const a = make('a', A.report.text); a.href = A.report.href; a.rel = 'noopener noreferrer'; p.appendChild(a); d.appendChild(p); d.appendChild(make('p', A.elsewhere));
+    left.appendChild(d);
   }
   // Screenshot reader: reads the words in a picture on this device, then runs the normal message check on them.
   async function offerOcr(file, seq) {

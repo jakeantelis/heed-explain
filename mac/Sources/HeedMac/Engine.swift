@@ -35,6 +35,16 @@ final class Engine {
         context.objectForKeyedSubscript("heedPlanText")?.call(withArguments: [])?.toString()
     }
 
+    struct AfterHelp: Decodable {
+        struct Group: Decodable, Identifiable { let when: String; let steps: [String]; var id: String { when } }
+        struct Link: Decodable { let text: String; let href: String }
+        let title: String, intro: String, groups: [Group], report: Link, elsewhere: String
+    }
+    func afterHelp() -> AfterHelp? {
+        guard let json = context.objectForKeyedSubscript("heedAfterJSON")?.call(withArguments: [])?.toString(), let data = json.data(using: .utf8) else { return nil }
+        return try? JSONDecoder().decode(AfterHelp.self, from: data)
+    }
+
     func run(_ text: String) -> Outcome? {
         guard let fn = context.objectForKeyedSubscript("heedRunJSON"),
               let json = fn.call(withArguments: [text])?.toString(),

@@ -46,7 +46,10 @@ struct HeedButton: ButtonStyle {
     }
 }
 
-extension Notification.Name { static let heedPickerDone = Notification.Name("heedPickerDone") }
+extension Notification.Name {
+    static let heedPickerDone = Notification.Name("heedPickerDone")
+    static let heedWillCapture = Notification.Name("heedWillCapture")
+}
 
 final class Model: ObservableObject {
     @Published var text = ""
@@ -187,6 +190,28 @@ final class Model: ObservableObject {
         }
     }
 
+    /// The magnifier: you drag a box around any part of the screen with the Mac's own crosshair, and Heed reads what is inside.
+    /// It looks once, only at the box you draw, and keeps nothing. macOS asks for Screen Recording permission the first time.
+    func lookAtScreen() {
+        let path = NSTemporaryDirectory() + "heed-look-" + UUID().uuidString + ".png"
+        busy = true; note = "Drag a box around what you want Heed to look at. Press Esc to cancel."
+        NotificationCenter.default.post(name: .heedWillCapture, object: nil)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let task = Process()
+            task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            task.arguments = ["-i", "-s", "-x", path]
+            try? task.run(); task.waitUntilExit()
+            let image = NSImage(contentsOfFile: path)
+            try? FileManager.default.removeItem(atPath: path)
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .heedPickerDone, object: nil)
+                self.busy = false
+                if let image = image, image.isValid { self.checkPicture(image) }
+                else { self.note = "Nothing was captured. If you drew a box, allow Heed in System Settings, Privacy and Security, Screen Recording, then try again." }
+            }
+        }
+    }
+
     /// Looks at a downloaded app, installer or disk image with Apple's own tools. Nothing is opened or run.
     func checkFile(url: URL) {
         busy = true; copied = false; showingFile = true; text = ""; outcome = nil
@@ -215,6 +240,7 @@ final class Model: ObservableObject {
     }
 
     @Published var planCopied = false
+    @Published var showAfter = false
 
     func copySummary() {
         guard let summary = outcome?.summary else { return }
@@ -230,7 +256,7 @@ final class Model: ObservableObject {
         planCopied = true
     }
 
-    func clear() { if listening { stopListening() }; showingFile = false; text = ""; outcome = nil; copied = false; note = "" }
+    func clear() { if listening { stopListening() }; showAfter = false; showingFile = false; text = ""; outcome = nil; copied = false; note = "" }
 }
 
 struct ContentView: View {
@@ -250,13 +276,13 @@ struct ContentView: View {
                 if !model.note.isEmpty {
                     Text(model.note).font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true).accessibilityLabel(model.note)
                 }
-                if hasResults, let out = model.outcome { results(out) } else { emptyState }
+                if model.showAfter { afterView } else if hasResults, let out = model.outcome { results(out) } else { emptyState }
                 disclaimer
                 footer
             }
             .padding(22)
         }
-        .frame(minWidth: 420, idealWidth: 480, maxWidth: .infinity, minHeight: 540, idealHeight: 720, maxHeight: .infinity)
+        .frame(minWidth: 440, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 760, maxHeight: .infinity)
         .foregroundColor(Look.ink)
         .preferredColorScheme(.dark)
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
@@ -287,7 +313,7 @@ struct ContentView: View {
                 .font(.system(size: 13.5, design: .monospaced))
                 .scrollContentBackground(.hidden)
                 .padding(10)
-                .frame(minHeight: 96, maxHeight: 130)
+                .frame(minHeight: 78, maxHeight: 110)
                 .accessibilityLabel("Text to check")
                 .accessibilityHint("Paste a message, link, phone number or Terminal command. Heed describes what to notice and never says whether it is real or fake.")
                 .onChange(of: model.text) { _ in if model.showingFile && model.text.isEmpty { return }; model.showingFile = false; model.check() }
@@ -301,7 +327,7 @@ struct ContentView: View {
     }
 
     private var actions: some View {
-        HStack(spacing: 10) {
+        VStack(spacing: 10) { HStack(spacing: 10) {
             Button(action: { model.checkClipboard() }) { Label("Check copied", systemImage: "doc.on.clipboard") }
                 .buttonStyle(HeedButton(prominent: true)).keyboardShortcut("v", modifiers: [.command, .shift]).help("Check what I copied (Shift-Command-V)")
             Button(action: { model.chooseFile() }) { Label("Choose file…", systemImage: "folder") }
@@ -309,10 +335,14 @@ struct ContentView: View {
             Button(action: { model.toggleListening() }) { Label(model.listening ? "Stop listening" : "Listen live", systemImage: model.listening ? "stop.circle.fill" : "mic") }
                 .buttonStyle(HeedButton()).keyboardShortcut("l", modifiers: .command).help("Listen live with the microphone (Command-L)")
         }
+        HStack(spacing: 10) {
+            Button(action: { model.lookAtScreen() }) { Label("Look at part of my screen", systemImage: "magnifyingglass") }
+                .buttonStyle(HeedButton()).disabled(model.busy).keyboardShortcut("s", modifiers: [.command, .shift]).help("Drag a box around something on screen for Heed to read (Shift-Command-S)")
+        } }
     }
 
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        ScrollView { VStack(alignment: .leading, spacing: 14) {
             Text("What Heed does").font(.system(size: 12, weight: .semibold)).foregroundColor(Look.accent).tracking(1.2).textCase(.uppercase)
             ForEach([("text.alignleft", "Paste something you were sent", "A message, link, phone number or Terminal command."),
                      ("photo.on.rectangle", "Drop a picture or a download", "Heed reads it on this Mac and never opens or runs it."),
@@ -334,9 +364,8 @@ struct ContentView: View {
                     .font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, 4).accessibilityElement(children: .combine)
-            Spacer(minLength: 0)
         }
-        .padding(.top, 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.top, 4).frame(maxWidth: .infinity, alignment: .topLeading) }.frame(maxHeight: .infinity)
     }
 
     private func results(_ out: Outcome) -> some View {
@@ -365,6 +394,31 @@ struct ContentView: View {
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
+    private var afterView: some View {
+        let help = model.engine?.afterHelp()
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(help?.title ?? "Already clicked, paid or shared something?").font(.system(size: 15, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
+                Text(help?.intro ?? "").font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                ForEach(help?.groups ?? []) { g in
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(g.when).font(.system(size: 13.5, weight: .semibold))
+                        ForEach(Array(g.steps.enumerated()), id: \.offset) { i, step in
+                            Text("\(i + 1). " + step).font(.system(size: 12.5)).foregroundColor(Look.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
+                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
+                    .accessibilityElement(children: .combine)
+                }
+                if let r = help?.report, let url = URL(string: r.href) { Link(r.text, destination: url).font(.system(size: 12.5, weight: .semibold)).foregroundColor(Look.gold) }
+                Text(help?.elsewhere ?? "").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxHeight: .infinity)
+    }
+
     private var disclaimer: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "info.circle").font(.system(size: 14)).foregroundColor(Look.gold).padding(.top, 1)
@@ -381,13 +435,15 @@ struct ContentView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 8) {
-            if model.outcome != nil {
-                Button(model.copied ? "Copied" : "Copy summary") { model.copySummary() }.buttonStyle(HeedButton(compact: true))
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                if model.outcome != nil {
+                    Button(model.copied ? "Copied" : "Copy summary") { model.copySummary() }.buttonStyle(HeedButton(compact: true))
+                }
+                Button(model.planCopied ? "Family plan copied" : "Copy a family plan") { model.copyFamilyPlan() }.buttonStyle(HeedButton(compact: true))
+                Button(model.showAfter ? "Back" : "Already clicked or paid?") { model.showAfter.toggle() }.buttonStyle(HeedButton(compact: true))
             }
-            Button(model.planCopied ? "Family plan copied" : "Copy a family plan") { model.copyFamilyPlan() }.buttonStyle(HeedButton(compact: true))
-            Spacer()
-            Link("StillSentry Mac app: coming soon", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 11)).foregroundColor(Look.muted).lineLimit(1).minimumScaleFactor(0.75)
+            Link("StillSentry Mac app: coming soon", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 11)).foregroundColor(Look.muted)
         }
     }
 }

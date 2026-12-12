@@ -118,7 +118,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLi
     }
     let host = NSHostingView(rootView: ContentView(model: model))
     host.appearance = NSAppearance(named: .darkAqua)
-    let size = NSSize(width: 480, height: 720)
+    let size = NSSize(width: 500, height: 760)
     host.frame = NSRect(origin: .zero, size: size)
     host.layoutSubtreeIfNeeded()
     guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { print("FAIL: no bitmap"); exit(1) }
@@ -141,6 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.action = #selector(toggle)
         Self.buildMenu()
         registerHotKey()
+        NotificationCenter.default.addObserver(forName: .heedWillCapture, object: nil, queue: .main) { [weak self] _ in self?.window?.orderOut(nil) }
         NotificationCenter.default.addObserver(forName: .heedPickerDone, object: nil, queue: .main) { [weak self] _ in self?.window?.makeKeyAndOrderFront(nil) }
         NSApp.servicesProvider = self // right-click or Services menu: "Check with Heed"
         NSUpdateDynamicServices()
@@ -166,8 +167,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             w.appearance = NSAppearance(named: .darkAqua)
             w.backgroundColor = NSColor(calibratedRed: 0.043, green: 0.055, blue: 0.051, alpha: 1)
             w.isReleasedWhenClosed = false
-            w.contentMinSize = NSSize(width: 420, height: 540)
-            w.setContentSize(NSSize(width: 480, height: 720))
+            w.contentMinSize = NSSize(width: 440, height: 560)
+            w.setContentSize(NSSize(width: 500, height: 760))
             if !w.setFrameUsingName("HeedMainWindow") { w.center() }
             w.setFrameAutosaveName("HeedMainWindow")
             window = w

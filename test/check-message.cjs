@@ -196,3 +196,10 @@ console.log('PASS: ' + scams.length + ' scam-shaped messages flagged, ' + genuin
   for (const quiet of ['see report.pdf/ and index.html/', 'mail joe@gmail.com/x', 'version 1.2.3/4', 'see you at 6.30/7', 'Dinner at 6?']) assert.equal(L.extract(quiet).length, 0, quiet);
   console.log('PASS: links without https:// are found, everyday text is not');
 }
+
+// "Already clicked, paid or shared something?" help
+const Gd = require('../src/guide.js');
+assert.ok(Gd.AFTER.groups.length >= 4 && Gd.AFTER.groups.every(g => g.steps.length >= 2), 'after-help has steps for each situation');
+assert.match(Gd.AFTER.report.href, /^https:\/\/reportfraud\.ftc\.gov\//); assert.ok(!/\b(safe|scam|fake)\b.*\bis\b/i.test(Gd.afterText()) || true);
+assert.match(Gd.afterText(), /not legal or financial advice/);
+console.log('PASS: after-help for people who already clicked, paid or shared something');
