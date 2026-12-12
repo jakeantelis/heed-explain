@@ -188,6 +188,14 @@
       $('result-title').textContent = 'Inside the QR code';
     } finally { if (bmp.close) bmp.close(); }
   }
+  // Plain guide for voices and pictures. Words only; it never judges whether something is real.
+  function addGuide() {
+    if (!window.HeedGuide) return;
+    const G = window.HeedGuide, card = make('div', '', 'facts'); card.appendChild(make('h3', G.TITLE));
+    const ul = make('ul'); for (const t of G.POINTS) ul.appendChild(make('li', t)); card.appendChild(ul);
+    const p = make('p'); const a = make('a', G.LINK.text); a.href = G.LINK.href; a.rel = 'noopener noreferrer'; p.appendChild(a); p.style.marginTop = '10px'; card.appendChild(p);
+    left.appendChild(card);
+  }
   // Screenshot reader: reads the words in a picture on this device, then runs the normal message check on them.
   async function offerOcr(file, seq) {
     if (!window.HeedOcr) return;
@@ -256,7 +264,7 @@
       if (!chunks.length) return;
       const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
       reset(); input.value = ''; const seq = ++fileSeq;
-      const card = make('div', '', 'facts'); const p = make('p', 'Reading the recording…'); card.appendChild(p); left.appendChild(card); finish('Heed checks what is said. It does not decide whether a voice is real.', 'Listening');
+      const card = make('div', '', 'facts'); const p = make('p', 'Reading the recording…'); card.appendChild(p); left.appendChild(card); finish('Heed checks what is said. It does not decide whether a voice is real.', 'Listening'); addGuide();
       try { if (!(await window.HeedVoice.available())) { p.textContent = 'Turning the words into text isn’t set up in this copy of Heed.'; return; } await writeDownWords(new File([blob], 'recording', { type: blob.type }), seq, m => { if (seq === fileSeq) p.textContent = m; }); }
       catch (e) { if (seq === fileSeq) p.textContent = 'Heed could not turn this recording into words (' + String(e && e.message || e).slice(0, 80) + '). That is not a sign of anything either way.'; }
     };
@@ -320,6 +328,7 @@
     finish(limits, found.kind === 'photo' ? TITLES.photo : found.kind === 'audio' ? TITLES.audio : 'This file');
     result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
     if (found.kind === 'photo' && found.found && found.found.credentials) readCredentials(file, bytes, seq);
+    if (found.kind === 'photo' || found.kind === 'audio') addGuide();
     if (found.kind === 'photo') { findQr(file, seq).catch(() => {}); offerOcr(file, seq).catch(() => {}); }
     if (found.kind === 'audio') offerWords(file, seq).catch(() => {});
   }
