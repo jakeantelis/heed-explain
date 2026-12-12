@@ -4,58 +4,62 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Heed: the pause before you click, tap or paste</title>
-<meta name="description" content="Paste a message, link or Terminal command and Heed points out what to notice, in plain words. It reads the text on your device. Nothing is run, sent or saved.">
-<meta name="color-scheme" content="light dark">
+<meta name="description" content="Paste a message, link or Terminal command, or drop a photo or voice note, and Heed points out what to notice, in plain words. It reads on your device. Nothing is run, sent or saved.">
+<meta name="color-scheme" content="dark light">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="bar">
-  <a class="mark" href="./" aria-label="Heed"><img src="icon.svg" alt="" width="26" height="26">Heed</a>
+  <a class="mark" href="./" aria-label="Heed"><img src="icon.svg" alt="" width="30" height="30"><span>Heed</span></a>
   <nav class="nav" aria-label="StillSentry">
     <a href="https://stillsentry.com/learn/">Learn</a>
     <a href="https://stillsentry.com/training/">Training</a>
     <button id="size" class="size" type="button" aria-pressed="false" title="Larger text">A<span aria-hidden="true">+</span><span class="sr">Larger text</span></button>
-    <a class="from" href="https://stillsentry.com">A StillSentry tool <span aria-hidden="true">→</span></a>
   </nav>
 </header>
 
 <main>
   <section class="hero">
-    <p class="eyebrow">Plain-words check for messages, links and commands</p>
-    <h1>The pause before<br>you click, tap<br>or paste.</h1>
-    <p class="lede">Got a message, link or command that feels off? Put it here first. Heed reads it on your device and points out, in plain words, what to notice.</p>
+    <h1>The pause before you click, tap or paste.</h1>
+    <p class="lede">Something feel off? Put it here first. Heed reads it on your device and points out what to notice, in plain words.</p>
   </section>
 
-  <section class="workbench" aria-label="Explain a command">
-    <div class="card input-card">
-      <div class="tabs" role="tablist" aria-label="What to check">
-        <button class="tab" role="tab" aria-selected="true" data-mode="message" type="button">Message</button>
-        <button class="tab" role="tab" aria-selected="false" data-mode="link" type="button">Link</button>
-        <button class="tab" role="tab" aria-selected="false" data-mode="command" type="button">Command</button>
-      </div>
-      <label for="cmd" class="label" id="label">Paste a text or email</label>
-      <textarea id="cmd" spellcheck="false" autocomplete="off" autocapitalize="off" rows="4"></textarea>
+  <section class="workbench" aria-label="Check something">
+    <div class="card input-card" id="dropzone">
+      <label for="cmd" class="sr" id="label">Paste a message, link or command</label>
+      <textarea id="cmd" spellcheck="false" autocomplete="off" autocapitalize="off" rows="4" placeholder="Paste a message, link or Terminal command…"></textarea>
+      <div class="drop-hint" aria-hidden="true">Drop a photo or voice note here</div>
       <div class="actions">
-        <button id="go" class="btn primary" type="button">Check it <kbd>⌘↵</kbd></button>
+        <button id="pick" class="btn primary" type="button">Choose a photo or voice note</button>
+        <input id="file" type="file" accept="image/*,audio/*,.m4a,.mp3,.wav,.heic" hidden>
         <button id="clear" class="btn quiet" type="button">Clear</button>
         <span class="spacer"></span>
-        <span class="try-label">Try an example</span>
-        <span id="chips" class="chips"></span>
+        <span class="seg" role="group" aria-label="What Heed is reading it as">
+          <button class="tab" aria-pressed="true" data-mode="message" type="button">Message</button>
+          <button class="tab" aria-pressed="false" data-mode="link" type="button">Link</button>
+          <button class="tab" aria-pressed="false" data-mode="command" type="button">Command</button>
+        </span>
       </div>
-      <p class="hint">Clues, not answers. Heed can’t prove anything is real or fake.</p>
+      <div class="try"><span class="try-label">Try an example</span><span id="chips" class="chips"></span></div>
     </div>
+
+    <ul class="assure-line" aria-label="How Heed works">
+      <li>Stays on your device</li>
+      <li>Clues, not verdicts</li>
+      <li>Nothing saved</li>
+    </ul>
 
     <div id="result" class="result" aria-live="polite" hidden>
       <div class="result-head">
         <h2 id="result-title">What to notice</h2>
-        <p class="proof" id="proof">Nothing leaves this page.</p>
         <button id="copy" class="btn quiet copy" type="button">Copy a short summary</button>
       </div>
+      <p class="headline" id="headline"></p>
 
       <div class="assurance" role="note">
         <strong>This is not a verdict.</strong>
-        <p>Heed can’t tell you whether something is real or fake, and it can’t promise either way. If it finds nothing, that doesn’t mean the message, link or command is genuine. If it finds something, that doesn’t prove it’s a scam. Use it as a prompt to pause, then check another way: contact the company or person using a number or website you already have.</p>
+        <p id="assure-text">Heed can’t tell you whether something is real or fake, and it can’t promise either way. If it finds nothing, that doesn’t mean the message, link or command is genuine. If it finds something, that doesn’t prove it’s a scam. Use it as a prompt to pause, then check another way: contact the company or person using a number or website you already have.</p>
       </div>
 
       <div class="grid">
@@ -67,9 +71,14 @@
         </aside>
       </div>
 
+      <div class="listen" id="listen" hidden>
+        <h3>What to listen for</h3>
+        <ul id="clues"></ul>
+      </div>
+
       <div class="instead">
-        <h3>If someone is pressuring you</h3>
-        <ol>
+        <h3 id="instead-title">If someone is pressuring you</h3>
+        <ol id="instead-list">
           <li><strong>Don’t reply, click or run it.</strong> Close the message or page.</li>
           <li><strong>Ask someone you trust</strong> to look first, or contact the company using a number or site you already have.</li>
           <li><strong>Take your time.</strong> Real help never rushes you.</li>
@@ -77,8 +86,8 @@
         <a class="more" href="https://stillsentry.com/learn/">Learn why scammers ask for this <span aria-hidden="true">→</span></a>
       </div>
 
-      <div class="already">
-        <h3>Already clicked, paid or shared a code?</h3>
+      <details class="already">
+        <summary>Already clicked, paid or shared a code?</summary>
         <p>It happens to careful people. Act quickly and calmly: call your bank or card company using the number on your card, and change the password for that account from a device you trust.</p>
         <ul>
           <li><a href="https://stillsentry.com/learn/#web-giftcard">Paid with gift cards</a></li>
@@ -86,7 +95,7 @@
           <li><a href="https://stillsentry.com/learn/#remote-access-sessions">Let someone onto your computer</a></li>
           <li><a href="https://stillsentry.com/learn/#attack-phishing">Clicked a link</a></li>
         </ul>
-      </div>
+      </details>
     </div>
   </section>
 
@@ -101,14 +110,14 @@
   </section>
 
   <section class="trust" aria-label="How Heed works">
-    <div><h3>Nothing leaves your device</h3><p>Heed reads the text in this page. It never runs a command, sends it anywhere or saves it.</p></div>
-    <div><h3>Clues, not verdicts</h3><p>Heed can’t tell real from fake and can’t promise either way. It can miss things or get them wrong, and it will never say a message, link or command is safe.</p></div>
+    <div><h3>Nothing leaves your device</h3><p id="proof">Heed reads what you give it in this page. It never runs a command, sends anything anywhere or saves it.</p></div>
+    <div><h3>Clues, not verdicts</h3><p>Heed can’t tell real from fake and can’t promise either way. It can miss things or get them wrong, and it will never say a message, link, command, photo or voice is safe.</p></div>
     <div><h3>Plain words</h3><p>Short sentences, no jargon. Made to be easy to read when you’re worried.</p></div>
   </section>
 </main>
 
 <footer class="foot">
-  <p class="limits" id="limits">This describes the text. It is not a safety check, and it can miss things or get them wrong.</p>
+  <p class="limits" id="limits">This describes the text. It cannot tell you whether a message is real or fake, and it gives no guarantee either way.</p>
   <p class="free">Heed is free and open source (MIT licence).</p>
   <p class="made">Made by <a href="https://stillsentry.com">StillSentry</a>, an Antelis Labs product. <a href="https://stillsentry.com/learn/">Learn</a> · <a href="https://stillsentry.com/guides/">Guides</a> · <a href="https://stillsentry.com/training/">Training</a> · <a href="https://stillsentry.com/tips/">Tips</a></p>
 </footer>
@@ -121,6 +130,7 @@
 <script src="../src/message-check.js"></script>
 <script src="../src/summary.js"></script>
 <script src="../src/paste-check.js"></script>
+<script src="../src/file-check.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

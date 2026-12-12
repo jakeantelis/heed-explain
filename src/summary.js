@@ -18,6 +18,11 @@
       });
       for (const l of found.links || []) lines.push('Link: ' + clip(l.text, 80) + (l.site ? ' (the website is really ' + l.site + ')' : '') + '. ' + l.notes.join(' '));
       for (const g of found.general || []) lines.push(g);
+    } else if (mode === 'file') {
+      // Notes only. The details inside a file (such as a place) are never copied.
+      lines.push('Heed looked at a ' + (found.kind === 'audio' ? 'recording' : found.kind === 'photo' ? 'picture' : 'file') + (found.format ? ' (' + found.format + ')' : '') + ':');
+      for (const n of found.notes) lines.push('- ' + n);
+      for (const n of found.next || []) lines.push('- ' + n);
     } else if (mode === 'link') {
       lines.push('Heed looked at a link:');
       for (const l of found.links) lines.push('- ' + clip(l.text, 80) + (l.site ? ' (the website is really ' + l.site + ')' : '') + '. ' + l.notes.join(' '));

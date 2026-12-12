@@ -11,12 +11,14 @@
 - **Message:** underlines pressure signs in a text or email (hurry-up, secrecy, odd ways to pay, fake alarms and more) and explains each one.
 - **Link:** shows the website a link really belongs to, and flags lookalike letters, shortened links and number addresses.
 - **Command:** describes a Terminal command in plain words and points out common tricks.
+- **Photo:** drop a picture to see the details stored inside it, such as where and when it was taken, the camera, and any program or prompt named in the file. Handy before you share a photo.
+- **Voice note or recording:** drop a sound file to see what is stored inside, play it, and get plain tips on what to listen for. Heed does not claim to detect computer-made voices.
 - It reads text only: nothing is run, sent or saved.
 - Links to short, free explanations at [stillsentry.com/learn](https://stillsentry.com/learn/).
 
 ## What it is not
 
-Heed describes text. **It is not a verdict and not a safety check.** It can't tell you whether something is real or fake, and it gives no guarantee either way. If it finds nothing, that doesn't mean the text is genuine. If it finds something, that doesn't prove it's a scam. It can miss things or get them wrong, and it never says a message, link or command is safe. If something feels off, don't reply, click or run it. Ask someone you trust, or contact the company using a number or site you already have.
+Heed describes what you give it. **It is not a verdict and not a safety check.** It can't tell you whether something is real or fake, and it gives no guarantee either way. If it finds nothing, that doesn't mean the text is genuine. If it finds something, that doesn't prove it's a scam. It can miss things or get them wrong, and it never says a message, link or command is safe. If something feels off, don't reply, click or run it. Ask someone you trust, or contact the company using a number or site you already have.
 
 ## Plans
 
