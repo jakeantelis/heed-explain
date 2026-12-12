@@ -1,0 +1,36 @@
+#!/bin/sh
+# Builds a universal (Apple silicon + Intel) Heed.app and a disk image, ready for signing.
+#
+#   ./release.sh                      UNSIGNED TEST BUILD (ad hoc signed). Runs on this Mac only. Not for sharing.
+#   ./release.sh --sign "Developer ID Application: NAME (TEAMID)" --notary-profile PROFILE
+#                                     Signs with the hardened runtime, notarises with Apple, staples, and re-checks.
+#
+# Signing and notarising use the AntelisLabs LLC Developer ID and notary profile. Only run the second form
+# when the owner has said go. Nothing in this script uploads to GitHub or anywhere else except Apple's notary service in that mode.
+set -e
+cd "$(dirname "$0")"
+SIGN=""; PROFILE=""
+while [ $# -gt 0 ]; do case "$1" in --sign) SIGN="$2"; shift 2;; --notary-profile) PROFILE="$2"; shift 2;; *) echo "unknown option $1"; exit 2;; esac; done
+VERSION=$(grep 'CFBundleShortVersionString' make-app.sh | sed -E 's/.*<string>([^<]*)<\/string>.*/\1/')
+HEED_UNIVERSAL=1 ./make-app.sh
+APP=dist/Heed.app
+lipo -archs "$APP/Contents/MacOS/Heed"
+if [ -n "$SIGN" ]; then
+  [ -n "$PROFILE" ] || { echo "--notary-profile is required with --sign"; exit 2; }
+  codesign --force --options runtime --timestamp --sign "$SIGN" "$APP"
+  codesign --verify --deep --strict "$APP"
+fi
+DMG="dist/Heed-$VERSION.dmg"
+rm -f "$DMG"; STAGE=$(mktemp -d); cp -R "$APP" "$STAGE/"; ln -s /Applications "$STAGE/Applications"
+hdiutil create -volname "Heed" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+rm -rf "$STAGE"
+if [ -n "$SIGN" ]; then
+  codesign --force --timestamp --sign "$SIGN" "$DMG"
+  xcrun notarytool submit "$DMG" --keychain-profile "$PROFILE" --wait
+  xcrun stapler staple "$DMG"
+  spctl --assess --type open --context context:primary-signature -v "$DMG"
+else
+  echo "UNSIGNED TEST BUILD: ad hoc signed, runs on this Mac only. Do not share. Use --sign for a release."
+fi
+shasum -a 256 "$DMG" | tee "$DMG.sha256"
+echo "built $DMG"

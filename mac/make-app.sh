@@ -3,10 +3,12 @@
 # Signed ad hoc so it runs on this Mac. A release build for other people needs the proper Developer ID signing and notarising step.
 set -e
 cd "$(dirname "$0")"
-./build.sh -c release
+# HEED_UNIVERSAL=1 builds one app that runs on both Apple silicon and Intel Macs (used by release.sh).
+if [ -n "$HEED_UNIVERSAL" ]; then ./build.sh -c release --arch arm64 --arch x86_64; BIN=.build/out/Products/Release/HeedMac
+else ./build.sh -c release; BIN=.build/release/HeedMac; fi
 APP=dist/Heed.app
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/HeedMac "$APP/Contents/MacOS/Heed"
+cp "$BIN" "$APP/Contents/MacOS/Heed"
 cp Sources/HeedMac/Resources/engine.js "$APP/Contents/Resources/engine.js"
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

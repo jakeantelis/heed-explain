@@ -19,7 +19,9 @@ npm test                      # all engine and credits tests (needs only Node)
 sh tools/get-voice.sh         # once, to enable voice to words on the web page
 python3 -m http.server -d .   # then open http://localhost:8000/web/ (credits, voice and pictures need http, not file://)
 cd mac && ./build.sh && .build/debug/HeedMac --selftest
-cd mac && ./make-app.sh       # builds mac/dist/Heed.app
+cd mac && ./make-app.sh       # builds mac/dist/Heed.app (this Mac only, ad hoc signed)
+cd mac && ./release.sh        # universal app + disk image, UNSIGNED test build
+# A real release needs the owner's go-ahead: ./release.sh --sign "Developer ID Application: NAME (TEAMID)" --notary-profile PROFILE
 ```
 
 ## Rules the code keeps (tests check most of them)
