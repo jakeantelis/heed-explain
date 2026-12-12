@@ -235,7 +235,10 @@
     return result;
   }
 
-  const api = { checkMessage, CATEGORIES, LIMIT, LIMITS };
+  // For the opt-in copied-text nudge: only money, payment, codes and look-alike links, so it stays quiet the rest of the time.
+  const NUDGE = ['money', 'newbank', 'sendback', 'deposit', 'fee', 'pay', 'code'];
+  const nudge = text => { const r = checkMessage(text); return r.matches.some(m => NUDGE.includes(m.id)) || r.links.some(l => l.lookalike); };
+  const api = { checkMessage, nudge, CATEGORIES, LIMIT, LIMITS };
   if (typeof module !== 'undefined') { module.exports = api; return; }
   root.HeedMessage = api;
 })(typeof window !== 'undefined' ? window : globalThis);

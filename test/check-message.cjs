@@ -9,6 +9,11 @@ const { checkMessage, CATEGORIES } = require('../src/message-check.js');
 
 const ids = m => m.matches.map(x => x.id);
 
+// The copied-text nudge speaks up for money and codes, and stays quiet for ordinary copies.
+const { nudge } = require('../src/message-check.js');
+assert.equal(nudge('Hey, I need you to send $10,000 today.'), true);
+for (const t of ['See you at lunch tomorrow.', 'Hey Jake, long time no speak!', 'meeting notes: ship the release on Friday', 'https://en.wikipedia.org/wiki/Pause']) assert.equal(nudge(t), false, t);
+
 // Every category flags a scam-shaped message.
 const scams = [
   ['hurry', 'Your payment is due. Act now or lose your discount. Final notice.'],

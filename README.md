@@ -31,7 +31,7 @@ Most tools answer "is this a scam?" That is the wrong question to hand to softwa
 
 Heed never says something is real, fake, safe or a scam. It gives clues, not verdicts, and it says so on every result.
 
-Heed is a mix of education and awareness. It is not a cloud service: nothing is uploaded, nothing is stored, and it does not watch your messages or your screen in the background. It only looks at what you hand it, when you hand it.
+Heed is a mix of education and awareness. It is not a cloud service: nothing is uploaded, nothing is stored, and it does not watch your messages or your screen in the background. It only looks at what you hand it, when you hand it (the one exception is an optional copied-text nudge in the Mac app, off unless you turn it on).
 
 ## What it checks
 
@@ -59,7 +59,7 @@ English only for now. Heed reads wording, not meaning. Text read from pictures a
 ## Privacy promises
 
 - **Runs on your device.** The checking happens in your browser or in the Mac app. The web page's security policy blocks outside connections, with one exception: if you choose to add an optional download, the page fetches it from `packs.stillsentry.com`. Nothing you checked is sent with it.
-- **Reads only what you give it.** It never watches your messages, files or microphone on its own. The Mac app reads the clipboard only when you press the button.
+- **Reads only what you give it.** It never watches your messages, files or microphone on its own. The Mac app reads the clipboard only when you press the button, unless you switch on the copied-text nudge (off by default), which looks at new copies on your Mac and keeps nothing.
 - **Saves nothing.** No history, no account, no analytics.
 - **Anything that goes beyond that is off by default** and explained in one plain sentence before you turn it on. Today that means: following a link's redirects to show where it ends up (Mac app), listening to the other side of a call (Mac app, needs Screen Recording), and optional downloads such as a better speech model.
 
