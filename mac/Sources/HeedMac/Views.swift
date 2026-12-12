@@ -12,6 +12,8 @@ enum Look {
     static let gold = Color(red: 0.835, green: 0.725, blue: 0.518)
 }
 
+extension Notification.Name { static let heedPickerDone = Notification.Name("heedPickerDone") }
+
 final class Model: ObservableObject {
     @Published var text = ""
     @Published var outcome: Outcome?
@@ -19,6 +21,7 @@ final class Model: ObservableObject {
     @Published var note = ""
     @Published var busy = false
     @Published var showingFile = false
+    var pickerOpen = false
     let engine = Engine()
 
     func check() {
@@ -87,7 +90,11 @@ final class Model: ObservableObject {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
         panel.message = "Choose a picture (such as a screenshot of a message) or a downloaded app, disk image or installer. Heed looks at it on this Mac and never opens or runs it."
-        if panel.runModal() == .OK, let url = panel.url { checkAnything(url: url) }
+        pickerOpen = true
+        let picked = panel.runModal()
+        pickerOpen = false
+        NotificationCenter.default.post(name: .heedPickerDone, object: nil)
+        if picked == .OK, let url = panel.url { checkAnything(url: url) }
     }
 
     func copySummary() {
@@ -156,7 +163,7 @@ struct ContentView: View {
                             .padding(10).frame(maxWidth: .infinity, alignment: .leading).background(Look.notice).cornerRadius(10)
                         }
                     }
-                }.frame(maxHeight: 190)
+                }.frame(height: min(230, max(70, CGFloat((out.blocks ?? []).count) * 92)))
             }
 
             VStack(alignment: .leading, spacing: 3) {

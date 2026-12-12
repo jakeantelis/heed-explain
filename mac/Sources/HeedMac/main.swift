@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import Combine
 
 // `HeedMac --selftest` checks that the shared engine runs here and exits. No window is shown.
 if CommandLine.arguments.contains("--selftest") {
@@ -91,6 +92,11 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLi
     print("wrote snapshot"); exit(0)
 }
 
+final class FloatingPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override func cancelOperation(_ sender: Any?) { close() } // Esc
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var item: NSStatusItem!
     private let popover = NSPopover()
@@ -105,6 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.action = #selector(toggle)
         popover.behavior = .transient
         popover.contentViewController = NSHostingController(rootView: ContentView(model: model))
+        NotificationCenter.default.addObserver(forName: .heedPickerDone, object: nil, queue: .main) { [weak self] _ in self?.panel?.makeKeyAndOrderFront(nil) }
         NSApp.servicesProvider = self // right-click or Services menu: "Check with Heed"
         NSUpdateDynamicServices()
     }
@@ -113,6 +120,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let button = item.button else { return }
         if !popover.isShown { popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY) }
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private var panel: FloatingPanel?
+    private var panelWatch: Any?
+
+    /// Opens the result in a small floating panel next to the mouse pointer, always fully on screen.
+    /// Esc or a click anywhere else closes it. (A popover gets squeezed near the screen edge, so this places the panel itself.)
+    private func showPopoverAtMouse() {
+        if popover.isShown { popover.performClose(nil) }
+        panel?.close()
+        let host = NSHostingView(rootView: ContentView(model: model))
+        host.appearance = NSAppearance(named: .darkAqua)
+        host.wantsLayer = true; host.layer?.cornerRadius = 14; host.layer?.masksToBounds = true
+        let w = FloatingPanel(contentRect: NSRect(origin: .zero, size: host.fittingSize), styleMask: [.borderless], backing: .buffered, defer: false)
+        w.contentView = host
+        w.backgroundColor = .clear; w.isOpaque = false; w.hasShadow = true; w.level = .floating
+        w.isReleasedWhenClosed = false
+        panel = w
+        fitPanel(near: NSEvent.mouseLocation)
+        NSApp.activate(ignoringOtherApps: true)
+        w.makeKeyAndOrderFront(nil)
+        // Grow or shrink with the content (for example when a file check finishes), and close on a click elsewhere.
+        panelWatch = model.objectWillChange.sink { [weak self] _ in DispatchQueue.main.async { self?.fitPanel(near: nil) } }
+        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: w, queue: .main) { [weak self] _ in
+            guard let self = self, !self.model.pickerOpen else { return }
+            self.panel?.close()
+        }
+    }
+
+    private func fitPanel(near point: NSPoint?) {
+        guard let w = panel, let host = w.contentView else { return }
+        host.layoutSubtreeIfNeeded()
+        let size = host.fittingSize
+        let at = point ?? NSPoint(x: w.frame.minX + w.frame.width / 2, y: w.frame.maxY + 10)
+        let screen = (NSScreen.screens.first { $0.frame.contains(at) } ?? NSScreen.main)?.visibleFrame ?? .zero
+        var x = at.x - size.width / 2
+        var y = at.y - size.height - 14 // below the pointer
+        if y < screen.minY + 8 { y = at.y + 14 } // not enough room below: above the pointer
+        x = min(max(x, screen.minX + 8), screen.maxX - size.width - 8)
+        y = min(max(y, screen.minY + 8), screen.maxY - size.height - 8)
+        w.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
     }
 
     @objc private func toggle() {
@@ -124,13 +172,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Services menu entry for selected text. Reads only what you selected, only when you choose it.
     @objc func checkTextWithHeed(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
         guard let s = pboard.string(forType: .string), !s.isEmpty else { return }
-        model.note = ""; model.showingFile = false; model.text = s; model.check(); showPopover()
+        model.note = ""; model.showingFile = false; model.text = s; model.check(); showPopoverAtMouse()
     }
 
     /// Services menu entry for a file chosen in Finder.
     @objc func checkFileWithHeed(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
         guard let url = (pboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.first else { return }
-        showPopover(); model.checkAnything(url: url)
+        showPopoverAtMouse(); model.checkAnything(url: url)
     }
 
     /// A speech bubble with a pause mark cut out, drawn in one colour so macOS can tint it.
