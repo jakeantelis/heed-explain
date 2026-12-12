@@ -27,7 +27,7 @@ Every other borrowed file, list or library goes here with its name, link, author
 - Source: https://github.com/tldr-pages/tldr
 - Copyright © 2014—present the tldr-pages team and contributors.
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
-- Changes: only the first summary line of each page is kept, with formatting removed and long lines shortened. The page text is shown with a credit.
+- Changes: only the first summary line of each page is kept, with formatting removed, long lines shortened and platform names left out. The page text is shown with a credit.
 - Regenerate with `node tools/build-tldr.cjs <checkout>`.
 
 ## c2pa-web (content credentials reader)

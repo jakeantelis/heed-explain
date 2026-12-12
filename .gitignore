@@ -11,3 +11,4 @@ web/vendor/voice/
 web/models/
 mac/dist/
 web/packs/
+dist/

@@ -12,6 +12,8 @@
   --card:rgba(255,255,255,.62);--card-solid:#fafbfd;--line:rgba(25,35,55,.14);--line2:rgba(25,35,55,.28);
   --ink:#16202f;--muted:#566070;--accent:#1f2328;--gold:#4a5058;--on-accent:#fff;
   --notice:#dde4f2;--shadow:0 20px 50px rgba(25,35,55,.12)}}
+.mark img{filter:drop-shadow(0 0 .7px rgba(255,255,255,.7)) drop-shadow(0 0 .7px rgba(255,255,255,.5))}
+@media (prefers-color-scheme:light){.mark img{filter:none}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}html.big{zoom:1.2}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}

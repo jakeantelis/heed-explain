@@ -264,6 +264,7 @@
   async function toggleMic() {
     if (rec) { rec.mr.stop(); return; }
     if (!navigator.mediaDevices || !window.MediaRecorder || !window.HeedVoice) { micNote('This browser cannot record from the microphone.'); return; }
+    if (!(await window.HeedVoice.available())) { micNote('Turning speech into text isn’t set up in this copy of Heed, so the microphone is not used.'); return; }
     let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { micNote('Heed could not use the microphone. You may need to allow it for this page.'); return; }
     const chunks = []; const mr = new MediaRecorder(stream); const stop = setTimeout(() => { if (mr.state === 'recording') mr.stop(); }, window.HeedVoice.MAX_SECONDS * 1000);
     rec = { mr };

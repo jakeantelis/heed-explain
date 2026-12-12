@@ -61,6 +61,7 @@ console.log('PASS: packs download only what packs.json names and check every fil
 // The microphone is only used on a button press and always released.
 assert.match(app, /getUserMedia\(\{ audio: true \}\)/); assert.match(app, /stream\.getTracks\(\)\.forEach\(t => t\.stop\(\)\)/); assert.match(app, /never saved or sent|nothing is saved or sent/i);
 assert.equal((app.match(/getUserMedia/g) || []).length, 1, 'one place asks for the microphone');
+assert.ok(app.indexOf('HeedVoice.available()', app.indexOf('async function toggleMic')) > 0 && app.indexOf('HeedVoice.available()', app.indexOf('async function toggleMic')) < app.indexOf('getUserMedia'), 'the speech tool is checked before the microphone is asked for');
 console.log('PASS: microphone only on a button press, always released');
 
 // Reading words in pictures stays on the device.
