@@ -106,11 +106,33 @@ for (const bad of ['xn--', 'xn--zzzzzzzzzzzzzzzz', 'xn--\u0430']) assert.doesNot
 // Never a verdict, in any output.
 const VERDICT = /\bsafe to\b|\bis (a )?scam\b|\bis (genuine|legit|legitimate|fake|real|trustworthy)\b|\bnot a scam\b|\byou can trust\b|\bis safe\b/i;
 const everything = [...scams.map(s => s[1]), ...genuine, 'https://example.com/path', 'http://192.0.2.7/x', 'https://bit.ly/x', 'javascript:alert(1)'];
+// The limits line may say what Heed cannot tell you, so the scan covers everything except that one field.
+const claims = r => { const { limits, ...rest } = r; return JSON.stringify(rest); };
 for (const text of everything) {
-  assert.doesNotMatch(JSON.stringify(checkMessage(text)), VERDICT, text);
-  assert.doesNotMatch(JSON.stringify(checkLink(text)), VERDICT, text);
+  assert.doesNotMatch(claims(checkMessage(text)), VERDICT, text);
+  assert.doesNotMatch(claims(checkLink(text)), VERDICT, text);
 }
 for (const c of CATEGORIES) assert.doesNotMatch(c.note + c.label, VERDICT, c.id);
+
+// Heed never sounds certain, and always says it cannot prove real or fake.
+const CERTAIN = /\b(definitely|certainly|guarantee[sd]?|100%|proven|proof that|for sure|no doubt|fake)\b/i;
+for (const c of CATEGORIES) assert.doesNotMatch(c.note + ' ' + c.label, CERTAIN, c.id);
+const { LIMITS: MESSAGE_LIMITS } = require('../src/message-check.js');
+const { LIMITS: LINK_LIMITS } = require('../src/link-check.js');
+const { LIMITS: COMMAND_LIMITS } = require('../src/paste-check.js');
+for (const text of [MESSAGE_LIMITS, LINK_LIMITS, COMMAND_LIMITS]) {
+  assert.match(text, /cannot tell you whether/);
+  assert.match(text, /no guarantee either way/);
+  assert.match(text, /Finding nothing does not mean/);
+}
+assert.equal(checkMessage('Hello there').limits, MESSAGE_LIMITS);
+const page = fs.readFileSync(path.join(__dirname, '..', 'web', 'index.html'), 'utf8');
+assert.match(page, /This is not a verdict\./);
+assert.match(page, /can’t tell you whether something is real or fake/);
+assert.match(page, /doesn’t mean the message, link or command is genuine/);
+assert.match(page, /doesn’t prove it’s a scam/);
+const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+assert.match(readme, /not a verdict/i);
 
 // Odd and long input does not crash and stays quick.
 const started = Date.now();

@@ -16,7 +16,7 @@
 
 ## What it is not
 
-Heed describes text. **It is not a safety check**, it can miss things or get them wrong, and it never says a message, link or command is safe. If something feels off, don't reply, click or run it. Ask someone you trust, or contact the company using a number or site you already have.
+Heed describes text. **It is not a verdict and not a safety check.** It can't tell you whether something is real or fake, and it gives no guarantee either way. If it finds nothing, that doesn't mean the text is genuine. If it finds something, that doesn't prove it's a scam. It can miss things or get them wrong, and it never says a message, link or command is safe. If something feels off, don't reply, click or run it. Ask someone you trust, or contact the company using a number or site you already have.
 
 ## Plans
 

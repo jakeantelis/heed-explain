@@ -10,7 +10,7 @@
     message: { label: 'Paste a text or email', title: 'What to notice in this message', go: 'Check it',
       placeholder: 'Paste the message here…',
       examples: [
-        ['Fake alarm', 'URGENT: Your account has been suspended. Act now to avoid closure. Call 555-0100 immediately and pay with gift cards to restore access. Do not tell anyone.'],
+        ['Alarming message', 'URGENT: Your account has been suspended. Act now to avoid closure. Call 555-0100 immediately and pay with gift cards to restore access. Do not tell anyone.'],
         ['Family in trouble', 'Hi Gran, I lost my phone, this is my new number. I’m in a bit of trouble and need money fast. Please don’t tell Mom.'],
         ['Everyday', 'Hi Sam, your table for two is booked for Friday at 7pm. See you there!']] },
     link: { label: 'Paste a link', title: 'Where this link goes', go: 'Check it',

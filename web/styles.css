@@ -134,3 +134,8 @@ html.big{zoom:1.2}
   #cmd{min-height:190px}
 }
 #cmd{field-sizing:content}
+
+.assurance{margin:0 0 20px;padding:16px 20px;border-radius:14px;border:1px solid var(--rule);border-left:4px solid var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--card))}
+.assurance strong{display:block;font-size:15px;font-weight:650;margin-bottom:4px}
+.assurance p{margin:0;font-size:15px;line-height:1.6;max-width:78ch}
+.hint{margin:14px 2px 0;font-size:14px;color:var(--muted)}

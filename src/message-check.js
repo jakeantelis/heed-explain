@@ -4,7 +4,7 @@
   'use strict';
 
   const LIMIT = 5000;
-  const LIMITS = 'This describes the text. It is not a safety check, and it can miss things or get them wrong. Real messages sometimes do these things too. If you are unsure, don’t reply or click. Contact the company or person using a number or website you already trust.';
+  const LIMITS = 'This describes the text. It cannot tell you whether a message is real or fake, and it gives no guarantee either way. Finding nothing does not mean it is genuine, and finding something does not prove it is a scam. Real messages sometimes do these things too. If you are unsure, don’t reply or click. Contact the company or person using a number or website you already trust.';
   const linkApi = typeof module !== 'undefined' ? require('./link-check.js') : root.HeedLink;
 
   // Each category: a plain label, a short note, a Learn topic id, and short phrase patterns.
@@ -18,7 +18,7 @@
     { id: 'pay', label: 'Unusual ways to pay', learn: 'attack-bec',
       note: 'Few real bills or fees are paid this way, and payments made this way are hard to get back.',
       re: /\b(gift ?cards?|itunes cards?|google play cards?|steam cards?|prepaid cards?|wire (transfer|money|the money)|western union|moneygram|bitcoin|crypto(currency)?)\b/gi },
-    { id: 'alarm', label: 'Fake alarm', learn: 'attack-phishing',
+    { id: 'alarm', label: 'A scary alarm', learn: 'attack-phishing',
       note: 'Alarms are used to make you click before you check.',
       re: /\b(your (account|card|access|apple id|icloud|bank account|mac|computer|device|phone) (has been|is|was|will be) (locked|suspended|limited|disabled|closed|compromised|hacked|infected|blocked)|unusual (sign.?in|activity|login)|suspicious (activity|login|sign.?in)|security alert|virus (was )?(found|detected))\b/gi },
     { id: 'takeover', label: 'Take over the conversation', learn: 'attack-fake-support',
@@ -39,23 +39,23 @@
     { id: 'prize', label: 'Too good to be true', learn: 'attack-too-good',
       note: 'Prizes you did not enter for and sure-thing offers are a common hook.',
       re: /\b(you('ve| have)? (won|been selected)|claim your (prize|reward|gift)|congratulations[^.]{0,30}(winner|won|selected))/gi },
-    { id: 'authority', label: 'Pretending to be an authority', learn: 'attack-bec',
+    { id: 'authority', label: 'Claims to be an authority', learn: 'attack-bec',
       note: 'Anyone can claim a title. Check by calling the number you already have for that organisation.',
       re: /\b(this is (the |your )?(fraud|security) (department|team)|(irs|tax (office|agency)|social security|police|sheriff|fbi|customs|medicare)\b[^.]{0,60}\b(warrant|arrest|owe|unpaid|suspended|case number)|(bank'?s?|bank) (fraud|security) (team|department)|(ceo|boss|manager)\b[^.]{0,40}\b(gift cards?|urgent task|are you available))\b/gi },
     { id: 'renewal', label: 'A charge you don’t recognise', learn: 'attack-vishing',
-      note: 'Fake invoices and “your subscription renewed” notices push you to call a number to cancel. The call is the trap. Check your own account or card statement instead.',
+      note: 'Messages about a charge you don’t recognise sometimes ask you to call a number to cancel it. Check your own account or card statement instead of calling the number in the message.',
       re: /\b((charged|billed|debited)\s+\$?\d+[^.]{0,80}(call|phone|contact us)|call\b[^.]{0,40}to (cancel|dispute|refund)|to (cancel|dispute) (this |the )?(charge|payment|order|subscription)[^.]{0,40}call)/gi },
     { id: 'job', label: 'A job that sounds easy', learn: 'web-job-scams',
-      note: 'Easy money for little work, no experience needed, or moving the chat to a messaging app are common signs of fake job offers.',
+      note: 'Easy money for little work, no experience needed, or moving the chat to a messaging app can be signs of a job-offer scam. Real jobs sometimes pay well too, so check the company yourself.',
       re: /\b((earn|make) \$?\d[\d,]*\+?\s*(a|per|\/) ?(day|hour|week)|no experience (needed|required|necessary)|(simple|easy) (online )?tasks?|(contact|message|text|reach) (me|us|our (hr|recruiter|manager)) (on|via) (whatsapp|telegram|signal))/gi },
     { id: 'invest', label: 'Investment promises', learn: 'web-investment',
-      note: 'Promises of guaranteed profit, or a private group that says it will grow your money, are common in investment scams. Real investments can lose money.',
+      note: 'Promises that you can’t lose, or a private group that says it will grow your money, are often seen in investment scams. Real investments can lose money.',
       re: /\b((guaranteed|risk.?free|sure.?thing|can'?t lose)\s+(returns?|profits?|investments?|income)|(double|triple) your (money|investment|crypto|savings)|(insider|secret) (tip|trading|strategy)|(trading|investment) (platform|group|signals?)[^.]{0,60}(join|invite|profit|returns)|withdrawal fee)/gi },
     { id: 'romance', label: 'A friendly stranger', learn: 'web-romance',
       note: 'A “wrong number” that turns into friendly chat, or someone far away who needs money for a trip, can be how scam conversations start. It is fine not to reply.',
       re: /\b(wrong number|i('m| am) (currently )?(deployed|overseas|stationed|on an oil rig)|(send|wire) (me )?(money|funds)[^.]{0,40}(ticket|visit|customs|flight))/gi },
     { id: 'toll', label: 'An unpaid toll or fine', learn: 'attack-smishing',
-      note: 'Texts about unpaid tolls, tickets or fines often lead to fake payment pages. Check on the official site by typing the address yourself.',
+      note: 'Texts about unpaid tolls, tickets or fines sometimes lead to payment pages that are not the real one. Check on the official site by typing the address yourself.',
       re: /\b((unpaid|outstanding|overdue) (toll|tolls|fine|fines|ticket|parking|violation)s?|(toll|parking|ez.?pass)[^.]{0,30}(balance|fee|violation)[^.]{0,60}(pay|link|late fee)|late fees? (will|may) (apply|be added))/gi },
     { id: 'refund', label: 'A refund you didn’t ask for', learn: 'attack-phishing',
       note: 'Real refunds go back to how you paid. They never need you to send money, or click a link, first.',

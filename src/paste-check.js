@@ -5,7 +5,7 @@
   'use strict';
 
   const LIMIT = 5000, MAX_DEPTH = 4, MAX_STEPS = 40;
-  const LIMITS = 'This describes the text. It is not a safety check, and it can miss things or get them wrong. If a web page, pop-up, message or caller told you to paste this, don’t run it. Close the page and ask someone you trust.';
+  const LIMITS = 'This describes the text. It cannot tell you whether a command is safe or harmful, and it gives no guarantee either way. Finding nothing does not mean it is safe to run, and finding something does not prove it is harmful. If a web page, pop-up, message or caller told you to paste this, don’t run it. Close the page and ask someone you trust.';
 
   const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'csh', 'tcsh', 'fish']);
   const SCRIPTERS = new Set(['python', 'python3', 'perl', 'ruby', 'node', 'osascript', 'php', 'swift']);

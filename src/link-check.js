@@ -7,7 +7,7 @@
   const Psl = typeof module !== 'undefined' ? require('./psl.js') : root.HeedPsl;
   const Lookalike = typeof module !== 'undefined' ? require('./lookalike.js') : root.HeedLookalike;
   const SHORTENERS = new Set(['bit.ly', 't.co', 'tinyurl.com', 'goo.gl', 'ow.ly', 'is.gd', 'buff.ly', 'cutt.ly', 'tiny.cc', 'shorturl.at', 'rb.gy', 't.ly', 'lnkd.in', 'rebrand.ly']);
-  const LIMITS = 'This describes the text of the link. It is not a safety check, and it can miss things or get them wrong. Heed never opens the link. If a message told you to click it, you can go to the company’s own website by typing the address yourself.';
+  const LIMITS = 'This describes the text of the link. It cannot tell you whether a link is real or fake, and it gives no guarantee either way. Heed never opens the link, so it cannot see where it really leads. Finding nothing does not mean it is all right, and finding something does not prove it is a trap. If a message told you to click it, you can go to the company’s own website by typing the address yourself.';
 
   const URL_PATTERN = /\b(?:https?:\/\/|www\.)[^\s"'<>)\]]+|\b(?:bit\.ly|t\.co|tinyurl\.com|goo\.gl|ow\.ly|is\.gd|buff\.ly|cutt\.ly|tiny\.cc|shorturl\.at|rb\.gy|t\.ly|lnkd\.in|rebrand\.ly)\/[^\s"'<>)\]]+|\b(?:javascript|data|file|vbscript):[^\s"'<>]+/gi;
   const trimEnd = s => s.replace(/[.,;:!?]+$/, '');

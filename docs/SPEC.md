@@ -3,6 +3,7 @@
 Heed is the pause before you click, tap or paste. It reads text on your device and says, in plain words, what to notice. It never runs anything, never sends anything, and never says something is safe.
 
 ## Principles
+- **Not a verdict.** Heed cannot tell you whether something is real or fake and gives no guarantee either way. Finding nothing does not mean genuine; finding something does not prove a scam. This is stated in every result and tested.
 - **Describe, never approve.** No "safe" and no "scam" verdicts. Say what to notice and why. A test fails if any output contains verdict words.
 - **Plain words.** Short sentences, calm tone, no fear language.
 - **Text only.** Heed reads pasted text. It opens, runs and fetches nothing.
@@ -23,19 +24,19 @@ Each category has a plain label, a short original note and a Learn topic on stil
 | Hurry up | Real organisations rarely need an answer this minute. Rushing is a way to stop you from thinking it over. | `attack-phishing` |
 | Keep it secret | Being asked to keep quiet stops the people who could help you check. | `attack-spear` |
 | Unusual ways to pay | Few real bills or fees are paid this way, and payments made this way are hard to get back. | `attack-bec` |
-| Fake alarm | Alarms are used to make you click before you check. | `attack-phishing` |
+| A scary alarm | Alarms are used to make you click before you check. | `attack-phishing` |
 | Take over the conversation | A phone number or contact inside a message may not belong to who it claims. Use a number you already have. | `attack-fake-support` |
 | Let us onto your computer | Giving someone remote access lets them see and do things on your computer. | `remote-access-sessions` |
 | Asks for a code or password | A code sent to you is meant for you only. No genuine company needs you to read it back to them. | `safety-passwords` |
 | Someone you know in trouble | Check with the person using a number you already have, not the one in the message. | `attack-spear` |
 | Delivery or payment trouble | Go to the company’s own app or website by typing it yourself, not through this message. | `attack-phishing` |
 | Too good to be true | Prizes you did not enter for and sure-thing offers are a common hook. | `attack-too-good` |
-| Pretending to be an authority | Anyone can claim a title. Check by calling the number you already have for that organisation. | `attack-bec` |
-| A charge you don’t recognise | Fake invoices and “your subscription renewed” notices push you to call a number to cancel. The call is the trap. Check your own account or card statement instead. | `attack-vishing` |
-| A job that sounds easy | Easy money for little work, no experience needed, or moving the chat to a messaging app are common signs of fake job offers. | `web-job-scams` |
-| Investment promises | Promises of guaranteed profit, or a private group that says it will grow your money, are common in investment scams. Real investments can lose money. | `web-investment` |
+| Claims to be an authority | Anyone can claim a title. Check by calling the number you already have for that organisation. | `attack-bec` |
+| A charge you don’t recognise | Messages about a charge you don’t recognise sometimes ask you to call a number to cancel it. Check your own account or card statement instead of calling the number in the message. | `attack-vishing` |
+| A job that sounds easy | Easy money for little work, no experience needed, or moving the chat to a messaging app can be signs of a job-offer scam. Real jobs sometimes pay well too, so check the company yourself. | `web-job-scams` |
+| Investment promises | Promises that you can’t lose, or a private group that says it will grow your money, are often seen in investment scams. Real investments can lose money. | `web-investment` |
 | A friendly stranger | A “wrong number” that turns into friendly chat, or someone far away who needs money for a trip, can be how scam conversations start. It is fine not to reply. | `web-romance` |
-| An unpaid toll or fine | Texts about unpaid tolls, tickets or fines often lead to fake payment pages. Check on the official site by typing the address yourself. | `attack-smishing` |
+| An unpaid toll or fine | Texts about unpaid tolls, tickets or fines sometimes lead to payment pages that are not the real one. Check on the official site by typing the address yourself. | `attack-smishing` |
 | A refund you didn’t ask for | Real refunds go back to how you paid. They never need you to send money, or click a link, first. | `attack-phishing` |
 | A threat to share something | Threats like this are often sent to many people at once. You don’t have to answer or pay. If it worries you, talk to someone you trust. | `web-sextortion` |
 | Asks you to approve a sign-in | If you did not just try to sign in, do not approve it. Approval prompts that keep arriving are a known way to wear people down. | `web-push-spam` |
