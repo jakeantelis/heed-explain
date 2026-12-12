@@ -158,6 +158,23 @@ normal.push(
 "Your bank will never ask you to share your password or PIN by text. Stay safe.",
 "You won't believe what happened at work today!"
 );
+scams.push(
+"Your package cannot be delivered because the address is incomplete. Confirm your address here: example.invalid/a",
+"Bank alert: unusual activities on your account. Confirm them at example.invalid/verify to keep it safe.",
+"Your card is temporarily locked. Visit example.invalid/unlock to restore your access.",
+"We placed a hold on your account. Visit example.invalid to verify.",
+"Work from home and earn $30 hourly. Training takes one week. Text us to apply.",
+"Your tax refund cannot be processed until you confirm your personal information: example.invalid/irs",
+"Your billpay did not process as scheduled, review it here: example.invalid/bill"
+);
+normal.push(
+"My package got delivered to the wrong address, I'm picking it up from the neighbor.",
+"Can you work from home Friday? The office is closed.",
+"I locked my keys in the car, can you bring the spare?",
+"Did you see the unusual activity on the street last night? Police everywhere.",
+"My account is on hold at the gym until March, I'm traveling.",
+"The giveaway at the school fair is Saturday, bring the kids!"
+);
 const flagged = t => /second look/i.test(R.run(t).headline);
 const falseAlarms = normal.filter(flagged);
 assert.ok(falseAlarms.length === 0, 'too many everyday messages flagged: ' + falseAlarms.join(' | '));
