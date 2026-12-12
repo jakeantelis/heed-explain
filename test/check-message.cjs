@@ -40,6 +40,8 @@ const scams = [
   ['favor', 'Are you available? I need a favor, please keep it discreet.'],
   ['newbank', 'This is your bank. Move your money to a safe account.']
 ];
+for (const t of ['I just sent you $200 on Zelle by accident, can you send it back?', 'Sorry I sent you money by mistake, please return it', 'I think I Venmoed you $150 by accident!']) assert.ok(ids(checkMessage(t)).includes('sendback'), 'should flag: ' + t);
+assert.equal(checkMessage('You accidentally sent me the wrong file, can you send it back?').matches.length, 0);
 // First-person trouble and "don't tell mom" count only when money is involved.
 const grandson = checkMessage('Grandma, it is me. I am stuck in Spain, I lost my wallet and I need money. Please do not tell mom.');
 assert.deepEqual(ids(grandson).filter(i => ['person', 'money', 'secret'].includes(i)).sort(), ['money', 'person', 'secret']);
