@@ -47,5 +47,6 @@ PLIST
 ICONSET="$(mktemp -d)/Heed.iconset"
 "$APP/Contents/MacOS/Heed" --appicon "$ICONSET" >/dev/null && iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Heed.icns"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
-codesign --force --sign - "$APP" >/dev/null 2>&1
+# HEED_SIGN_IDENTITY (an Apple Development identity) keeps macOS permissions between local rebuilds. Unset = ad hoc.
+codesign --force --sign "${HEED_SIGN_IDENTITY:--}" "$APP" >/dev/null 2>&1
 echo "built $APP"
