@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import Carbon.HIToolbox
 import SwiftUI
+import UserNotifications
 import Combine
 
 // `HeedMac --selftest` checks that the shared engine runs here and exits. No window is shown.
@@ -198,7 +199,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLi
     print("wrote snapshot"); exit(0)
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     private var item: NSStatusItem!
     private var window: NSWindow?
     private let model = Model()
@@ -209,12 +210,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setNudging(_ on: Bool) {
         watch = nil; showNudge(false)
         guard on else { return }
+        // The dot is easy to miss: a crowded menu bar hides icons. So a notification goes with it, if macOS is allowed to show one.
+        notices?.requestAuthorization(options: [.alert]) { _, _ in }
         let watch = ClipboardWatch { [weak self] in self?.model.worthANudge($0) ?? false }
         watch.start { [weak self] yes in self?.showNudge(yes) }
         self.watch = watch
     }
 
+    private var notices: UNUserNotificationCenter? { Bundle.main.bundleURL.pathExtension == "app" ? .current() : nil }
+
+    /// Says only that something is worth a pause. None of the copied text goes into the notification.
+    private func notify(_ yes: Bool) {
+        notices?.removeDeliveredNotifications(withIdentifiers: ["heed-nudge"])
+        guard yes else { return }
+        let note = UNMutableNotificationContent()
+        note.title = "Pause. Look closer."
+        note.body = "Something you copied is worth a second look. Click to check it."
+        notices?.add(UNNotificationRequest(identifier: "heed-nudge", content: note, trigger: nil))
+    }
+
+    /// Opens Heed with the copy that was flagged, if it is still on the clipboard.
+    private func openNudged() -> Bool {
+        guard let change = nudged else { return false }
+        showNudge(false)
+        guard change == NSPasteboard.general.changeCount else { return false }
+        showWindow(); model.checkClipboard()
+        return true
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
+        DispatchQueue.main.async { if !self.openNudged() { self.showWindow() }; done() }
+    }
+
     private func showNudge(_ yes: Bool) {
+        notify(yes)
         nudged = yes ? NSPasteboard.general.changeCount : nil
         item.button?.image = yes ? Self.nudgeIcon() : Self.menuIcon()
         item.button?.toolTip = yes ? "Something you copied is worth a pause. Click to look." : "Heed. Click to open, right-click for more."
@@ -239,6 +268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.action = #selector(toggle)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         item.button?.toolTip = "Heed. Click to open, right-click for more."
+        notices?.delegate = self
         nudgeWatcher = model.$nudgeOn.removeDuplicates().sink { [weak self] on in self?.setNudging(on) }
         NotificationCenter.default.addObserver(forName: .heedAbout, object: nil, queue: .main) { [weak self] _ in self?.showAbout() }
         NotificationCenter.default.addObserver(forName: .heedPopOut, object: nil, queue: .main) { [weak self] _ in self?.showWindow() }
@@ -340,10 +370,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let button = item.button else { return showWindow() }
         let event = NSApp.currentEvent
         if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true { return showStatusMenu() }
-        if let change = nudged { // a click on the dot opens Heed with that copy
-            showNudge(false)
-            if change == NSPasteboard.general.changeCount { showWindow(); model.checkClipboard(); return }
-        }
+        if openNudged() { return } // a click on the dot opens Heed with that copy
         if popover.isShown { popover.performClose(nil); return }
         if let w = window, w.isVisible { if NSApp.isActive && w.isKeyWindow { w.orderOut(nil) } else { showWindow() }; return }
         NSApp.activate(ignoringOtherApps: true)
