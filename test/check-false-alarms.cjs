@@ -175,6 +175,20 @@ normal.push(
 "My account is on hold at the gym until March, I'm traveling.",
 "The giveaway at the school fair is Saturday, bring the kids!"
 );
+// A message that sounds like a well-known name but links somewhere else is pointed out; the real site and casual mentions stay quiet.
+scams.push(
+"WF Fraud Alerts: please confirm your activity at WellsfargoVerify.example.com/act",
+"Netflix: your payment failed. Update billing at netflx-billing.example.com/update",
+"USPS: your parcel is held. Confirm your address at usps-redeliver.example.com/pay"
+);
+normal.push(
+"Your Amazon order has shipped. Track it at https://www.amazon.com/progress-tracker",
+"I bought it on Amazon, here is the one I mean https://news.example.com/best-vacuums",
+"Hey did you see the Costco deal? https://news.example.com/costco-sale",
+"Wells Fargo: your statement is ready. Sign in at https://www.wellsfargo.com to view it."
+);
+{ const b = R.run('USPS: your parcel is held. Confirm your address at usps-redeliver.example.com/pay').blocks.map(x => x.body).join(' ');
+  require('assert').match(b, /sounds like it is from USPS, but this link goes to example\.com/); }
 const flagged = t => /second look/i.test(R.run(t).headline);
 const falseAlarms = normal.filter(flagged);
 assert.ok(falseAlarms.length === 0, 'too many everyday messages flagged: ' + falseAlarms.join(' | '));

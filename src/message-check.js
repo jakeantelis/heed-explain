@@ -2,6 +2,23 @@
 // It only reads the text. Nothing is sent or saved, and it never says a message is genuine or a scam.
 (function (root) {
   'use strict';
+  // Well-known names that messages pretend to come from, and the websites each one really uses. If a message sounds like it is from one
+  // of them but its link goes somewhere else, Heed says so. The list is short on purpose: only names that are hard to mix up with ordinary words.
+  const BRANDS = [
+    ['USPS', /\busps\b|postal service/i, ['usps.com', 'usps.gov']], ['Amazon', /\bamazon\b|\bamzn\b/i, ['amazon.com', 'amzn.com', 'amzn.to', 'amazon.co.uk', 'amazon.ca', 'amazon.de', 'amazon.in']],
+    ['Netflix', /\bnetflix\b/i, ['netflix.com']], ['PayPal', /\bpaypal\b/i, ['paypal.com', 'paypal.me']], ['Venmo', /\bvenmo\b/i, ['venmo.com', 'paypal.com']],
+    ['Apple', /\bapple (id|support|pay|account|icloud)\b|\bicloud\b/i, ['apple.com', 'icloud.com']], ['Microsoft', /\bmicrosoft\b|\boutlook\b/i, ['microsoft.com', 'live.com', 'outlook.com', 'office.com', 'microsoftonline.com']],
+    ['Google', /\bgoogle\b|\bgmail\b/i, ['google.com', 'gmail.com', 'g.co', 'goo.gl']], ['Wells Fargo', /\bwells ?fargo\b|\bwf fraud\b/i, ['wellsfargo.com']],
+    ['Chase', /\bchase (bank|card|alert|fraud|online)\b|\bchase:/i, ['chase.com']], ['Bank of America', /\bbank of america\b|\bbofa\b/i, ['bankofamerica.com', 'bofa.com']],
+    ['Capital One', /\bcapital ?one\b/i, ['capitalone.com']], ['U.S. Bank', /\bu\.?s\.? bank\b/i, ['usbank.com']], ['Navy Federal', /\bnavy ?federal\b/i, ['navyfederal.org']],
+    ['American Express', /\bamerican express\b|\bamex\b/i, ['americanexpress.com', 'amex.com']], ['Citi', /\bcitibank\b|\bciti (bank|card|alert)\b/i, ['citi.com', 'citibank.com']],
+    ['FedEx', /\bfedex\b/i, ['fedex.com']], ['UPS', /\bups (package|parcel|delivery)\b|\bunited parcel\b/i, ['ups.com']], ['DHL', /\bdhl\b/i, ['dhl.com']],
+    ['the IRS', /\birs\b|\binternal revenue\b/i, ['irs.gov']], ['Social Security', /\bsocial security\b|\bssa\b/i, ['ssa.gov']], ['Medicare', /\bmedicare\b/i, ['medicare.gov', 'cms.gov']],
+    ['Comcast', /\bcomcast\b|\bxfinity\b/i, ['comcast.com', 'xfinity.com']], ['AT&T', /\bat&t\b/i, ['att.com']], ['Verizon', /\bverizon\b/i, ['verizon.com']], ['T-Mobile', /\bt-?mobile\b/i, ['t-mobile.com']],
+    ['Walmart', /\bwalmart\b/i, ['walmart.com']], ['Costco', /\bcostco\b/i, ['costco.com']], ['Home Depot', /\bhome ?depot\b/i, ['homedepot.com']], ['Coinbase', /\bcoinbase\b/i, ['coinbase.com']],
+    ['Instagram', /\binstagram\b/i, ['instagram.com']], ['Facebook', /\bfacebook\b/i, ['facebook.com', 'fb.com', 'meta.com']], ['Snapchat', /\bsnapchat\b/i, ['snapchat.com']], ['Cash App', /\bcash ?app\b/i, ['cash.app', 'square.com']],
+  ];
+  const nameOnly = t => t.replace(/(?:https?:\/\/|www\.)\S+|\b[a-z0-9.-]+\.(?:com|net|org|co|io|info|xyz|top|app|link|site|me|gov|us)\b\S*/gi, ' ');
 
   const LIMIT = 5000;
   const LIMITS = 'This describes the text. It cannot tell you whether a message is real or fake, and it gives no guarantee either way. Finding nothing does not mean it is genuine, and finding something does not prove it is a scam. Real messages sometimes do these things too. If you are unsure, don’t reply or click. Contact the company or person using a number or website you already trust.';
@@ -108,6 +125,21 @@
     if (has('takeover') && !others('takeover') && !/stay on the line|hang up/i.test(text) && !/\b(account|bank|suspend|virus|support|urgent|immediately|verify|security|card|refund|locked|warrant|irs|microsoft|apple)\b/i.test(text)) drop('takeover');
 
     if (linkApi) for (const l of linkApi.checkLink(text).links) if (l.host || l.flagged) result.links.push(l);
+    // A message that sounds like a well-known name but links somewhere that name does not use.
+    if (result.links.length) {
+      const body = nameOnly(text), early = body.slice(0, 60);
+      for (const l of result.links) {
+        if (!l.site || l.lookalike) continue;
+        const shortener = /^(bit\.ly|t\.co|tinyurl\.com|goo\.gl|ow\.ly|is\.gd|buff\.ly|cutt\.ly|tiny\.cc|shorturl\.at|rb\.gy)$/.test(l.host);
+        for (const [name, re, sites] of BRANDS) {
+          const mm = re.exec(early), inName = !!mm && (mm.index <= 12 || /^[\s\])]*[:|–—-]/.test(early.slice(mm.index + mm[0].length))), inHost = !shortener && re.test(l.host.replace(/[-.]/g, ' ')) || (!shortener && re.test(l.host.replace(/\./g, '')));
+          if (!inName && !inHost) continue;
+          if (sites.some(d => l.site === d || l.site.endsWith('.' + d)) || (name === 'Amazon' && /^amazon\.[a-z.]+$/.test(l.site))) break;
+          l.notes.unshift('The message sounds like it is from ' + name + ', but this link goes to ' + l.site + ', which is not a website Heed knows ' + name + ' uses. To reach ' + name + ', type its own address yourself.');
+          l.flagged = true; break;
+        }
+      }
+    }
 
     if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(text)) result.general.push('It contains invisible or control characters, which can make it read differently from how it looks.');
     else if (/[^\x00-\x7f]/.test(text) && /\b[a-z]*[Ѐ-ӿͰ-Ͽ][a-z]*\b/i.test(text)) result.general.push('Some letters are from other alphabets that look like ordinary ones. That can be used to imitate a name.');
