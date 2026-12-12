@@ -33,7 +33,7 @@
       if (found.pattern) blocks.unshift({ title: 'Looks like: ' + found.pattern.name, body: found.pattern.how + ' This is a best guess, not a verdict.' });
       for (const num of Phone.findNumbers(text).filter(x => x.flagged)) blocks.push({ title: 'The number ' + num.text, body: num.notes[0] });
       const n = found.matches.length + found.links.filter(l => l.flagged).length;
-      if (n >= 2 && Guide) blocks.push({ title: Guide.PAUSE.title, body: Guide.PAUSE.steps.join(' ') });
+      if (Guide && (n >= 2 || found.matches.some(m => ['money', 'newbank', 'sendback', 'code', 'deposit'].includes(m.id)))) blocks.push({ title: Guide.PAUSE.title, body: Guide.PAUSE.steps.join(' ') });
       headline = n ? (n === 1 ? 'One thing worth a second look' : n + ' things worth a second look') : 'Nothing it knows. That doesn’t mean it’s genuine.';
     } else if (mode === 'link') {
       for (const l of found.links) blocks.push({ title: l.text, body: (l.site ? 'The website is really ' + safe(l.site) + '. ' : '') + l.notes.join(' ') });
