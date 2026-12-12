@@ -415,7 +415,7 @@
 
   // Examples
   for (const [name, text] of EXAMPLES) {
-    const b = make('button', name, 'chip'); b.type = 'button';
+    const b = make('button', '', 'chip ex'); b.type = 'button'; b.appendChild(make('strong', name)); b.appendChild(make('span', text));
     b.addEventListener('click', () => { manual = false; input.value = text; showText(); result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest' }); });
     chipsBox.appendChild(b);
   }
