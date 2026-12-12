@@ -96,6 +96,17 @@ if let i = CommandLine.arguments.firstIndex(of: "--inspect"), i + 1 < CommandLin
     exit(0)
 }
 
+// `HeedMac --appicon folder.iconset` writes the app icon pictures (used by make-app.sh).
+if let i = CommandLine.arguments.firstIndex(of: "--appicon"), i + 1 < CommandLine.arguments.count {
+    _ = NSApplication.shared
+    let dir = CommandLine.arguments[i + 1]
+    try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    for (name, px) in [("16x16", 16), ("16x16@2x", 32), ("32x32", 32), ("32x32@2x", 64), ("128x128", 128), ("128x128@2x", 256), ("256x256", 256), ("256x256@2x", 512), ("512x512", 512), ("512x512@2x", 1024)] {
+        HeedMark.writePNG(HeedMark.tile(pixels: px), pixels: px, to: dir + "/icon_" + name + ".png")
+    }
+    print("wrote app icon"); exit(0)
+}
+
 // `HeedMac --icon file.png` draws the menu-bar icon large, black on white, to check how it reads.
 if let i = CommandLine.arguments.firstIndex(of: "--icon"), i + 1 < CommandLine.arguments.count {
     _ = NSApplication.shared
@@ -225,14 +236,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// A speech bubble with a pause mark cut out, drawn in one color so macOS can tint it.
     static func menuIcon() -> NSImage {
-        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
-            let path = NSBezierPath(roundedRect: NSRect(x: 1, y: 4.5, width: 16, height: 12), xRadius: 3.2, yRadius: 3.2)
-            path.move(to: NSPoint(x: 4.6, y: 4.5)); path.line(to: NSPoint(x: 4.6, y: 0.8)); path.line(to: NSPoint(x: 9.2, y: 4.5)); path.close()
-            path.append(NSBezierPath(roundedRect: NSRect(x: 5.5, y: 7.4, width: 2.6, height: 6.2), xRadius: 1.0, yRadius: 1.0))
-            path.append(NSBezierPath(roundedRect: NSRect(x: 9.9, y: 7.4, width: 2.6, height: 6.2), xRadius: 1.0, yRadius: 1.0))
-            path.windingRule = .evenOdd
-            NSColor.black.setFill(); path.fill()
-            return true
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+            NSColor.black.setFill(); HeedMark.glyph(in: rect, scale: 1.18); return true
         }
         image.isTemplate = true
         return image

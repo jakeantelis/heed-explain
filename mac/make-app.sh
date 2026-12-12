@@ -18,6 +18,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleDisplayName</key><string>Heed</string>
   <key>CFBundleIdentifier</key><string>com.stillsentry.heed</string>
   <key>CFBundleExecutable</key><string>Heed</string>
+  <key>CFBundleIconFile</key><string>Heed</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
   <key>CFBundleVersion</key><string>1</string>
@@ -43,6 +44,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   </array>
 </dict></plist>
 PLIST
+ICONSET="$(mktemp -d)/Heed.iconset"
+"$APP/Contents/MacOS/Heed" --appicon "$ICONSET" >/dev/null && iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Heed.icns"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 codesign --force --sign - "$APP" >/dev/null 2>&1
 echo "built $APP"

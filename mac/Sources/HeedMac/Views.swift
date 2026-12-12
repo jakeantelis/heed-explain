@@ -51,6 +51,56 @@ extension Notification.Name {
     static let heedWillCapture = Notification.Name("heedWillCapture")
 }
 
+/// The Heed mark: two tall pause bars with a small lens between them, which also reads as an H.
+/// One drawing is used for the app icon, the window header and the menu bar, so they always match.
+enum HeedMark {
+    private static func ring(_ c: NSPoint, _ r: CGFloat, _ w: CGFloat) -> NSBezierPath {
+        let p = NSBezierPath(ovalIn: NSRect(x: c.x - r - w / 2, y: c.y - r - w / 2, width: (r + w / 2) * 2, height: (r + w / 2) * 2))
+        p.append(NSBezierPath(ovalIn: NSRect(x: c.x - r + w / 2, y: c.y - r + w / 2, width: (r - w / 2) * 2, height: (r - w / 2) * 2)))
+        p.windingRule = .evenOdd; return p
+    }
+    /// Draws the bars and lens in the current fill color inside `rect` (the tile or the whole menu-bar square).
+    static func glyph(in rect: NSRect, scale k: CGFloat = 1) {
+        let u = rect.width / 100 * k, c = NSPoint(x: rect.midX, y: rect.midY)
+        for dx in [-17.0, 17.0] {
+            NSBezierPath(roundedRect: NSRect(x: c.x + dx * u - 6.5 * u, y: c.y - 26 * u, width: 13 * u, height: 52 * u), xRadius: 6.5 * u, yRadius: 6.5 * u).fill()
+        }
+        ring(c, 6.4 * u, 3.8 * u).fill()
+    }
+    /// The full-color tile (used for the app icon and the window header).
+    static func tile(pixels: Int) -> NSImage {
+        let n = CGFloat(pixels)
+        let image = NSImage(size: NSSize(width: n, height: n), flipped: false) { rect in
+            let inset = n * 0.098
+            let t = rect.insetBy(dx: inset, dy: inset)
+            let shape = NSBezierPath(roundedRect: t, xRadius: t.width * 0.225, yRadius: t.width * 0.225)
+            NSGradient(colors: [NSColor(red: 0.84, green: 0.96, blue: 0.91, alpha: 1), NSColor(red: 0.62, green: 0.80, blue: 0.74, alpha: 1)])?.draw(in: shape, angle: -60)
+            NSColor(red: 0.05, green: 0.17, blue: 0.13, alpha: 1).setFill()
+            glyph(in: t, scale: 1)
+            return true
+        }
+        return image
+    }
+    static func writePNG(_ image: NSImage, pixels: Int, to path: String) {
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        image.draw(in: NSRect(x: 0, y: 0, width: pixels, height: pixels))
+        NSGraphicsContext.restoreGraphicsState()
+        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+    }
+}
+
+/// Made-up practice messages (example numbers and addresses only), so people can see how Heed works safely.
+enum HeedExamples {
+    struct Example { let title: String; let text: String }
+    static let all = [
+        Example(title: "A text from \"the bank\"", text: "URGENT: Your account has been suspended. Act now to avoid closure. Call 555-0100 immediately and verify your card number. Do not tell anyone."),
+        Example(title: "A delivery notice", text: "USPS: Your package is on hold. Pay the redelivery fee within 12 hours at https://usps.redelivery-fee.example/pay or it will be returned."),
+        Example(title: "\"Grandma, it's me\"", text: "Grandma it's me, I'm in trouble and need money right now. Please don't tell mom or dad. Buy gift cards and send me the codes.")
+    ]
+}
+
 /// What Heed may use on this Mac. Every one is optional and Heed works without them.
 enum Access {
     static var screen: Bool { CGPreflightScreenCaptureAccess() }
@@ -326,15 +376,8 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(LinearGradient(colors: [Look.accent, Look.deepGreen], startPoint: .topLeading, endPoint: .bottomTrailing))
-                HStack(spacing: 5) {
-                    RoundedRectangle(cornerRadius: 2.5).fill(Look.canvas).frame(width: 5, height: 16)
-                    RoundedRectangle(cornerRadius: 2.5).fill(Look.canvas).frame(width: 5, height: 16)
-                }
-            }
-            .frame(width: 36, height: 36).accessibilityHidden(true)
+            Image(nsImage: HeedMark.tile(pixels: 160)).resizable().interpolation(.high)
+            .frame(width: 44, height: 44).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text("HEED").font(.system(size: 30, weight: .black)).tracking(11).foregroundStyle(LinearGradient(colors: [Look.ink, Look.accent], startPoint: .leading, endPoint: .trailing))
                 Text("Pause. Look closer.").font(.system(size: 12.5)).foregroundColor(Look.muted)
@@ -399,6 +442,16 @@ struct ContentView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("TRY AN EXAMPLE").font(.system(size: 11, weight: .semibold)).tracking(1.4).foregroundColor(Look.accent)
+                HStack(spacing: 8) {
+                    ForEach(Array(HeedExamples.all.enumerated()), id: \.offset) { _, ex in
+                        Button(ex.title) { model.note = ""; model.text = ex.text; model.check() }.buttonStyle(HeedButton(compact: true))
+                    }
+                }
+                Text("These are made-up messages, so it is safe to practice. Nothing is opened or sent.").font(.system(size: 12)).foregroundColor(Look.muted)
+                Link("Want more practice? StillSentry has free training", destination: URL(string: "https://stillsentry.com/training")!).font(.system(size: 12, weight: .medium)).foregroundColor(Look.gold)
+            }.padding(.top, 2)
             Text("Nothing leaves your Mac and nothing is saved.").font(.system(size: 12)).foregroundColor(Look.muted).padding(.top, 2)
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "keyboard").font(.system(size: 12)).foregroundColor(Look.accent).padding(.top, 1)
