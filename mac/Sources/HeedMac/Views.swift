@@ -493,7 +493,7 @@ struct ContentView: View {
         }
         .frame(maxWidth: .infinity).padding(.vertical, hasResults ? 9 : 14)
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(dropping ? Look.accent.opacity(0.14) : Color.white.opacity(0.02)))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(dropping ? Look.accent : Color.white.opacity(0.10), style: StrokeStyle(lineWidth: dropping ? 1.5 : 1)))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(dropping ? Look.accent : Color.white.opacity(0.18), style: StrokeStyle(lineWidth: dropping ? 1.5 : 1, dash: dropping ? [] : [6, 5])))
         .scaleEffect(dropping ? 1.015 : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.8), value: dropping)
         .accessibilityElement(children: .ignore).accessibilityLabel("Drop zone").accessibilityHint("Drag a picture, recording or download here to check it. You can also use Choose file.")
@@ -510,7 +510,7 @@ struct ContentView: View {
                 .accessibilityHint("Paste a message, link, phone number or Terminal command. Heed describes what to notice and never says whether it is real or fake.")
                 .onChange(of: model.text) { _ in if model.showingFile && model.text.isEmpty { return }; model.showingFile = false; model.check() }
             if model.text.isEmpty {
-                Text("Paste a message, link, number or command here…")
+                Text("Paste a message, link, number or command. Never passwords.")
                     .font(.system(size: 13.5)).foregroundColor(Look.muted).padding(.horizontal, 16).padding(.vertical, 18).allowsHitTesting(false)
             }
         }

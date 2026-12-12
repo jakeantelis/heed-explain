@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Heed: Pause. Look closer.</title>
 <meta name="description" content="Paste a message, link or Terminal command, or drop a photo or voice note, and Heed points out what to notice, in plain words. It reads on your device. Nothing is run, sent or saved.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; font-src 'self'; worker-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; font-src 'self'; worker-src 'self' blob:; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e0f11">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -54,6 +57,7 @@
       <li>Clues, not verdicts</li>
       <li>Nothing saved</li>
     </ul>
+    <p class="assure-note">Please don’t paste passwords, codes or card numbers. Heed never needs them.</p>
 
     <div id="result" class="result" aria-live="polite" hidden>
       <div class="result-head">
