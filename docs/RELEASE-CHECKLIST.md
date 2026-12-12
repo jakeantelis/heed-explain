@@ -19,7 +19,7 @@ Nothing here ships until the owner says go. Signing, notarizing, publishing a Gi
 - [ ] Menu-bar icon appears; right-click "Check with Heed" works on selected text and on a downloaded file.
 - [ ] Listen live: microphone and speech prompts appear, deny both and check the messages are clear, then allow and check it works (macOS 26 or newer; older Macs see the "needs macOS 26" note).
 - [ ] VoiceOver and keyboard-only pass through the window.
-- [ ] Nothing leaves the Mac: watch network traffic during use (Little Snitch or `nettop`), expect none.
+- [ ] Nothing leaves the Mac: watch network traffic during use (Little Snitch or `nettop`); expect none unless an opt-in feature (redirect view, packs) is on.
 
 ## Publish (separate go-ahead)
 - [ ] Release notes in plain words; checksum (`shasum -a 256`) in the notes.

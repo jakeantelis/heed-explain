@@ -1,72 +1,141 @@
-# Heed
+<p align="center">
+  <img src="brand/heed-icon.svg" alt="Heed logo: viewfinder corners around two pause bars" width="112">
+</p>
 
-**Heed: Pause. Look closer.** It is the moment before you click, tap or paste, plus a deeper look at what you were sent. Paste a message, a link or a Terminal command and read, in everyday language, what to notice. Then decide for yourself.
+<h1 align="center">Heed</h1>
 
-**Heed is free and open source.** No accounts, no ads, no tracking.
+<p align="center"><strong>Pause. Look closer.</strong></p>
 
-> Status: early and private. Nothing here is released yet.
+<p align="center">
+  Paste a message, link or command, or drop a picture or voice note. Heed reads it on your device<br>
+  and points out, in plain words, what to notice. Then you decide.
+</p>
 
-## What it is
+<p align="center">
+  Free and open source (MIT) · No account · No ads · No tracking · Nothing is saved
+</p>
 
-- **Message:** underlines pressure signs in a text or email (hurry-up, secrecy, odd ways to pay, fake alarms and more) and explains each one.
-- **Link:** shows the website a link really belongs to, and flags lookalike letters, shortened links and number addresses.
-- **Command:** describes a Terminal command in plain words and points out common tricks.
-- **Photo:** drop a picture to see the details stored inside it, such as where and when it was taken, the camera, and any program or prompt named in the file. Handy before you share a photo. If the picture holds a QR code, Heed reads what it holds and checks it like any link or message.
-- **Screenshot:** drop a screenshot of a message and Heed reads the words on your device and checks them like any message.
-- **Number:** paste a phone number to see which country it is from and a few well-known patterns, such as island area codes that look like US numbers.
-- **Email details:** paste an email's technical details ("show original") to see where replies go, whether the sender checks passed, and whether the name shown matches where it came from.
-- **Microphone:** listen to a call or a voice for a short while, then write down the words and check them. The recording stays in memory and is never saved or sent.
-- **Voice note or recording:** drop a sound file to see what is stored inside and play it, then write down the words on your device and check them. Heed does not claim to detect computer-made voices.
-- **If you are unsure about a voice or a picture:** Heed says plainly that no method is foolproof, and lists things to check (the request itself, calling back on a number you already have, an in-person code word, where it came from, any record such as content credentials). When a message has two or more pressure signs it adds a short "Pause before you act" card, and a button copies a plain "family plan" you can agree ahead of time.
-- It reads text only: nothing is run, sent or saved.
-- Links to short, free explanations at [stillsentry.com/learn](https://stillsentry.com/learn/).
+<p align="center">
+  <img src="docs/screenshots/web-message.png" alt="Heed on the web, checking a made-up scam message" width="560">
+  &nbsp;
+  <img src="docs/screenshots/mac-app.png" alt="The Heed Mac app showing the same message" width="260">
+</p>
 
-## What it is not
+> **Status:** pre-release. The code is stable enough to test, but nothing has been released yet.
 
-Heed describes what you give it. **It is not a verdict and not a safety check.** It can't tell you whether something is real or fake, and it gives no guarantee either way. If it finds nothing, that doesn't mean the text is genuine. If it finds something, that doesn't prove it's a scam. It can miss things or get them wrong, and it never says a message, link or command is safe. If something feels off, don't reply, click or run it. Ask someone you trust, or contact the company using a number or site you already have.
+## Why Heed exists
 
-## How it is built
+Scams work by rushing you. A message says your account is locked, a "relative" is in trouble, a delivery needs a fee, a call tells you to stay on the line. The pressure is the trick, and it is hard to see while it is happening.
 
-One small, dependency-free JavaScript engine in `src/` does all the checking. The web page (`web/`) and the free menu-bar app for Mac (`mac/`) both run that same engine, so they always agree. See `docs/DEVELOPMENT.md` for the layout, how to run it, and the rules the code keeps (no verdict words, nothing leaves the device, permissive licenses only).
+Most tools answer "is this a scam?" That is the wrong question to hand to software, because a wrong answer in either direction can hurt someone. **Heed answers a different question: what is worth noticing here?** It underlines the pressure signs in your own words, explains each one in a sentence, and suggests what to do next, like contacting the person or company using a number you already have.
 
-![Heed on the web, checking a made-up scam message](docs/screenshots/web-message.png)
+Heed never says something is real, fake, safe or a scam. It gives clues, not verdicts, and it says so on every result.
 
-## Try the tests
+## What it checks
 
-Needs Node 18 or newer. No packages to install.
+| You give it | Heed points out |
+| --- | --- |
+| **A message** (text, email, chat) | Hurry-ups, secrecy, unusual ways to pay, fake alarms, requests for codes or passwords, someone "in trouble", too-good-to-be-true offers, and more. Each one is underlined in your own text. |
+| **A link** | The site it really belongs to, lookalike letters, shortened links, number addresses. |
+| **A Terminal command** | What it does in plain words, and common tricks such as piping a download straight into a shell. |
+| **A phone number** | Which country it is from, and well-known patterns such as island area codes that look like US numbers. |
+| **Email details** ("show original") | Where replies really go, whether the sender checks passed, whether the name shown matches the sender. |
+| **A picture** | Details stored inside it (when and where it was taken, the camera, any program or prompt named in the file) and any content credentials. A QR code in the picture is read and checked like any link. |
+| **A screenshot of a message** | The words are read on your device and checked like any message. |
+| **A voice note or recording** | What is stored in the file. The words are written down on your device and checked. |
+| **Live listening** (microphone) | The words are written down as they are said and checked. Nothing is recorded or sent. |
+
+When a message shows two or more pressure signs, Heed adds a short "Pause before you act" card. One button copies a plain note for someone you trust. Another copies a "family plan" you can agree on ahead of time.
+
+## What Heed is not
+
+Heed describes what you give it. **It is not a verdict and not a safety check.** It can't tell you whether something is real or fake. If it finds nothing, that does not mean the message, link or command is genuine. If it finds something, that does not prove it is a scam. It can miss things or get them wrong, and it does not claim to detect computer-made voices or pictures. If something feels off, don't reply, click or run it. Ask someone you trust, or contact the company using a number or site you already have.
+
+English only for now. Heed reads wording, not meaning. Text read from pictures and speech can contain mistakes.
+
+## Privacy promises
+
+- **Runs on your device.** The checking happens in your browser or in the Mac app. The web page's security policy blocks every outside connection.
+- **Reads only what you give it.** It never watches your messages, files or microphone on its own. The Mac app reads the clipboard only when you press the button.
+- **Saves nothing.** No history, no account, no analytics.
+- **Anything that goes beyond that is off by default** and explained in one plain sentence before you turn it on. Today that means: following a link's redirects to show where it ends up (Mac app), listening to the other side of a call (Mac app, needs Screen Recording), and optional downloads such as a better speech model.
+
+## The Mac app
+
+A small menu-bar app for macOS 13 or newer. It runs the exact same engine as the web page.
+
+- Check a message, link or command you copy: press **Paste and check**, use the right-click **Check with Heed** Service, or press **Control-Option-H** in any app.
+- Drop or choose a picture, recording, app, disk image or installer. For downloads, Heed uses Apple's own tools to say who signed the file, whether Apple's notary service checked it, and where it came from. It never opens, mounts or runs the file.
+- Check a **screen area**, a **window** or the **whole screen** once, without keeping anything.
+- **Listen live** writes down what the microphone hears using Apple's on-device speech engine (macOS 26 or newer).
+- **Who can see or hear this Mac?** is a plain-words page that lists the permission screens in System Settings, with a button to open each one.
+- **Easy reading** makes words bigger and shows only the first three things.
+- **Ask someone I trust** copies a short note you can send to someone who can look at it with you.
+
+Build it yourself (needs Xcode command line tools):
+
+```bash
+cd mac
+./build.sh                         # builds and runs nothing
+.build/debug/HeedMac --selftest    # checks the engine inside the app
+./make-app.sh                      # makes mac/dist/Heed.app (signed for this Mac only)
+```
+
+## Try the web page
+
+The page works from any static host. It loads its scripts from `src/`, so serve the repository root:
+
+```bash
+python3 -m http.server -d .
+# then open http://localhost:8000/web/
+```
+
+Message, link and command checks even work by opening `web/index.html` directly. Pictures, content credentials and speech need the page served over `http`. For speech on the web page, run `sh tools/get-voice.sh` once to fetch the on-device speech engine and model (about 60 MB, not stored in this repository).
+
+## Run the tests
+
+Needs Node 18 or newer. There is nothing to install.
 
 ```bash
 npm test
 ```
 
-The engines are plain JavaScript: `src/message-check.js`, `src/link-check.js` and `src/paste-check.js`. The tests use made-up messages, links and commands only. Message, link and command checks work if you simply open `web/index.html`. Reading content credentials and writing down voice notes need the page served over http: run `python3 -m http.server` in this folder and open `http://localhost:8000/web/`. Voice to words also needs `tools/get-voice.sh` run once.
+The tests use made-up messages, links and commands only. They also scan every result for forbidden verdict wording, and one test checks that everyday messages are not flagged.
+
+## How it is built
+
+One small JavaScript engine in `src/` does all the checking, with no dependencies and no platform calls. The web page and the Mac app (through Apple's JavaScriptCore) run the same files, so they always agree.
+
+```
+src/      the shared engine (messages, links, commands, numbers, email, files, credentials)
+web/      the web page
+mac/      the Mac app (Swift Package)
+test/     plain Node tests and sample data
+tools/    scripts that fetch or rebuild bundled pieces
+docs/     development notes, spec, status, release checklist
+brand/    logo files
+licenses/ license texts for everything borrowed
+```
+
+Start with [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for the layout and the rules the code keeps, and [`docs/SPEC.md`](docs/SPEC.md) for what each check looks for.
+
+## Contributing
+
+Bug fixes, wrong or unclear explanations (with a test), and new commands worth explaining are welcome. Please open an issue before starting a new feature. See [`CONTRIBUTING.md`](CONTRIBUTING.md). To report a security problem, see [`SECURITY.md`](SECURITY.md).
 
 ## Credits
 
 - Command descriptions are adapted from [tldr-pages](https://github.com/tldr-pages/tldr) (CC BY 4.0).
-- Words in pictures (screenshots of texts) are read with [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache-2.0).
-- Voice notes can be written down on the device with [Transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0), [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) and OpenAI's [Whisper](https://github.com/openai/whisper) tiny English model (MIT / Apache-2.0). Run `tools/get-voice.sh` once to install them.
-- QR codes in pictures are read with [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0).
-- Content credentials in pictures are read with Adobe's [c2pa-web](https://github.com/contentauth/c2pa-js) (MIT), loaded only when a picture has them.
+- Words in pictures are read with [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache-2.0).
+- Speech to words on the web page uses [Transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0), [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) and OpenAI's [Whisper](https://github.com/openai/whisper) tiny English model (MIT).
+- QR codes are read with [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0).
+- Content credentials are read with Adobe's [c2pa-web](https://github.com/contentauth/c2pa-js) (MIT), loaded only when a picture has them.
+- The Link check uses the Public Suffix List (MPL-2.0) and Unicode confusables data (Unicode License v3). The typeface is Inter (SIL Open Font License 1.1).
 
-Heed uses the Public Suffix List (Mozilla Public License 2.0) and Unicode confusables data (Unicode License v3) for the Link check, and the Inter typeface (SIL Open Font License 1.1). Details are in `THIRD_PARTY_NOTICES.md`.
-
-## Mac app (prototype)
-
-`mac/` is a small menu-bar app that runs the exact same engine files through Apple's JavaScriptCore, so the web page and the app always behave alike. Build it with `mac/build.sh`. It reads the clipboard only when you press the button. It also reads a picture you choose, drop, or copy (such as a screenshot of a message): Apple's Vision framework finds a QR code or the words in it on your Mac, with nothing to download, and then the normal checks run. Messages, links, commands, phone numbers and email details all work. **Downloads:** drop or choose a downloaded app (`.app`), disk image (`.dmg`) or installer (`.pkg`) and Heed uses Apple's own tools (`codesign`, `spctl`, `pkgutil`) to say, in plain words, who signed it, whether Apple's notary service checked it, whether anything changed after signing, and where it was downloaded from. It never opens, mounts or runs the file.
-
-**Right-click:** `mac/make-app.sh` builds `mac/dist/Heed.app`. Once it sits in Applications and is open, Heed adds a "Check with Heed" entry to the Services menu (right-click selected text, or a file in Finder). The result opens in a small panel next to your mouse pointer (Esc or a click elsewhere closes it). If the entry does not show up, log out and in, or run `/System/Library/CoreServices/pbs -update`. The build is signed ad hoc for your own Mac; sharing it needs proper Developer ID signing and notarising.
-
-**Listen live (macOS 26 or newer):** press "Listen live", let macOS allow the microphone, and Heed writes down what it hears as it is said, using Apple's on-device speech engine, and updates its notes as you go. Nothing is recorded or sent. It only hears what your microphone hears (a call on speaker, for example), and it checks what is said, not whether a voice is real. Tell anyone on the call that you are listening. In our test on made-up phone-quality clips, Apple's engine caught about 88% of the scam-related words, close to Whisper base (90%) and ahead of Whisper tiny (84%); real calls will be harder.
-
-![The Heed Mac app](docs/screenshots/mac-app.png)
-
-Not in the Mac app yet: voice notes from files, photo details and content credentials.
-
-Run the self-test with `mac/.build/debug/HeedMac --selftest` after building.
+Details and license texts are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and `licenses/`.
 
 ## License
 
-Code is MIT (see `LICENSE`). The names and logos are not licensed (see `TRADEMARK.md`).
+Code is MIT (see [`LICENSE`](LICENSE)). The names and logos are not licensed for reuse; see [`TRADEMARK.md`](TRADEMARK.md).
 
-Made by [StillSentry](https://stillsentry.com), an Antelis Labs product.
+Made by [StillSentry](https://stillsentry.com), an Antelis Labs product. Short, free explanations of the tricks Heed points out are at [stillsentry.com/learn](https://stillsentry.com/learn/).
