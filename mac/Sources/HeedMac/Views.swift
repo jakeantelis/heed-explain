@@ -342,6 +342,14 @@ final class Model: ObservableObject {
             guard let self = self, self.listening else { return }
             self.showingFile = false; self.text = words; self.check()
         }
+        live.onStopped = { [weak self, weak live] in
+            DispatchQueue.main.async {
+                guard let self = self, let live = live, self.listening, (self.listener as? LiveListener) === live else { return }
+                self.listening = false; self.listener = nil
+                self.note = "macOS stopped the sound capture, so Heed is no longer listening. Press Listen to start again."
+                Task { await live.stop() }
+            }
+        }
         listener = live; listening = true; showSetup = false; showAfter = false; showPrivacy = false; showingFile = false; outcome = nil; text = ""
         note = call ? "● Listening to the sound playing on this Mac. The words are written here and nothing is saved or sent. Tell anyone on the call that you are listening." : "● Listening… the words are written on this Mac and nothing is saved or sent. Tell anyone on the call that you are listening."
         Task {
