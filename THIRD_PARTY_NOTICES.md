@@ -43,3 +43,12 @@ Every other borrowed file, list or library goes here with its name, link, author
 - Used for: reading a QR code from a picture on the web page (`web/vendor/jsQR.js`, wrapped by `src/qr.js`).
 - Source: https://github.com/cozmo/jsQR (version 1.4.0). Copyright cozmo and contributors.
 - Licence: Apache-2.0 (`licences/jsQR-Apache-2.0.txt`). Changes: none.
+
+## Voice to words: Transformers.js, ONNX Runtime Web and Whisper (installed by `tools/get-voice.sh`, not stored in git)
+
+- Used for: writing down what is said in a voice note, on the device, so the normal message check can read the words (`web/voice.js`).
+- Transformers.js 4.3.2, https://github.com/huggingface/transformers.js. Apache-2.0 (`licences/transformers-js-Apache-2.0.txt`). It bundles @huggingface/jinja (MIT, `licences/huggingface-jinja-MIT.txt`) and @huggingface/tokenizers (Apache-2.0, `licences/huggingface-tokenizers-Apache-2.0.txt`).
+- ONNX Runtime Web 1.31.1, https://github.com/microsoft/onnxruntime. MIT, Copyright Microsoft Corporation (`licences/onnxruntime-web-MIT.txt`). Its CPU WebAssembly file is copied unchanged.
+- Whisper tiny English model, int8 ONNX version `Xenova/whisper-tiny.en` on Hugging Face. OpenAI's original is MIT on GitHub (https://github.com/openai/whisper) and tagged Apache-2.0 on its Hugging Face model card; both are permissive, and the Apache-2.0 notice is the stricter one. Copyright OpenAI.
+- Changes: none to the model. The build script bundles the engine into one file and points it at this page's own folder; remote models and downloads are switched off.
+- Heed checks what is said. It does not decide whether a voice is real.

@@ -38,6 +38,7 @@ The engines are plain JavaScript: `src/message-check.js`, `src/link-check.js` an
 ## Credits
 
 - Command descriptions are adapted from [tldr-pages](https://github.com/tldr-pages/tldr) (CC BY 4.0).
+- Voice notes can be written down on the device with [Transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0), [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) and OpenAI's [Whisper](https://github.com/openai/whisper) tiny English model (MIT / Apache-2.0). Run `tools/get-voice.sh` once to install them.
 - QR codes in pictures are read with [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0).
 - Content credentials in pictures are read with Adobe's [c2pa-web](https://github.com/contentauth/c2pa-js) (MIT), loaded only when a picture has them.
 

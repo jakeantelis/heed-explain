@@ -168,6 +168,34 @@
       $('result-title').textContent = 'Inside the QR code';
     } finally { if (bmp.close) bmp.close(); }
   }
+  // Voice to words: a button on voice notes. The words are written on this device, then the normal message check reads them.
+  async function offerWords(file, seq) {
+    if (!window.HeedVoice) return;
+    const ok = await window.HeedVoice.available();
+    if (seq !== fileSeq) return;
+    const card = make('div', '', 'facts'); card.appendChild(make('h3', 'Turn the words into text'));
+    if (!ok) { card.appendChild(make('p', 'Turning the words into text isn’t set up in this copy of Heed.')); left.appendChild(card); return; }
+    const note = make('p', 'Heed can write down what is said, on this device, and check the words for pressure patterns. It checks what is said, not whether the voice is real. The first time takes a moment to get ready.');
+    const btn = make('button', 'Write down the words and check them', 'btn primary'); btn.type = 'button'; btn.style.marginTop = '14px';
+    card.appendChild(note); card.appendChild(btn); left.appendChild(card);
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        const out = await window.HeedVoice.transcribe(file, m => { if (seq === fileSeq) note.textContent = m; });
+        if (seq !== fileSeq) return;
+        if (!out.text) { note.textContent = 'Heed could not make out any words in this recording.'; btn.hidden = true; return; }
+        manual = false; input.value = out.text; showText();
+        objectUrl = URL.createObjectURL(file);
+        const box = make('div', '', 'preview'); const au = make('audio'); au.controls = true; au.src = objectUrl; au.setAttribute('aria-label', 'Play the recording you chose'); box.appendChild(au); left.insertBefore(box, left.firstChild);
+        warnings.insertBefore(make('li', 'These words were written on this device by a speech-to-text tool and may contain mistakes' + (out.cut ? '. Only the first ' + Math.round(window.HeedVoice.MAX_SECONDS / 60) + ' minutes were used' : '') + '. Heed checks what is said, not whether the voice is real.'), warnings.firstChild);
+        $('result-title').textContent = 'Inside the voice note';
+      } catch (e) {
+        if (seq !== fileSeq) return;
+        note.textContent = 'Heed could not turn this recording into words (' + String(e && e.message || e).slice(0, 80) + '). That is not a sign of anything either way.'; btn.disabled = false;
+      }
+    });
+  }
+
   const sniffType = b => b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b[0] === 0x52 && b[8] === 0x57 ? 'image/webp' : '';
   async function readCredentials(file, bytes, seq) {
     const type = sniffType(bytes); if (!type) return;
@@ -224,6 +252,7 @@
     result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
     if (found.kind === 'photo' && found.found && found.found.credentials) readCredentials(file, bytes, seq);
     if (found.kind === 'photo') findQr(file, seq).catch(() => {});
+    if (found.kind === 'audio') offerWords(file, seq).catch(() => {});
   }
 
   // Examples

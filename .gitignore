@@ -5,3 +5,7 @@ node_modules/
 .env.*
 mac/.build/
 mac/Sources/HeedMac/Resources/engine.js
+
+# Voice-to-words pieces are fetched by tools/get-voice.sh
+web/vendor/voice/
+web/models/

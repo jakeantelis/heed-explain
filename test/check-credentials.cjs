@@ -40,3 +40,10 @@ assert.match(app, /remoteManifestFetch: false/); assert.match(app, /ocspFetch: f
 assert.ok(!/\b(fetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource)/.test(app), 'page code uses no network calls');
 assert.equal((app.match(/import\s*\(/g) || []).length, 1, 'one local import only'); assert.match(app, /import\('\.\/vendor\/c2pa\/c2pa\.js'\)/);
 console.log('PASS: page security policy blocks outside connections; remote lookups switched off');
+
+// Voice to words stays on the device.
+const voice = fs.readFileSync(path.join(__dirname, '..', 'web', 'voice.js'), 'utf8');
+assert.match(voice, /allowRemoteModels = false/); assert.match(voice, /useWasmCache = false/);
+assert.ok(!/https?:\/\//.test(voice.replace(/\/\* [\s\S]*?\*\//, '').replace(/\/\/ .*$/gm, '')), 'no web addresses in voice.js');
+assert.ok(!/\b(fetch\s*\((?!MODEL_URL)|XMLHttpRequest|WebSocket|sendBeacon)/.test(voice), 'voice.js only checks for its own model file');
+console.log('PASS: voice to words is set to stay on the device');
