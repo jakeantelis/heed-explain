@@ -348,6 +348,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let m = NSMenu()
         m.addItem(withTitle: "Open Heed in a Window", action: #selector(openWindow), keyEquivalent: "").target = self
         m.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: "").target = self
+        Updates.addMenuItem(to: m)
         m.addItem(withTitle: "About Heed", action: #selector(showAbout), keyEquivalent: "").target = self
         m.addItem(.separator())
         m.addItem(withTitle: "Quit Heed", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
@@ -401,6 +402,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         add("Heed", [("About Heed", #selector(AppDelegate.showAbout), ""), ("-", #selector(AppDelegate.showAbout), ""), ("Settings…", #selector(AppDelegate.showSettings), ","),
                      ("-", #selector(AppDelegate.showAbout), ""), ("Hide Heed", #selector(NSApplication.hide(_:)), "h"), ("Quit Heed", #selector(NSApplication.terminate(_:)), "q")])
+        if let heed = main.items.first?.submenu { Updates.addMenuItem(to: heed, at: 1) }
         add("File", [("New Check", #selector(AppDelegate.newCheck), "n"), ("Choose File…", #selector(AppDelegate.openFile), "o"), ("Paste and Check", #selector(AppDelegate.pasteAndCheck), "V"),
                      ("Listen Live", #selector(AppDelegate.listenLive), "l"), ("-", #selector(AppDelegate.showAbout), ""), ("Close Window", #selector(NSWindow.performClose(_:)), "w")])
         add("Edit", [("Undo", Selector(("undo:")), "z"), ("Redo", Selector(("redo:")), "Z"), ("Cut", #selector(NSText.cut(_:)), "x"),
