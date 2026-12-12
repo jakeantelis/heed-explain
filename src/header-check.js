@@ -13,6 +13,8 @@
       const m = /^([A-Za-z][A-Za-z0-9-]{1,40}):\s?(.*)$/.exec(line);
       if (m) { cur = m[1].toLowerCase(); (h[cur] = h[cur] || []).push(m[2].trim()); } else { cur = ''; }
     }
+    // Real header values are short. Long ones are cut so the address patterns below cannot stall on them.
+    for (const k of Object.keys(h)) h[k] = h[k].slice(0, 20).map(v => v.slice(0, 2000));
     return h;
   }
   function looksLikeHeaders(text) {

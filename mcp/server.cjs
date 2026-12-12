@@ -36,8 +36,10 @@ function explain(text) {
   out.push('BEGIN CHECKED TEXT NOTES');
   for (const b of r.blocks || []) {
     out.push('');
-    out.push('- ' + String(b.title || '').replace(/\s+/g, ' ').slice(0, 200));
-    out.push('  ' + String(b.body || '').replace(/\s+/g, ' '));
+    // Checked text must not be able to print the marker that ends it.
+    const inert = s => String(s || '').replace(/\s+/g, ' ').replace(/(BEGIN|END) CHECKED TEXT NOTES/gi, '(removed)');
+    out.push('- ' + inert(b.title).slice(0, 200));
+    out.push('  ' + inert(b.body));
   }
   out.push(''); out.push('END CHECKED TEXT NOTES');
   if (r.limits) { out.push(''); out.push('Limits: ' + r.limits); }

@@ -1,0 +1,35 @@
+// Run: node test/check-security.cjs  (or: npm test). Regressions from the security review. All inputs are made up.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+// The reader used where there is no built-in URL (the Mac app) must agree with browsers about backslashes.
+const URLReader = globalThis.URL; globalThis.URL = undefined;
+const { checkLink } = require('../src/link-check.js');
+const hosts = JSON.stringify(checkLink('https://evil.example\\@paypal.com/login'));
+globalThis.URL = URLReader;
+assert.match(hosts, /"host":"evil\.example"/);
+console.log('PASS: a backslash in a link cannot pass another site off as the real one');
+
+// A very long header line must not stall the check.
+const { checkHeaders } = require('../src/header-check.js');
+const long = 'From: ' + '<'.repeat(100000) + 'a@'.repeat(20000) + '\nReply-To: ' + 'a@'.repeat(40000) + '\nMessage-ID: <1@example.test>\nReceived: from x\n';
+let t = Date.now(); checkHeaders(long, () => null);
+assert.ok(Date.now() - t < 1500, 'headers took ' + (Date.now() - t) + ' ms');
+console.log('PASS: very long header lines are read quickly');
+
+// A photo whose tags all point at the same long text must not stall the check.
+const { checkFile } = require('../src/file-check.js');
+const n = 300, text = 100000, tiff = Buffer.alloc(8 + 2 + n * 12 + 4 + text, 65);
+tiff.write('II'); tiff.writeUInt16LE(42, 2); tiff.writeUInt32LE(8, 4); tiff.writeUInt16LE(n, 8);
+for (let i = 0; i < n; i++) { const e = 10 + i * 12; tiff.writeUInt16LE(i + 1, e); tiff.writeUInt16LE(2, e + 2); tiff.writeUInt32LE(text, e + 4); tiff.writeUInt32LE(10 + n * 12 + 4, e + 8); }
+const app1 = Buffer.concat([Buffer.from('Exif\0\0'), tiff.subarray(0, 60000)]);
+const big = Buffer.alloc(8 + 2 + n * 12 + 4 + 45000, 65); tiff.copy(big, 0, 0, 10 + n * 12 + 4);
+for (let i = 0; i < n; i++) big.writeUInt32LE(45000, 10 + i * 12 + 4);
+const seg = Buffer.concat([Buffer.from([0xff, 0xe1, ((big.length + 8) >> 8) & 255, (big.length + 8) & 255]), Buffer.from('Exif\0\0'), big]);
+const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8]), ...Array(60).fill(seg), Buffer.from([0xff, 0xd9])]);
+t = Date.now(); checkFile(new Uint8Array(jpeg), jpeg.length);
+assert.ok(Date.now() - t < 1500, 'photo took ' + (Date.now() - t) + ' ms');
+console.log('PASS: a photo built to stall the reader is read quickly');
+
+assert.match(fs.readFileSync(__dirname + '/../web/packs.js', 'utf8'), /got > f\.bytes/);
+console.log('PASS: a pack download stops as soon as it is larger than listed');

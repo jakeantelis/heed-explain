@@ -15,12 +15,26 @@ final class RedirectTracer: NSObject, URLSessionTaskDelegate, URLSessionDataDele
         return URLSession(configuration: config, delegate: self, delegateQueue: nil)
     }()
 
+    /// A link must not be able to make Heed knock on this Mac or on things on the home network.
+    static func isPrivate(_ host: String) -> Bool {
+        let h = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]."))
+        if h.contains(":") { return h == "::" || h == "::1" || h.hasPrefix("fc") || h.hasPrefix("fd") || h.hasPrefix("fe80") || h.hasPrefix("::ffff:") }
+        if !h.contains(".") || h.hasSuffix(".local") || h.hasSuffix(".localhost") || h.hasSuffix(".internal") || h.hasSuffix(".home.arpa") { return true }
+        let parts = h.split(separator: ".")
+        if parts.last?.first?.isNumber != true { return false }
+        // Anything ending in a number is an address. Only an ordinary public one is followed.
+        let n = parts.compactMap { Int($0) }
+        guard n.count == 4, parts.count == 4, !parts.contains(where: { $0.count > 1 && $0.hasPrefix("0") }) else { return true }
+        return n[0] == 0 || n[0] == 10 || n[0] == 127 || n[0] >= 224 || (n[0] == 169 && n[1] == 254) || (n[0] == 172 && (16...31).contains(n[1])) || (n[0] == 192 && n[1] == 168) || (n[0] == 100 && (64...127).contains(n[1]))
+    }
+
     func trace(_ start: URL) async -> [String] {
         defer { session.finishTasksAndInvalidate() }
         var stops: [String] = []
         var current = start
         for _ in 0..<8 {
             guard let scheme = current.scheme?.lowercased(), scheme == "http" || scheme == "https", let host = current.host else { break }
+            if Self.isPrivate(host) { stops.append(host + " (a local address, not followed)"); break }
             stops.append(host)
             var request = URLRequest(url: current)
             request.httpMethod = "GET"

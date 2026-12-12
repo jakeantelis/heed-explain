@@ -20,7 +20,8 @@
   // Uses the browser's own URL reader when there is one. Elsewhere (for example inside the Mac app) a small reader gives the same fields.
   function parseUrl(full) {
     if (typeof URL === 'function') return new URL(full);
-    const m = /^https?:\/\/([^/?#]*)/i.exec(full);
+    // Browsers treat a backslash like a slash, so this must too: otherwise "site\@bank" would read as the bank.
+    const m = /^https?:\/\/([^/?#]*)/i.exec(full.replace(/\\/g, '/'));
     if (!m) throw new Error('not a web address');
     let auth = m[1], username = '', password = '';
     const at = auth.lastIndexOf('@');
