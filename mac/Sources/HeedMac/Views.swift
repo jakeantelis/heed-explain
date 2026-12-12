@@ -146,11 +146,20 @@ final class Model: ObservableObject {
         if picked == .OK, let url = panel.url { checkAnything(url: url) }
     }
 
+    @Published var planCopied = false
+
     func copySummary() {
         guard let summary = outcome?.summary else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(summary, forType: .string)
         copied = true
+    }
+
+    func copyFamilyPlan() {
+        guard let plan = engine?.familyPlan() else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(plan, forType: .string)
+        planCopied = true
     }
 
     func clear() { if listening { stopListening() }; showingFile = false; text = ""; outcome = nil; copied = false; note = "" }
@@ -231,6 +240,7 @@ struct ContentView: View {
                 if model.outcome != nil {
                     Button(model.copied ? "Copied" : "Copy a short summary") { model.copySummary() }.controlSize(.small)
                 }
+                Button(model.planCopied ? "Family plan copied" : "Copy a family plan") { model.copyFamilyPlan() }.controlSize(.small)
                 Spacer()
                 Link("StillSentry Mac app: coming soon", destination: URL(string: "https://stillsentry.com")!).font(.system(size: 11)).foregroundColor(Look.muted)
             }

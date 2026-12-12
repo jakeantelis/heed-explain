@@ -31,6 +31,10 @@ final class Engine {
         self.context = context
     }
 
+    func familyPlan() -> String? {
+        context.objectForKeyedSubscript("heedPlanText")?.call(withArguments: [])?.toString()
+    }
+
     func run(_ text: String) -> Outcome? {
         guard let fn = context.objectForKeyedSubscript("heedRunJSON"),
               let json = fn.call(withArguments: [text])?.toString(),

@@ -3,16 +3,32 @@
    Source for the advice: the US Federal Trade Commission's family emergency scams page. */
 (function (root) {
   'use strict';
-  const TITLE = 'If you are unsure about a voice or a picture';
+  const TITLE = 'No method is foolproof. Here are things to check';
+  const INTRO = 'Heed cannot tell you whether a voice or picture is real, and neither can any other tool or your own ear. Voices can be copied from a few seconds of audio, and pictures can be made or changed. So instead of trusting one test, try several of these. The more you do, the safer you are, and none of them is a guarantee.';
   const POINTS = [
-    'A voice can be copied from a few seconds of audio, so a familiar voice is not proof of who is speaking. Pictures can be made or changed too.',
-    'Heed cannot tell you whether a voice or picture is real, and no tool can promise that. It only points out what is said and what the file says about itself.',
-    'If someone asks for help, hang up and call them back on a number you already have. If you cannot reach them, try another family member or friend.',
-    'Ask something only the real person would know, or agree a code word in person ahead of time.',
-    'Take your time with money, codes and passwords, especially if you are told to hurry or keep it secret.',
-    'For a picture, ask where it came from and whether a source you already trust shows the same thing.'
+    'Check the request, not the voice. Is it urgent, secret, or asking for money, gift cards, crypto or codes? That is the biggest clue, whoever is speaking.',
+    'Call back. Hang up and call the person on a number you already have. If you cannot reach them, try another family member or friend.',
+    'Ask something only the real person would know, or use a code word you agreed in person.',
+    'Check where it came from. Who sent or forwarded it, and does a source you already trust show the same thing?',
+    'Look for a record. Some tools label what they make. A photo may carry content credentials (Heed reads them), and some companies offer a checker for audio made with their own tool. Finding nothing proves nothing.',
+    'Tools that guess can help as one more hint, but they are often wrong both ways. Never let one result make the decision.',
+    'Tell someone you trust before you act, and take your time with money, codes and passwords.'
   ];
   const LINK = { text: 'Official advice from the US Federal Trade Commission', href: 'https://consumer.ftc.gov/scams/family-emergency-scams' };
-  const api = { TITLE, POINTS, LINK };
+  // Shown when a message has two or more pressure patterns: slows things down, never judges.
+  const PAUSE = { title: 'Pause before you act', steps: [
+    'Do not send money, codes or passwords yet.',
+    'Hang up or stop replying. Then contact the person or company using a number you already have, not one from this message or call.',
+    'Tell someone you trust what you were asked to do.'
+  ] };
+  // A family plan to agree ahead of time, in person. Copied as plain text; Heed stores nothing.
+  const PLAN = { title: 'Make a family plan before it happens', items: [
+    'Agree a code word in person. Do not send it in a message, and pick something nobody could guess from social media. Change it after it has been used.',
+    'Decide who calls whom back, and keep the real numbers for family and your bank saved in your contacts.',
+    'If anyone asks for money or codes in a hurry, even in a voice you know, hang up and call back on the saved number.',
+    'It is fine to say: I will call you right back. Real people will understand.'
+  ] };
+  function planText() { return PLAN.title + '\n\n' + PLAN.items.map((t, i) => (i + 1) + '. ' + t).join('\n') + '\n\nMade with Heed by StillSentry. Nothing about this plan was saved or sent.'; }
+  const api = { TITLE, INTRO, POINTS, LINK, PAUSE, PLAN, planText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HeedGuide = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -6,6 +6,7 @@
   const Message = need('HeedMessage', './message-check.js'), Link = need('HeedLink', './link-check.js');
   const Command = need('PasteCheck', './paste-check.js'), Summary = need('HeedSummary', './summary.js');
   const Phone = need('HeedPhone', './phone-check.js'), Headers = need('HeedHeaders', './header-check.js');
+  const Guide = need('HeedGuide', './guide.js');
   const safe = s => (/[^\x00-\x7f]/.test(s) ? 'a name with letters from other alphabets' : s);
   const plural = (n, one, many) => (n === 1 ? one : many);
 
@@ -31,6 +32,7 @@
       for (const g of found.general) blocks.push({ title: 'Also', body: g });
       for (const num of Phone.findNumbers(text).filter(x => x.flagged)) blocks.push({ title: 'The number ' + num.text, body: num.notes[0] });
       const n = found.matches.length;
+      if (n >= 2 && Guide) blocks.push({ title: Guide.PAUSE.title, body: Guide.PAUSE.steps.join(' ') });
       headline = n ? (n === 1 ? 'One thing worth a second look' : n + ' things worth a second look') : 'Nothing it knows. That doesn’t mean it’s genuine.';
     } else if (mode === 'link') {
       for (const l of found.links) blocks.push({ title: l.text, body: (l.site ? 'The website is really ' + safe(l.site) + '. ' : '') + l.notes.join(' ') });
