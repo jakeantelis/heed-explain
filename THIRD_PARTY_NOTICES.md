@@ -52,3 +52,11 @@ Every other borrowed file, list or library goes here with its name, link, author
 - Whisper tiny English model, int8 ONNX version `Xenova/whisper-tiny.en` on Hugging Face. OpenAI's original is MIT on GitHub (https://github.com/openai/whisper) and tagged Apache-2.0 on its Hugging Face model card; both are permissive, and the Apache-2.0 notice is the stricter one. Copyright OpenAI.
 - Changes: none to the model. The build script bundles the engine into one file and points it at this page's own folder; remote models and downloads are switched off.
 - Heed checks what is said. It does not decide whether a voice is real.
+
+## Tesseract.js (reading words in pictures, web page)
+
+- Used for: reading the words in a screenshot or photo on the web page (`web/ocr.js`, files in `web/vendor/ocr/`).
+- Tesseract.js 7.0.0 (https://github.com/naptha/tesseract.js), Apache-2.0 (`licences/tesseract-js-Apache-2.0.txt`). The bundled helper packages are MIT or Apache-2.0; their notices are in `web/vendor/ocr/*.LICENSE.txt`.
+- Tesseract.js-core 7.0.0, the Tesseract OCR engine compiled to WebAssembly, Apache-2.0 (`licences/tesseract-js-core-Apache-2.0.txt`). It embeds the Leptonica image library (BSD-2-Clause style), plus libpng, libjpeg, zlib, libtiff and libwebp under their permissive licences; see the core package's README for the list.
+- English language data: "tessdata_best" (Apache-2.0, the Tesseract project), supplied by `@tesseract.js-data/eng` 1.0.0 (MIT).
+- Changes: none. `tools/build-ocr.sh` copies the files.

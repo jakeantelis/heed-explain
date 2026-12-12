@@ -188,6 +188,29 @@
       $('result-title').textContent = 'Inside the QR code';
     } finally { if (bmp.close) bmp.close(); }
   }
+  // Screenshot reader: reads the words in a picture on this device, then runs the normal message check on them.
+  async function offerOcr(file, seq) {
+    if (!window.HeedOcr) return;
+    if (!(await window.HeedOcr.available()) || seq !== fileSeq) return;
+    const card = make('div', '', 'facts'); card.appendChild(make('h3', 'Read the words in this picture'));
+    const note = make('p', 'If this is a screenshot of a message, Heed can read the words on this device and check them like any message. Reading words from a picture can make mistakes.');
+    const btn = make('button', 'Read the words and check them', 'btn primary'); btn.type = 'button'; btn.style.marginTop = '14px';
+    card.appendChild(note); card.appendChild(btn); left.appendChild(card);
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        const text = await window.HeedOcr.read(file, m => { if (seq === fileSeq) note.textContent = m; });
+        if (seq !== fileSeq) return;
+        if (text.replace(/[^A-Za-z0-9]/g, '').length < 3) { note.textContent = 'Heed could not find readable words in this picture.'; btn.hidden = true; return; }
+        manual = false; input.value = text; showText();
+        objectUrl = URL.createObjectURL(file);
+        const box = make('div', '', 'preview'); const img = make('img'); img.alt = 'The picture the words were read from'; img.src = objectUrl; box.appendChild(img); left.insertBefore(box, left.firstChild);
+        warnings.insertBefore(make('li', 'These words were read from your picture on this device and may contain mistakes, so a missing phrase may just be a misread letter.'), warnings.firstChild);
+        $('result-title').textContent = 'Inside the screenshot';
+      } catch (e) { if (seq !== fileSeq) return; note.textContent = 'Heed could not read this picture (' + String(e && e.message || e).slice(0, 80) + '). That is not a sign of anything either way.'; btn.disabled = false; }
+    });
+  }
+
   // Voice to words: a button on voice notes. The words are written on this device, then the normal message check reads them.
   async function offerWords(file, seq) {
     if (!window.HeedVoice) return;
@@ -297,7 +320,7 @@
     finish(limits, found.kind === 'photo' ? TITLES.photo : found.kind === 'audio' ? TITLES.audio : 'This file');
     result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
     if (found.kind === 'photo' && found.found && found.found.credentials) readCredentials(file, bytes, seq);
-    if (found.kind === 'photo') findQr(file, seq).catch(() => {});
+    if (found.kind === 'photo') { findQr(file, seq).catch(() => {}); offerOcr(file, seq).catch(() => {}); }
     if (found.kind === 'audio') offerWords(file, seq).catch(() => {});
   }
 

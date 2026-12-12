@@ -12,6 +12,7 @@
 - **Link:** shows the website a link really belongs to, and flags lookalike letters, shortened links and number addresses.
 - **Command:** describes a Terminal command in plain words and points out common tricks.
 - **Photo:** drop a picture to see the details stored inside it, such as where and when it was taken, the camera, and any program or prompt named in the file. Handy before you share a photo. If the picture holds a QR code, Heed reads what it holds and checks it like any link or message.
+- **Screenshot:** drop a screenshot of a message and Heed reads the words on your device and checks them like any message.
 - **Number:** paste a phone number to see which country it is from and a few well-known patterns, such as island area codes that look like US numbers.
 - **Email details:** paste an email's technical details ("show original") to see where replies go, whether the sender checks passed, and whether the name shown matches where it came from.
 - **Microphone:** listen to a call or a voice for a short while, then write down the words and check them. The recording stays in memory and is never saved or sent.
@@ -41,6 +42,7 @@ The engines are plain JavaScript: `src/message-check.js`, `src/link-check.js` an
 ## Credits
 
 - Command descriptions are adapted from [tldr-pages](https://github.com/tldr-pages/tldr) (CC BY 4.0).
+- Words in pictures (screenshots of texts) are read with [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache-2.0).
 - Voice notes can be written down on the device with [Transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0), [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) and OpenAI's [Whisper](https://github.com/openai/whisper) tiny English model (MIT / Apache-2.0). Run `tools/get-voice.sh` once to install them.
 - QR codes in pictures are read with [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0).
 - Content credentials in pictures are read with Adobe's [c2pa-web](https://github.com/contentauth/c2pa-js) (MIT), loaded only when a picture has them.

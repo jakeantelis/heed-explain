@@ -52,3 +52,10 @@ console.log('PASS: voice to words is set to stay on the device');
 assert.match(app, /getUserMedia\(\{ audio: true \}\)/); assert.match(app, /stream\.getTracks\(\)\.forEach\(t => t\.stop\(\)\)/); assert.match(app, /never saved or sent|nothing is saved or sent/i);
 assert.equal((app.match(/getUserMedia/g) || []).length, 1, 'one place asks for the microphone');
 console.log('PASS: microphone only on a button press, always released');
+
+// Reading words in pictures stays on the device.
+const ocr = fs.readFileSync(path.join(__dirname, '..', 'web', 'ocr.js'), 'utf8');
+assert.ok(!/https?:\/\//.test(ocr.replace(/\/\* [\s\S]*?\*\//, '').replace(/\/\/ .*$/gm, '')), 'no web addresses in ocr.js');
+assert.match(ocr, /workerPath: BASE/); assert.match(ocr, /corePath: BASE/); assert.match(ocr, /langPath: BASE/);
+assert.match(html, /worker-src 'self' blob:/);
+console.log('PASS: reading words in pictures loads only from this page');
