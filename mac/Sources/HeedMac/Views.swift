@@ -73,6 +73,7 @@ struct ClueCard: View {
     private var style: (String, Color) {
         let t = block.title.lowercased()
         let blue = Color(red: 0.42, green: 0.58, blue: 1), amber = Color(red: 0.95, green: 0.72, blue: 0.32), rose = Color(red: 0.94, green: 0.50, blue: 0.55), teal = Color(red: 0.35, green: 0.78, blue: 0.74)
+        if t.hasPrefix("looks like") { return ("lightbulb.fill", Look.gold) }
         if t.hasPrefix("pause") { return ("hand.raised.fill", teal) }
         if t.contains("alarm") || t.contains("scary") { return ("bell.badge.fill", rose) }
         if t.contains("hurry") { return ("clock.fill", amber) }

@@ -33,8 +33,15 @@ const scams = [
   ['threat', 'I have a video of you. Pay me or I will send it to your contacts.'],
   ['signin', 'Please approve the sign-in on your phone now.'],
   ['cutoff', 'Your electricity will be disconnected today unless you pay.'],
-  ['qr', 'Scan this QR code to verify your account.']
+  ['qr', 'Scan this QR code to verify your account.'],
+  ['money', 'Hey, I need you to send $10,000 today.'],
+  ['newbank', 'This is your bank. Move your money to a safe account.']
 ];
+// First-person trouble and "don't tell mom" count only when money is involved.
+const grandson = checkMessage('Grandma, it is me. I am stuck in Spain, I lost my wallet and I need money. Please do not tell mom.');
+assert.deepEqual(ids(grandson).filter(i => ['person', 'money', 'secret'].includes(i)).sort(), ['money', 'person', 'secret']);
+assert.equal(grandson.pattern.name, 'the family emergency trick');
+for (const fine of ['Can you send me $20 for pizza?', 'I lost my wallet, can you check the car?', 'Never send money to someone you have not met.', 'dont tell mom about the party']) assert.equal(checkMessage(fine).matches.length, 0, 'should stay quiet: ' + fine);
 for (const [id, text] of scams) assert.ok(ids(checkMessage(text)).includes(id), id + ' should flag: ' + text);
 assert.equal(new Set(scams.map(s => s[0])).size, CATEGORIES.length, 'every category has a test');
 

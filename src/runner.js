@@ -30,6 +30,7 @@
       found.matches.forEach((m, i) => blocks.push({ title: (i + 1) + '. ' + m.label, body: m.note, learn: m.learn, phrases: m.phrases.map(p => p.text) }));
       for (const l of found.links) blocks.push({ title: l.text, body: (l.site ? 'The website is really ' + safe(l.site) + '. ' : '') + l.notes.join(' ') });
       for (const g of found.general) blocks.push({ title: 'Also', body: g });
+      if (found.pattern) blocks.unshift({ title: 'Looks like: ' + found.pattern.name, body: found.pattern.how + ' This is a best guess, not a verdict.' });
       for (const num of Phone.findNumbers(text).filter(x => x.flagged)) blocks.push({ title: 'The number ' + num.text, body: num.notes[0] });
       const n = found.matches.length + found.links.filter(l => l.flagged).length;
       if (n >= 2 && Guide) blocks.push({ title: Guide.PAUSE.title, body: Guide.PAUSE.steps.join(' ') });
