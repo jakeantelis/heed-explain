@@ -45,6 +45,12 @@
     { id: 'fee', label: 'Pay first to get something', learn: 'attack-too-good',
       note: 'A fee you must pay before you receive a prize, refund, job, loan or grant is worth stopping on. Check with the organization yourself.',
       re: /\b((pay|send|cover)( (a|the))?( small| \$\d[\d,.]*)?( \w+)? (processing|handling|release|application|activation|unlock|upgrade|clearance|verification) (fee|payment|deposit)|(pay|send)[^.?!\n]{0,25}\bfee\b[^.?!\n]{0,20}\bto (receive|claim|get|release|unlock|start)|(deposit|pay|send) \$\s?\d[\d,]*[^.?!\n]{0,20}\bto (unlock|continue|withdraw)|(cover|pay) (the )?release fee|(application|processing) (fee )?(and|then) your grant|our fee is \$\s?\d)\b/gi },
+    { id: 'opener', label: 'A hello out of nowhere', learn: 'web-romance',
+      note: 'If you don’t know this number, you don’t have to reply. A friendly “long time no talk” can be how a scam starts. If it might be someone you know, ask a mutual friend or use a number you saved.',
+      re: /\b(long time no (speak|talk|chat|hear)|(do|don'?t) (you|u) remember me|guess who this is|is this (still )?your number|we met (at|last)[^.?!\n]{0,30}remember)\b/gi },
+    { id: 'disguise', label: 'Words spelled in a disguised way', learn: 'attack-smishing',
+      note: 'Swapping letters for numbers or spacing a word out can be a way to slip past filters. Ordinary typos are not a sign by themselves.',
+      re: /\b(amaz0n|am4zon|paypa1|p4ypal|payp4l|netf1ix|app1e|g00gle|micros0ft|faceb00k|we11s ?farg0|acc0unt|ver1fy|verif1cation|passw0rd|1ogin|l0gin|cl1ck|v e r i f y|a c c o u n t|u r g e n t)\b/gi },
     { id: 'hurry', label: 'Hurry up', learn: 'attack-phishing',
       note: 'Real organizations rarely need an answer this minute. Rushing is a way to stop you from thinking it over.',
       re: /\b(act (now|fast|immediately)|(respond|pay) (now|immediately|today)|(?<!\b(?:your|ur|my|a|the) )reply (now|immediately|today)|(?<!\b(?:can i|can u|can you|shall|u can|you can|i can|will i|should i|may i|will|shall i) )call (now|immediately)|immediate (action|attention)|(?<!\b(?:do it|do that|i'll|i’ll|i will|ill|there|back|you|me|us) )right away|within (the next )?\d+ (hours?|minutes?)|final (notice|warning)|last (warning|chance)|today only|expires? (today|tonight|soon))\b/gi },
@@ -136,6 +142,7 @@
     { when: h => h('renewal') || (h('refund') && h('takeover')), name: 'the surprise charge trick', source: 'Your card or bank statement, then the number on your card.', how: 'A charge you don’t recognize, with a number to call to “cancel” it. The call is where they ask for access or card details. Check your own statement.' },
     { when: (h, link) => link && (h('alarm') || h('cutoff') || h('signin') || h('refund')), name: 'the look-alike sign-in page', source: 'The real app, or the address typed by you.', how: 'An alarming message sends you to a page that looks real and collects what you type. Go to the site or app yourself.' },
     { when: h => h('fee'), name: 'the pay-first trick', source: 'The organization named, found on your own.', how: 'A prize, refund, grant, loan or job appears, but first there is a fee. Each payment tends to lead to another.' },
+    { when: h => h('opener'), name: 'the friendly hello from a stranger', source: 'A number you already saved, or a friend you both know.', how: 'A warm hello from a number you don’t know, sometimes using your name, hopes you will answer and chat. Money or investing comes up later.' },
     { when: h => h('money'), name: 'a sudden request for money', source: 'Call them on a number you already have.', how: 'It may be real, but a copied or taken-over account can ask the same way. Call the person on a number you already have before sending anything.' },
   ];
   function guess(result) {

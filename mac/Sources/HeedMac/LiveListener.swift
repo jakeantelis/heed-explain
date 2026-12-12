@@ -103,6 +103,8 @@ final class LiveListener: @unchecked Sendable {
 
     private var callStream: SCStream?
     private var callOutput: CallAudioOutput?
+    /// Called if macOS stops the sound capture itself, so Heed never keeps saying it is listening when it is not.
+    var onStopped: (() -> Void)?
 
     /// Writes down the sound that plays on this Mac (for example the other person on a call). It does not use the microphone.
     /// Needs Screen Recording permission. The sound is turned into words in memory and is never saved or sent.
@@ -116,8 +118,8 @@ final class LiveListener: @unchecked Sendable {
         config.sampleRate = 48000; config.channelCount = 2
         config.width = 2; config.height = 2
         config.minimumFrameInterval = CMTime(value: 1, timescale: 1)
-        let output = CallAudioOutput { [weak self] buffer in self?.feed(buffer) }
-        let stream = SCStream(filter: SCContentFilter(display: display, excludingApplications: [], exceptingWindows: []), configuration: config, delegate: nil)
+        let output = CallAudioOutput({ [weak self] buffer in self?.feed(buffer) }, stopped: { [weak self] in self?.onStopped?() })
+        let stream = SCStream(filter: SCContentFilter(display: display, excludingApplications: [], exceptingWindows: []), configuration: config, delegate: output)
         try stream.addStreamOutput(output, type: .audio, sampleHandlerQueue: DispatchQueue(label: "heed.call-audio"))
         try stream.addStreamOutput(output, type: .screen, sampleHandlerQueue: DispatchQueue(label: "heed.call-audio.idle"))
         try await stream.startCapture()
@@ -137,9 +139,11 @@ final class LiveListener: @unchecked Sendable {
 }
 
 /// Receives the Mac's sound from ScreenCaptureKit and hands it on as ordinary audio buffers.
-final class CallAudioOutput: NSObject, SCStreamOutput {
+final class CallAudioOutput: NSObject, SCStreamOutput, SCStreamDelegate {
     private let handler: (AVAudioPCMBuffer) -> Void
-    init(_ handler: @escaping (AVAudioPCMBuffer) -> Void) { self.handler = handler }
+    private let stopped: () -> Void
+    init(_ handler: @escaping (AVAudioPCMBuffer) -> Void, stopped: @escaping () -> Void) { self.handler = handler; self.stopped = stopped }
+    func stream(_ stream: SCStream, didStopWithError error: Error) { stopped() }
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
         guard type == .audio, sampleBuffer.isValid, let fd = CMSampleBufferGetFormatDescription(sampleBuffer),
               let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(fd) else { return }
