@@ -12,8 +12,8 @@
   --card:rgba(255,255,255,.62);--card-solid:#fafbfd;--line:rgba(25,35,55,.14);--line2:rgba(25,35,55,.28);
   --ink:#16202f;--muted:#566070;--accent:#1f2328;--gold:#4a5058;--on-accent:#fff;
   --notice:#dde4f2;--shadow:0 20px 50px rgba(25,35,55,.12)}}
-.mark img{filter:drop-shadow(0 0 .7px rgba(255,255,255,.7)) drop-shadow(0 0 .7px rgba(255,255,255,.5))}
-@media (prefers-color-scheme:light){.mark img{filter:none}}
+.mark .logo{filter:drop-shadow(0 0 .7px rgba(255,255,255,.7)) drop-shadow(0 0 .7px rgba(255,255,255,.5))}
+@media (prefers-color-scheme:light){.mark .logo{filter:none}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}html.big{zoom:1.2}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
@@ -25,7 +25,7 @@ a:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visibl
 .bar,.hero,.workbench,.deeper,.trust,.foot{width:min(1040px,calc(100% - 48px));margin:0 auto}
 .bar{display:flex;align-items:center;justify-content:space-between;padding:26px 0 8px}
 .mark{display:inline-flex;align-items:center;gap:11px;font-weight:650;font-size:21px;letter-spacing:-.04em;text-decoration:none}
-.mark img{border-radius:8px}
+.mark .logo{border-radius:8px}
 .mark span{text-transform:uppercase;letter-spacing:.32em;font-weight:800;font-size:17px;margin-right:-.32em}
 .nav{display:flex;align-items:center;gap:22px;font-size:15px;color:var(--muted)}
 .nav a{text-decoration:none}.nav a:hover{color:var(--ink)}
@@ -55,12 +55,7 @@ h1{margin:0 auto;max-width:15ch;font-size:clamp(38px,6.4vw,68px);line-height:1.0
 .tab{font:inherit;font-size:13.5px;font-weight:550;padding:6px 14px;border-radius:999px;border:0;background:transparent;color:var(--muted);cursor:pointer}
 .tab:hover{color:var(--ink)}
 .tab[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
-.try{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 6px 4px;color:var(--muted);font-size:13.5px}
-.chips{display:inline-flex;gap:8px;flex-wrap:wrap}
-.chip{font:inherit;font-size:13px;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
-.chip:hover{border-color:var(--gold)}
 .assure-line{list-style:none;margin:18px 0 0;padding:0;display:flex;justify-content:center;gap:8px 26px;flex-wrap:wrap;color:var(--muted);font-size:14px}
-.assure-line li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-right:9px;vertical-align:2px}
 
 .result{margin-top:34px;animation:rise .4s ease both}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -152,3 +147,54 @@ mark::after{content:attr(data-n);font:650 10px/1 Inter,sans-serif;vertical-align
 .after summary{cursor:pointer;font-weight:600;font-size:16px}.after h4{margin:14px 0 4px;font-size:14px}.after ol{margin:0;padding-left:20px}.after p{color:var(--muted)}
 
 .assure-note{text-align:center;color:var(--muted);font-size:13.5px;margin:10px auto 0;max-width:42ch}
+
+/* StillSentry strip */
+.strip{border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.strip>div{width:min(1040px,calc(100% - 48px));margin:0 auto;display:flex;justify-content:space-between;gap:12px;padding:7px 0}
+.strip a{text-decoration:none}.strip a:hover{color:var(--ink)}
+.bar{padding-top:18px}
+/* Logo: the two pause bars settle in once */
+.logo{display:block}
+.logo .p1,.logo .p2{transform-box:fill-box;transform-origin:center;animation:bar .7s cubic-bezier(.2,.8,.2,1) .25s both}
+.logo .p2{animation-delay:.42s}
+@keyframes bar{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:none}}
+/* Calmer hero, bigger input with a soft focus glow */
+:root{--blue:#4d7cff}
+.hero{padding:clamp(30px,5.5vw,60px) 0 28px}
+h1{font-size:clamp(34px,5.2vw,54px);letter-spacing:-.04em}
+.lede{margin-top:16px;font-size:clamp(16px,1.8vw,18px)}
+.input-card{padding:22px;transition:border-color .3s,box-shadow .3s}
+.input-card:focus-within{border-color:color-mix(in srgb,var(--blue) 65%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 16%,transparent),0 0 48px color-mix(in srgb,var(--blue) 18%,transparent),var(--shadow)}
+#cmd{min-height:176px}
+.ico{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.assure-line{gap:10px;margin-top:20px}
+.assure-line li{display:flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid var(--line);border-radius:999px}
+.assure-line .ico{color:var(--blue)}
+.big-ico{width:22px;height:22px;color:var(--blue);margin-bottom:8px;display:block}
+/* Tabs, buttons, hover and focus */
+.tab{transition:background .25s,color .25s}
+.tab:not([aria-pressed=true]):hover{background:var(--line)}
+.btn:active,.chip:active{transform:scale(.98)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+/* Clue cards slide in one by one */
+.notice li{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--card-solid);padding:13px 14px 13px 46px;margin-top:10px;animation:slide .42s ease both;transition:border-color .2s}
+.notice li:first-child{border-top:1px solid var(--line);padding-top:13px;margin-top:0}
+.notice li:hover{border-color:var(--line2)}
+.notice li::before{content:"";position:absolute;left:15px;top:16px;width:19px;height:19px;background:var(--blue);-webkit-mask:var(--clue) center/contain no-repeat;mask:var(--clue) center/contain no-repeat}
+.notice{--clue:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M16.5 16.5L21 21'/%3E%3C/svg%3E")}
+.notice li:nth-child(2){animation-delay:.09s}.notice li:nth-child(3){animation-delay:.18s}.notice li:nth-child(4){animation-delay:.27s}.notice li:nth-child(5){animation-delay:.36s}.notice li:nth-child(6){animation-delay:.45s}.notice li:nth-child(n+7){animation-delay:.54s}
+.notice li:has(.n){padding-left:14px}.notice li:has(.n)::before{display:none}
+.notice li a{display:inline-block;margin-top:6px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:13px}
+.notice li a:hover{border-color:var(--blue)}
+@keyframes slide{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+/* See it work */
+.examples{margin-top:52px}.examples h2{font-size:22px}.examples>p{margin:4px 0 16px;color:var(--muted);font-size:14.5px}
+.ex-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ex{display:block;text-align:left;font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:15px 17px;background:var(--card);cursor:pointer;transition:border-color .2s,transform .2s}
+.ex:hover{border-color:var(--blue);transform:translateY(-2px)}
+.ex strong{display:block;font-size:14.5px;font-weight:650;margin-bottom:6px}
+.ex span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:13px;line-height:1.55;color:var(--muted)}
+@media (max-width:820px){.ex-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.strip>div{width:calc(100% - 32px)}.ex-grid{grid-template-columns:1fr}.input-card{padding:16px}}
+/* Stillness wins over the delays above when motion is turned down */
+@media (prefers-reduced-motion:reduce){.notice li,.logo path{animation:none!important}}

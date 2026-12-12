@@ -14,8 +14,9 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div class="strip"><div><span>Heed, by StillSentry</span><a href="https://stillsentry.com/">stillsentry.com <span aria-hidden="true">→</span></a></div></div>
 <header class="bar">
-  <a class="mark" href="./" aria-label="Heed"><img src="icon.svg" alt="" width="30" height="30"><span>Heed</span></a>
+  <a class="mark" href="./" aria-label="Heed"><svg class="logo" width="30" height="30" aria-hidden="true" viewBox="0 0 100 100"><rect x="10.3" y="10.3" width="79.4" height="79.4" rx="17.8" fill="#15181d" stroke="#fff" stroke-opacity=".14" stroke-width="1"/><path d="M26 40V30a4 4 0 0 1 4-4h10M60 26h10a4 4 0 0 1 4 4v10M74 60v10a4 4 0 0 1-4 4H60M40 74H30a4 4 0 0 1-4-4V60" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path class="p1" d="M44 41v18" stroke="#4d7cff" stroke-width="7" stroke-linecap="round"/><path class="p2" d="M56 41v18" stroke="#4d7cff" stroke-width="7" stroke-linecap="round"/></svg><span>Heed</span></a>
   <nav class="nav" aria-label="StillSentry">
     <a href="https://stillsentry.com/learn/">Learn</a>
     <a href="https://stillsentry.com/training/">Training</a>
@@ -49,13 +50,12 @@
           <button class="tab" aria-pressed="false" data-mode="headers" type="button">Email details</button>
         </span>
       </div>
-      <div class="try"><span class="try-label">Try an example</span><span id="chips" class="chips"></span></div>
     </div>
 
     <ul class="assure-line" aria-label="How Heed works">
-      <li>Stays on your device</li>
-      <li>Clues, not verdicts</li>
-      <li>Nothing saved</li>
+      <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/></svg>Stays on your device</li>
+      <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Clues, not verdicts</li>
+      <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>Nothing saved</li>
     </ul>
     <p class="assure-note">Please don’t paste passwords, codes or card numbers. Heed never needs them.</p>
 
@@ -107,6 +107,12 @@
         </ul>
       </details>
     </div>
+
+    <section class="examples" aria-labelledby="examples-title">
+      <h2 id="examples-title">See it work</h2>
+      <p>Pick one. These are made-up examples.</p>
+      <div id="chips" class="ex-grid"></div>
+    </section>
   </section>
 
   <section class="bigger" aria-label="The StillSentry Mac app">
@@ -135,9 +141,9 @@
   </section>
 
   <section class="trust" aria-label="How Heed works">
-    <div><h3>Nothing leaves your device</h3><p id="proof">Heed reads what you give it in this page. It never runs a command, sends anything anywhere or saves it.</p></div>
-    <div><h3>Clues, not verdicts</h3><p>Heed can’t tell real from fake and can’t promise either way. It can miss things or get them wrong, and it will never say a message, link, command, photo or voice is safe.</p></div>
-    <div><h3>Plain words</h3><p>Short sentences, no jargon. Made to be easy to read when you’re worried.</p></div>
+    <div><svg class="ico big-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/></svg><h3>Nothing leaves your device</h3><p id="proof">Heed reads what you give it in this page. It never runs a command, sends anything anywhere or saves it.</p></div>
+    <div><svg class="ico big-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><h3>Clues, not verdicts</h3><p>Heed can’t tell real from fake and can’t promise either way. It can miss things or get them wrong, and it will never say a message, link, command, photo or voice is safe.</p></div>
+    <div><svg class="ico big-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg><h3>Plain words</h3><p>Short sentences, no jargon. Made to be easy to read when you’re worried.</p></div>
   </section>
 </main>
 
@@ -145,7 +151,7 @@
   <p class="limits" id="limits">This describes the text. It cannot tell you whether a message is real or fake, and it gives no guarantee either way.</p>
   <p class="free">Heed is free and open source (MIT license).</p>
   <p class="made">Command descriptions adapted from <a href="https://github.com/tldr-pages/tldr">tldr-pages</a> (CC BY 4.0). Web address data from the Public Suffix List and Unicode. Typeface: Inter.</p>
-  <p class="made">Made by <a href="https://stillsentry.com">StillSentry</a>, an Antelis Labs product. <a href="https://stillsentry.com/learn/">Learn</a> · <a href="https://stillsentry.com/guides/">Guides</a> · <a href="https://stillsentry.com/training/">Training</a> · <a href="https://stillsentry.com/tips/">Tips</a></p>
+  <p class="made">Made by <a href="https://stillsentry.com">StillSentry</a>, an Antelis Labs product. <a href="https://stillsentry.com/learn/">Learn</a> · <a href="https://stillsentry.com/training/">Training</a> · <a href="https://stillsentry.com/privacy/">Privacy</a></p>
 </footer>
 
 <script src="../src/data/psl-data.js"></script>
