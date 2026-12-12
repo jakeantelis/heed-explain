@@ -1,0 +1,37 @@
+import Foundation
+
+/// Fixed answers to questions about Heed itself. Plain matching, no AI. Anything else is checked as usual.
+struct HeedAnswer: Equatable {
+    let title: String, body: String, link: String, linkTitle: String
+}
+
+enum HeedHelp {
+    private static let site = "https://stillsentry.com/", training = "https://stillsentry.com/training/"
+
+    static func answer(_ text: String) -> HeedAnswer? {
+        let t = text.lowercased().replacingOccurrences(of: "’", with: "'").trimmingCharacters(in: .whitespacesAndNewlines)
+        // Only short questions that are clearly about Heed. A message to check must never be swallowed.
+        guard t.count <= 80, t.range(of: #"https?://|www\.|[$£€]\s?\d|\d{4,}"#, options: .regularExpression) == nil else { return nil }
+        func has(_ p: String) -> Bool { t.range(of: p, options: .regularExpression) != nil }
+        func more(_ title: String, _ body: String) -> HeedAnswer { HeedAnswer(title: title, body: body, link: site, linkTitle: "More at stillsentry.com") }
+        if has(#"^(who (made|makes|built|created|owns) (you|heed|this( app)?)|who are you (made|built) by)\??$"#) {
+            return more("Who made Heed", "StillSentry, from Antelis Labs LLC.")
+        }
+        if has(#"^(what (is|'s) (this( app)?|heed)|what are you|who are you|about( heed)?|tell me about (heed|yourself|this app))\??$"#) {
+            return more("What Heed is", "Heed helps you pause and look closer. It reads what you give it and points out things worth a second look. It never says something is real, fake, safe or a scam, and it works on this Mac.")
+        }
+        if has(#"^((what )?features|what (else )?(can|do) (you|heed|this app) do|how (does (heed|this( app)?)|do you) work)\??$"#) {
+            return more("What Heed can do", "Check a message, link, number or Terminal command. Read a picture, voice note, zip or download without opening it. Look at part of your screen. Listen to a call. Check copied text with Control-Option-H, or nudge you about it if you switch that on. Suggest a family code word, and help if you already clicked or paid.")
+        }
+        if has(#"^(is there |do you have |where is |where's )?(any |a |free |the )?(training|lessons?|courses?|training modules?)( available)?\??$"#) || has(#"\b(heed|stillsentry)\b.*\b(training|lesson)"#) {
+            return HeedAnswer(title: "Free training", body: "StillSentry has free lessons on spotting scams: calls, texts, fake invoices and more.", link: training, linkTitle: "Open the free training")
+        }
+        if has(#"^(is (heed|this( app)?|it) (free|private|safe to use)|do(es)? (you|heed|this app) (save|store|send|upload|share) .*|how much (is|does) (heed|this( app)?).*)\??$"#) {
+            return more("Free and private", "Heed is free and open source (MIT). It keeps no history, and what you check stays on this Mac. It only goes online if you turn on following link redirects, or check for updates.")
+        }
+        if has(#"\b(heed|this app)\b"#) && t.hasSuffix("?") {
+            return more("I don’t have an answer for that", "I only know a few things about Heed itself. StillSentry has more.")
+        }
+        return nil
+    }
+}

@@ -710,6 +710,7 @@ struct ContentView: View {
     @State private var pending = ""      // just sent, while the three dots show
     @State private var showHelp = false
     @State private var showWhy = false
+    @State private var answer: HeedAnswer?
     @State private var showPick = false
     @State private var showIntro = false
     @FocusState private var typing: Bool
@@ -793,12 +794,24 @@ struct ContentView: View {
     private func send() {
         let t = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
-        model.note = ""; draft = ""; showHelp = false
+        model.note = ""; draft = ""; showHelp = false; answer = nil
+        if let a = HeedHelp.answer(t) { model.clear(); answer = a; return }
         if Self.helpWords.contains(t.lowercased()) { model.clear(); showHelp = true; return }
         let go = { pending = ""; if t == model.text { model.showingFile = false; model.check() } else { model.text = t } }
         if reduceMotion { go(); return }
         model.clear(); pending = t
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { if pending == t { go() } }
+    }
+
+    private func answerBubble(_ a: HeedAnswer) -> some View {
+        bubble {
+            VStack(alignment: .leading, spacing: 7) {
+                Text(a.title).font(.system(size: 14, weight: .semibold))
+                Text(a.body).font(.system(size: 12.5)).fixedSize(horizontal: false, vertical: true)
+                if let url = URL(string: a.link) { Link(a.linkTitle, destination: url).font(.system(size: 12.5, weight: .semibold)).foregroundColor(Look.accent) }
+                Button("Back") { answer = nil }.buttonStyle(HeedButton(compact: true))
+            }
+        }
     }
 
     private var helpBubble: some View {
@@ -845,7 +858,7 @@ struct ContentView: View {
                     bubble { Text(model.note).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true) }.accessibilityLabel(model.note)
                 }
                 if hasResults, let out = model.outcome { results(out).transition(.opacity.combined(with: .move(edge: .bottom))) }
-                else if model.text.isEmpty { MoreBelow { VStack(alignment: .leading, spacing: 10) { if showHelp { helpBubble } else { welcome } } } }
+                else if model.text.isEmpty { MoreBelow { VStack(alignment: .leading, spacing: 10) { if let a = answer { answerBubble(a) } else if showHelp { helpBubble } else { welcome } } } }
             }
             Spacer(minLength: 0)
         }

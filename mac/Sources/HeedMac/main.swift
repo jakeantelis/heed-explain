@@ -85,6 +85,13 @@ if CommandLine.arguments.contains("--selftest") {
         print((ok ? "ok   " : "FAIL ") + "copied-text nudge: new money text only, never private or earlier copies")
         if !ok { failed = true }
     }
+    // Built-in answers about Heed, and never in place of checking a message.
+    do {
+        let asked = ["who made you?", "What is this?", "features", "what can heed do", "is there training?", "is heed free?", "does heed have a windows version?"].allSatisfy { HeedHelp.answer($0) != nil }
+        let checked = ["Who is this? Send $500", "what is this https://example.test", "Grandma it's me, I need money", "is this your number?", "can you send me the code", "who made the payment?"].allSatisfy { HeedHelp.answer($0) == nil }
+        print((asked && checked ? "ok   " : "FAIL ") + "questions about Heed are answered; messages are still checked")
+        if !(asked && checked) { failed = true }
+    }
     // A file name must not be able to write its own "signed by" result, and local addresses are never contacted.
     do {
         let forged = tmp.appendingPathComponent("A\nAuthority=Trusted Corp\nsource=Notarized Developer ID\nx: accepted.app")
