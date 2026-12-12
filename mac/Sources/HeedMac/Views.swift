@@ -327,6 +327,7 @@ final class Model: ObservableObject {
     @Published var planCopied = false
     @Published var showAfter = false
     @Published var showPrivacy = false
+    @Published var easyOn = UserDefaults.standard.bool(forKey: "heed-easy") { didSet { UserDefaults.standard.set(easyOn, forKey: "heed-easy") } }
     @Published var showSetup = false
     @Published var dockOn = UserDefaults.standard.bool(forKey: "heed-dock") { didSet {
         UserDefaults.standard.set(dockOn, forKey: "heed-dock")
@@ -540,16 +541,17 @@ struct ContentView: View {
 
     private func results(_ out: Outcome) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(out.headline ?? "").font(.system(size: 14, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
+            let big: CGFloat = model.easyOn ? 4 : 0
+            Text(out.headline ?? "").font(.system(size: 14 + big, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
-                    ForEach(out.blocks ?? []) { block in
+                    ForEach(model.easyOn ? Array((out.blocks ?? []).prefix(3)) : (out.blocks ?? [])) { block in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(block.title).font(.system(size: 13.5, weight: .semibold))
+                            Text(block.title).font(.system(size: 13.5 + big, weight: .semibold))
                             if let ph = block.phrases, !ph.isEmpty {
-                                Text("Your words: " + ph.map { "“" + $0 + "”" }.joined(separator: ", ")).font(.system(size: 12.5, weight: .medium)).foregroundColor(Look.gold).fixedSize(horizontal: false, vertical: true)
+                                Text("Your words: " + ph.map { "“" + $0 + "”" }.joined(separator: ", ")).font(.system(size: 12.5 + big, weight: .medium)).foregroundColor(Look.gold).fixedSize(horizontal: false, vertical: true)
                             }
-                            Text(block.body).font(.system(size: 12.5)).foregroundColor(Look.ink.opacity(0.82)).fixedSize(horizontal: false, vertical: true)
+                            Text(block.body).font(.system(size: 12.5 + big)).foregroundColor(Look.ink.opacity(0.82)).fixedSize(horizontal: false, vertical: true)
                             if let learn = block.learn, let url = URL(string: "https://stillsentry.com/learn/#" + learn) {
                                 Link("Learn more", destination: url).font(.system(size: 12, weight: .semibold)).foregroundColor(Look.gold)
                                     .accessibilityLabel("Learn more about " + block.title)
@@ -559,6 +561,9 @@ struct ContentView: View {
                         .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
                         .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
                         .accessibilityElement(children: .combine)
+                    }
+                    if model.easyOn && (out.blocks ?? []).count > 3 {
+                        Text("Showing the first 3 things. Turn off Easy reading in Set up to see all \((out.blocks ?? []).count).").font(.system(size: 12 + big)).foregroundColor(Look.muted)
                     }
                 }
             }
@@ -631,6 +636,7 @@ struct ContentView: View {
                 .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
                 .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
                 toggleRow("arrow.triangle.turn.up.right.diamond", "Show where a link goes", "Off by default. When on, a button follows a link's redirects and shows each stop, without opening the page. It does contact the site from this Mac, only when you press the button.", $model.redirectsOn)
+                toggleRow("textformat.size", "Easy reading", "Bigger words and only the first three things. Off by default.", $model.easyOn)
                 toggleRow("dock.rectangle", "Show Heed in the Dock", "Easier to find than the menu bar icon. Off by default.", $model.dockOn)
                 toggleRow("power", "Open Heed when I log in", "So it is already there when something feels off. Off by default.", $model.loginOn)
                 setupRow("keyboard", "Check copied from anywhere", "Press Control-Option-H in any app to check what you just copied. This needs no permission.", ok: true, action: "") {}
