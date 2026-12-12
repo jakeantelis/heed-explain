@@ -68,25 +68,32 @@ enum HeedMark {
         p.append(NSBezierPath(ovalIn: NSRect(x: c.x - r + w / 2, y: c.y - r + w / 2, width: (r - w / 2) * 2, height: (r - w / 2) * 2)))
         p.windingRule = .evenOdd; return p
     }
-    /// An open eye with two pause bars as the pupil: pause, then look closer.
-    /// `main` colors the eye outline, `bars` the pause bars; nil means the current fill color (menu bar template).
+    /// Viewfinder corners around two pause bars: look closer, and pause first.
+    /// `main` colors the corners, `bars` the pause bars; nil means the current fill color (menu bar template).
     static func glyph(in rect: NSRect, scale k: CGFloat = 1, main: NSColor? = nil, bars: NSColor? = nil) {
         let w = rect.width * k, ox = rect.midX - w / 2, oy = rect.midY - w / 2
         func P(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: ox + (x - 9.8) / 80.4 * w, y: oy + w - (y - 9.8) / 80.4 * w) }
-        let col = main ?? NSColor.black
-        col.setStroke()
-        let eye = NSBezierPath()
-        eye.move(to: P(17, 50))
-        eye.curve(to: P(50, 26), controlPoint1: P(28, 33), controlPoint2: P(39, 26))
-        eye.curve(to: P(83, 50), controlPoint1: P(61, 26), controlPoint2: P(72, 33))
-        eye.curve(to: P(50, 74), controlPoint1: P(72, 67), controlPoint2: P(61, 74))
-        eye.curve(to: P(17, 50), controlPoint1: P(39, 74), controlPoint2: P(28, 67))
-        eye.close()
-        eye.lineWidth = 5.5 / 80.4 * w; eye.lineJoinStyle = .round; eye.stroke()
+        (main ?? NSColor.black).setStroke()
+        // Each corner: along one side, round the corner (radius 4), along the other side.
+        let corners: [[(CGFloat, CGFloat)]] = [
+            [(26, 40), (26, 30), (30, 26), (40, 26)],
+            [(60, 26), (70, 26), (74, 30), (74, 40)],
+            [(74, 60), (74, 70), (70, 74), (60, 74)],
+            [(40, 74), (30, 74), (26, 70), (26, 60)],
+        ]
+        for c in corners {
+            let path = NSBezierPath()
+            path.move(to: P(c[0].0, c[0].1)); path.line(to: P(c[1].0, c[1].1))
+            let v: (CGFloat, CGFloat) = c[0].0 == c[1].0 ? (c[0].0, c[3].1) : (c[3].0, c[0].1)
+            func toward(_ a: (CGFloat, CGFloat)) -> NSPoint { P(a.0 + (v.0 - a.0) * 0.55, a.1 + (v.1 - a.1) * 0.55) }
+            path.curve(to: P(c[2].0, c[2].1), controlPoint1: toward(c[1]), controlPoint2: toward(c[2]))
+            path.line(to: P(c[3].0, c[3].1))
+            path.lineWidth = 6 / 80.4 * w; path.lineCapStyle = .round; path.lineJoinStyle = .round; path.stroke()
+        }
         (bars ?? main ?? NSColor.black).setFill()
-        for x in [45.0, 55.0] {
-            let a = P(CGFloat(x) - 3.25, 60), b = P(CGFloat(x) + 3.25, 40)
-            NSBezierPath(roundedRect: NSRect(x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y), xRadius: 3.25 / 80.4 * w, yRadius: 3.25 / 80.4 * w).fill()
+        for x in [44.0, 56.0] {
+            let a = P(CGFloat(x) - 3.5, 59), b = P(CGFloat(x) + 3.5, 41)
+            NSBezierPath(roundedRect: NSRect(x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y), xRadius: 3.5 / 80.4 * w, yRadius: 3.5 / 80.4 * w).fill()
         }
     }
     /// The full-color tile (used for the app icon and the window header).
@@ -96,8 +103,9 @@ enum HeedMark {
             let inset = n * 0.098
             let t = rect.insetBy(dx: inset, dy: inset)
             let shape = NSBezierPath(roundedRect: t, xRadius: t.width * 0.225, yRadius: t.width * 0.225)
-            NSColor(Look.tile).setFill(); shape.fill()
-            glyph(in: t, scale: 0.86, main: NSColor.white, bars: NSColor.white)
+            NSColor(red: 0.082, green: 0.094, blue: 0.114, alpha: 1).setFill(); shape.fill()
+            NSColor(white: 1, alpha: 0.14).setStroke(); shape.lineWidth = n * 0.012; shape.stroke()
+            glyph(in: t, scale: 1, main: NSColor.white, bars: NSColor(red: 0.302, green: 0.486, blue: 1, alpha: 1))
             return true
         }
         return image
