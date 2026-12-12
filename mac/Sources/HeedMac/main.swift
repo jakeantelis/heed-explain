@@ -42,8 +42,36 @@ if CommandLine.arguments.contains("--selftest") {
             if !qrOk { failed = true }
         }
     }
-    print(failed ? "FAIL" : "PASS: the same engine runs in the Mac app, and pictures are read on this Mac")
+    // Files: Apple's own signing tools, described in plain words. Nothing is opened or run.
+    let tmp = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("heed-selftest-\(getpid())")
+    try? FileManager.default.createDirectory(at: tmp.appendingPathComponent("Plain.app/Contents/MacOS"), withIntermediateDirectories: true)
+    try? "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleExecutable</key><string>x</string><key>CFBundleIdentifier</key><string>test.plain</string></dict></plist>".write(to: tmp.appendingPathComponent("Plain.app/Contents/Info.plist"), atomically: true, encoding: .utf8)
+    try? "#!/bin/sh\n".write(to: tmp.appendingPathComponent("Plain.app/Contents/MacOS/x"), atomically: true, encoding: .utf8)
+    try? "hello".write(to: tmp.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
+    let fileCases: [(String, URL, String)] = [
+        ("macOS app signed by Apple", URL(fileURLWithPath: "/System/Applications/Calculator.app"), "Signed by Apple"),
+        ("unsigned app", tmp.appendingPathComponent("Plain.app"), "Not signed"),
+        ("kind Heed does not read", tmp.appendingPathComponent("notes.txt"), "does not read"),
+    ]
+    for (label, url, expect) in fileCases {
+        let out = FileInspector.inspect(url)
+        let all = (out.blocks ?? []).map { $0.title + " " + $0.body }.joined(separator: " ") + (out.headline ?? "")
+        let ok = all.contains(expect) && !all.lowercased().contains("is a scam") && !all.lowercased().contains("is safe")
+        print((ok ? "ok   " : "FAIL ") + "file, " + label + ": " + (out.headline ?? "nothing"))
+        if !ok { failed = true }
+    }
+    try? FileManager.default.removeItem(at: tmp)
+    print(failed ? "FAIL" : "PASS: the same engine runs in the Mac app, and pictures and downloads are read on this Mac")
     exit(failed ? 1 : 0)
+}
+
+// `HeedMac --inspect <file>` prints what Heed would say about a download, picture or app. Nothing is opened or run.
+if let i = CommandLine.arguments.firstIndex(of: "--inspect"), i + 1 < CommandLine.arguments.count {
+    let url = URL(fileURLWithPath: CommandLine.arguments[i + 1])
+    let out = FileInspector.inspect(url)
+    print(out.headline ?? "")
+    for b in out.blocks ?? [] { print("- " + b.title + ": " + b.body) }
+    exit(0)
 }
 
 // `HeedMac --snapshot file.png` draws the popover with a sample message into a picture, without showing any window.
@@ -77,14 +105,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.action = #selector(toggle)
         popover.behavior = .transient
         popover.contentViewController = NSHostingController(rootView: ContentView(model: model))
+        NSApp.servicesProvider = self // right-click or Services menu: "Check with Heed"
+        NSUpdateDynamicServices()
+    }
+
+    private func showPopover() {
+        guard let button = item.button else { return }
+        if !popover.isShown { popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY) }
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     @objc private func toggle() {
         guard let button = item.button else { return }
-        if popover.isShown { popover.performClose(nil) } else {
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            NSApp.activate(ignoringOtherApps: true)
-        }
+        if popover.isShown { popover.performClose(nil) } else { showPopover() }
+        _ = button
+    }
+
+    /// Services menu entry for selected text. Reads only what you selected, only when you choose it.
+    @objc func checkTextWithHeed(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
+        guard let s = pboard.string(forType: .string), !s.isEmpty else { return }
+        model.note = ""; model.showingFile = false; model.text = s; model.check(); showPopover()
+    }
+
+    /// Services menu entry for a file chosen in Finder.
+    @objc func checkFileWithHeed(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
+        guard let url = (pboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.first else { return }
+        showPopover(); model.checkAnything(url: url)
     }
 
     /// A speech bubble with a pause mark cut out, drawn in one colour so macOS can tint it.

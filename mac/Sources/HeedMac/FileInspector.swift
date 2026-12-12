@@ -1,0 +1,182 @@
+import Foundation
+
+/// Looks at a downloaded app, installer or disk image using Apple's own tools (codesign, spctl, pkgutil) and the
+/// download history macOS keeps. It only reads. It never opens, mounts or runs the file, and nothing leaves the Mac.
+/// It describes what the signature says. It does not say whether software is safe.
+enum FileInspector {
+    private static let signable: Set<String> = ["app", "dmg", "pkg", "mpkg", "framework", "bundle", "plugin", "component", "vst3", "appex", "kext", "dylib", "saver", "prefpane"]
+    private static let limits = "This tells you who signed the file and whether macOS accepts that signature. A signature is not a promise that the software is good, and a missing one is not proof that it is bad. Heed never opens or runs the file."
+
+    /// Runs one of Apple's command-line tools and returns what it printed. Stops it if it takes too long.
+    private static func run(_ tool: String, _ args: [String], timeout: TimeInterval = 40) -> String {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: tool)
+        process.arguments = args
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        do { try process.run() } catch { return "" }
+        final class Box: @unchecked Sendable { var data = Data() }
+        let box = Box()
+        let group = DispatchGroup()
+        group.enter()
+        DispatchQueue.global().async { box.data = pipe.fileHandleForReading.readDataToEndOfFile(); group.leave() }
+        let deadline = Date().addingTimeInterval(timeout)
+        while process.isRunning && Date() < deadline { usleep(40_000) }
+        if process.isRunning { process.terminate() }
+        group.wait()
+        return String(decoding: box.data, as: UTF8.self)
+    }
+
+    private static func field(_ text: String, _ key: String) -> [String] {
+        text.split(separator: "\n").compactMap { line in
+            line.hasPrefix(key + "=") ? String(line.dropFirst(key.count + 1)) : nil
+        }
+    }
+
+    /// "Developer ID Application: Name (TEAMID)" -> ("Name", "TEAMID")
+    private static func person(_ authority: String) -> (name: String, team: String?) {
+        var s = authority
+        for p in ["Developer ID Application: ", "Developer ID Installer: ", "Apple Distribution: ", "Mac Developer: ", "Apple Development: "] where s.hasPrefix(p) { s = String(s.dropFirst(p.count)) }
+        if let open = s.lastIndex(of: "("), s.hasSuffix(")") {
+            let team = String(s[s.index(after: open)..<s.index(before: s.endIndex)])
+            return (String(s[..<open]).trimmingCharacters(in: .whitespaces), team)
+        }
+        return (s, nil)
+    }
+
+    /// Where the file was downloaded from and which app saved it, if macOS recorded that.
+    private static func history(_ path: String) -> (urls: [String], app: String?, when: Date?) {
+        let raw = run("/usr/bin/mdls", ["-name", "kMDItemWhereFroms", path], timeout: 8)
+        var urls: [String] = []
+        for line in raw.split(separator: "\n") {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("\""), t.hasSuffix("\"") || t.hasSuffix("\",") {
+                urls.append(String(t.dropFirst().prefix(while: { $0 != "\"" })))
+            }
+        }
+        let q = run("/usr/bin/xattr", ["-p", "com.apple.quarantine", path], timeout: 8).trimmingCharacters(in: .whitespacesAndNewlines)
+        let parts = q.split(separator: ";", omittingEmptySubsequences: false).map(String.init)
+        var app: String?, when: Date?
+        if parts.count >= 3 {
+            app = parts[2].isEmpty ? nil : parts[2]
+            if let secs = UInt64(parts[1], radix: 16) { when = Date(timeIntervalSince1970: TimeInterval(secs)) }
+        }
+        return (urls, app, when)
+    }
+
+    static func inspect(_ url: URL) -> Outcome {
+        let path = url.path
+        let ext = url.pathExtension.lowercased()
+        let name = url.lastPathComponent
+        var blocks: [Block] = []
+        var flagged = 0
+        var lines: [String] = []
+        func add(_ title: String, _ body: String, _ flag: Bool) {
+            blocks.append(Block(title: title, body: body, learn: nil))
+            lines.append(title + ": " + body)
+            if flag { flagged += 1 }
+        }
+
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDir) else {
+            return Outcome(empty: false, mode: "file", headline: "Heed could not find that file.", blocks: [], limits: limits, summary: nil)
+        }
+
+        if signable.contains(ext) {
+            if ext == "pkg" || ext == "mpkg" {
+                inspectInstaller(path, add: add)
+            } else {
+                inspectSigned(path, ext: ext, add: add)
+            }
+        } else {
+            add("Kind of file", isDir.boolValue
+                ? "This is a folder or bundle Heed does not know how to read. It only shows where it came from, below."
+                : "Heed does not read inside this kind of file (." + (ext.isEmpty ? "no extension" : ext) + "). Apps, disk images (.dmg) and installers (.pkg) can be checked. It only shows where the file came from, below.", false)
+        }
+
+        let h = history(path)
+        if !h.urls.isEmpty || h.app != nil {
+            var bits: [String] = []
+            if let first = h.urls.first, let host = URL(string: first)?.host { bits.append("The file was downloaded from " + host + ".") }
+            if let app = h.app { bits.append("It was saved by " + app + (h.when.map { " on " + DateFormatter.localizedString(from: $0, dateStyle: .medium, timeStyle: .short) } ?? "") + ".")
+            }
+            add("Where it came from", bits.joined(separator: " ") + " Websites can say anything about where a file really came from, so treat this as a clue.", false)
+        }
+
+        let headline: String
+        if flagged > 0 { headline = flagged == 1 ? "One thing worth a second look" : "\(flagged) things worth a second look" }
+        else if signable.contains(ext) { headline = "Nothing it knows. That doesn’t mean it’s who it says." }
+        else { headline = "Heed does not read this kind of file." }
+        let summary = "Heed looked at " + name + ":\n" + lines.map { "- " + $0 }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
+        return Outcome(empty: false, mode: "file", headline: headline, blocks: blocks, limits: limits, summary: summary)
+    }
+
+    private static func inspectSigned(_ path: String, ext: String, add: (String, String, Bool) -> Void) {
+        let info = run("/usr/bin/codesign", ["-dv", "--verbose=4", path])
+        let unsigned = info.contains("not signed at all")
+        let assessType = ext == "dmg" ? ["--type", "open", "--context", "context:primary-signature"] : ["--type", "execute"]
+        let assess = run("/usr/sbin/spctl", ["--assess"] + assessType + ["-vv", path])
+        let accepted = assess.contains(": accepted")
+        let rejected = assess.contains(": rejected")
+        let source = field(assess, "source").first ?? ""
+
+        if unsigned {
+            add("Not signed", "This has no signature at all, so there is nothing that says who made it. macOS may refuse to open it or ask you to override a warning. Signed software tells you who made it, and this does not.", true)
+            return
+        }
+        let authorities = field(info, "Authority")
+        let who = authorities.first.map(person)
+        let adhoc = info.contains("Signature=adhoc")
+        if adhoc {
+            add("Signed by no one in particular", "It carries a signature that anyone can make for themselves (called ad hoc). It does not say who made it.", true)
+        } else if source == "Apple System" || authorities.first == "Software Signing" || authorities.first == "macOS Software Signing" {
+            add("Signed by Apple", "This is part of macOS, signed by Apple.", false)
+        } else if let who = who {
+            var text = "Signed by " + who.name + (who.team.map { " (developer ID " + $0 + ")" } ?? "") + "."
+            if let t = field(info, "Timestamp").first ?? field(info, "Signed Time").first { text += " Signed on " + t + "." }
+            text += " Anyone can pay Apple to register as a developer, so this says who signed it, not that they can be trusted."
+            add("Who signed it", text, false)
+        }
+
+        if accepted {
+            if source == "Notarized Developer ID" {
+                add("Apple checked it", "Apple’s notary service scanned this for known malware when the developer submitted it, and macOS accepts it. That is one check, and it is not a guarantee.", false)
+            } else if source == "Mac App Store" {
+                add("From the Mac App Store", "macOS recognises this as an App Store app, which Apple reviewed before it was sold.", false)
+            } else if source == "Developer ID" {
+                add("Not notarized", "It is signed by a registered developer, but Apple did not scan it (no notarization). Older software is often like this, but today most trustworthy Mac software is notarized.", true)
+            }
+        } else if rejected {
+            let why = assess.split(separator: "\n").first.map(String.init) ?? ""
+            add("macOS rejects it", "macOS’s own security check says it should not be opened as it is (" + why.replacingOccurrences(of: path + ": ", with: "") + "). That can happen when something was changed after signing.", true)
+        }
+
+        if ext == "app" || ext == "framework" || ext == "bundle" || ext == "plugin" || ext == "component" || ext == "vst3" || ext == "appex" {
+            let verify = run("/usr/bin/codesign", ["--verify", "--deep", "--strict", path])
+            if verify.isEmpty {
+                add("Nothing changed since signing", "Every file in it still matches the signature, so nothing was added or altered after it was signed.", false)
+            } else {
+                add("Changed after signing", "Some files in it do not match the signature, which means something was added, removed or altered after it was signed. (" + (verify.split(separator: "\n").first.map(String.init) ?? "") + ")", true)
+            }
+        }
+    }
+
+    private static func inspectInstaller(_ path: String, add: (String, String, Bool) -> Void) {
+        let out = run("/usr/sbin/pkgutil", ["--check-signature", path])
+        if out.contains("no signature") || out.contains("Status: no signature") {
+            add("Not signed", "This installer has no signature, so there is nothing that says who made it. Installers can change your whole Mac, so be especially careful.", true)
+            return
+        }
+        let certs = out.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.range(of: #"^\d+\. "#, options: .regularExpression) != nil }
+        if let first = certs.first {
+            let who = person(String(first.drop(while: { $0.isNumber || $0 == "." || $0 == " " })))
+            add("Who signed it", "Signed by " + who.name + (who.team.map { " (developer ID " + $0 + ")" } ?? "") + ". Anyone can pay Apple to register as a developer, so this says who signed it, not that they can be trusted.", false)
+        }
+        if out.contains("trusted by the Apple notary service") {
+            add("Apple checked it", "Apple’s notary service scanned this installer for known malware, and macOS accepts it. That is one check, and it is not a guarantee.", false)
+        } else if out.contains("signed by a developer certificate") || out.contains("Status: signed") {
+            add("Not notarized", "It is signed by a registered developer, but Apple did not scan it (no notarization). Be extra careful with installers that ask for your password.", true)
+        }
+    }
+}

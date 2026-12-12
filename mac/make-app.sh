@@ -1,0 +1,44 @@
+#!/bin/sh
+# Builds dist/Heed.app: the menu-bar app plus its right-click "Check with Heed" Services entries.
+# Signed ad hoc so it runs on this Mac. A release build for other people needs the proper Developer ID signing and notarising step.
+set -e
+cd "$(dirname "$0")"
+./build.sh -c release
+APP=dist/Heed.app
+rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp .build/release/HeedMac "$APP/Contents/MacOS/Heed"
+cp Sources/HeedMac/Resources/engine.js "$APP/Contents/Resources/engine.js"
+cat > "$APP/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>Heed</string>
+  <key>CFBundleDisplayName</key><string>Heed</string>
+  <key>CFBundleIdentifier</key><string>com.stillsentry.heed</string>
+  <key>CFBundleExecutable</key><string>Heed</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHumanReadableCopyright</key><string>MIT licence. Made by StillSentry.</string>
+  <key>NSServices</key>
+  <array>
+    <dict>
+      <key>NSMenuItem</key><dict><key>default</key><string>Check with Heed</string></dict>
+      <key>NSMessage</key><string>checkTextWithHeed</string>
+      <key>NSPortName</key><string>Heed</string>
+      <key>NSSendTypes</key><array><string>NSStringPboardType</string></array>
+    </dict>
+    <dict>
+      <key>NSMenuItem</key><dict><key>default</key><string>Check with Heed</string></dict>
+      <key>NSMessage</key><string>checkFileWithHeed</string>
+      <key>NSPortName</key><string>Heed</string>
+      <key>NSSendFileTypes</key><array><string>public.item</string></array>
+    </dict>
+  </array>
+</dict></plist>
+PLIST
+plutil -lint "$APP/Contents/Info.plist" >/dev/null
+codesign --force --sign - "$APP" >/dev/null 2>&1
+echo "built $APP"

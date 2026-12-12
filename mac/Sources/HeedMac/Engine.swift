@@ -23,7 +23,7 @@ final class Engine {
     private let context: JSContext
 
     init?() {
-        guard let url = Bundle.module.url(forResource: "engine", withExtension: "js"),
+        guard let url = Bundle.main.url(forResource: "engine", withExtension: "js") ?? Bundle.module.url(forResource: "engine", withExtension: "js"),
               let source = try? String(contentsOf: url, encoding: .utf8),
               let context = JSContext() else { return nil }
         context.exceptionHandler = { _, error in NSLog("Heed engine error: %@", error?.toString() ?? "unknown") }

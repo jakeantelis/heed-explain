@@ -51,7 +51,11 @@ Heed uses the Public Suffix List (Mozilla Public License 2.0) and Unicode confus
 
 ## Mac app (prototype)
 
-`mac/` is a small menu-bar app that runs the exact same engine files through Apple's JavaScriptCore, so the web page and the app always behave alike. Build it with `mac/build.sh`. It reads the clipboard only when you press the button. It also reads a picture you choose, drop, or copy (such as a screenshot of a message): Apple's Vision framework finds a QR code or the words in it on your Mac, with nothing to download, and then the normal checks run. Messages, links, commands, phone numbers and email details all work. Not in the Mac app yet: voice notes, photo details and content credentials.
+`mac/` is a small menu-bar app that runs the exact same engine files through Apple's JavaScriptCore, so the web page and the app always behave alike. Build it with `mac/build.sh`. It reads the clipboard only when you press the button. It also reads a picture you choose, drop, or copy (such as a screenshot of a message): Apple's Vision framework finds a QR code or the words in it on your Mac, with nothing to download, and then the normal checks run. Messages, links, commands, phone numbers and email details all work. **Downloads:** drop or choose a downloaded app (`.app`), disk image (`.dmg`) or installer (`.pkg`) and Heed uses Apple's own tools (`codesign`, `spctl`, `pkgutil`) to say, in plain words, who signed it, whether Apple's notary service checked it, whether anything changed after signing, and where it was downloaded from. It never opens, mounts or runs the file.
+
+**Right-click:** `mac/make-app.sh` builds `mac/dist/Heed.app`. Once it sits in Applications, Heed adds a "Check with Heed" entry to the Services menu (right-click selected text, or a file in Finder). If it does not show up, log out and in, or run `/System/Library/CoreServices/pbs -update`. The build is signed ad hoc for your own Mac; sharing it needs proper Developer ID signing and notarising.
+
+Not in the Mac app yet: voice notes, photo details, content credentials and the microphone.
 
 Run the self-test with `mac/.build/debug/HeedMac --selftest` after building.
 

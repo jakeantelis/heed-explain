@@ -18,6 +18,7 @@ final class Model: ObservableObject {
     @Published var copied = false
     @Published var note = ""
     @Published var busy = false
+    @Published var showingFile = false
     let engine = Engine()
 
     func check() {
@@ -62,12 +63,31 @@ final class Model: ObservableObject {
         }
     }
 
-    func choosePicture() {
+    /// Pictures are read for words or a QR code. Apps, disk images and installers are checked for who signed them.
+    func checkAnything(url: URL) {
+        let ext = url.pathExtension.lowercased()
+        if ["png", "jpg", "jpeg", "heic", "gif", "tiff", "tif", "bmp", "webp"].contains(ext) { checkPicture(url: url) } else { checkFile(url: url) }
+    }
+
+    /// Looks at a downloaded app, installer or disk image with Apple's own tools. Nothing is opened or run.
+    func checkFile(url: URL) {
+        busy = true; copied = false; showingFile = true; text = ""; outcome = nil
+        note = "Looking at " + url.lastPathComponent + " on this Mac…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = FileInspector.inspect(url)
+            DispatchQueue.main.async {
+                self.busy = false; self.outcome = result
+                self.note = "Checked " + url.lastPathComponent + ". Nothing was opened or run."
+            }
+        }
+    }
+
+    func chooseFile() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.image]
+        panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a picture, such as a screenshot of a message. Heed reads it on this Mac."
-        if panel.runModal() == .OK, let url = panel.url { checkPicture(url: url) }
+        panel.message = "Choose a picture (such as a screenshot of a message) or a downloaded app, disk image or installer. Heed looks at it on this Mac and never opens or runs it."
+        if panel.runModal() == .OK, let url = panel.url { checkAnything(url: url) }
     }
 
     func copySummary() {
@@ -77,7 +97,7 @@ final class Model: ObservableObject {
         copied = true
     }
 
-    func clear() { text = ""; outcome = nil; copied = false; note = "" }
+    func clear() { showingFile = false; text = ""; outcome = nil; copied = false; note = "" }
 }
 
 struct ContentView: View {
@@ -100,9 +120,9 @@ struct ContentView: View {
                     .frame(height: 96)
                     .background(Look.surface)
                     .cornerRadius(10)
-                    .onChange(of: model.text) { _ in model.check() }
+                    .onChange(of: model.text) { _ in if model.showingFile && model.text.isEmpty { return }; model.showingFile = false; model.check() }
                 if model.text.isEmpty {
-                    Text("Paste a message, link or Terminal command…")
+                    Text("Paste a message, link, number or command, or drop a picture or download here…")
                         .font(.system(size: 13)).foregroundColor(Look.muted).padding(.horizontal, 12).padding(.vertical, 14).allowsHitTesting(false)
                 }
             }
@@ -112,8 +132,8 @@ struct ContentView: View {
                     Text("Check what I copied").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent).tint(Look.accent).foregroundColor(Look.canvas).controlSize(.large)
-                Button(action: { model.choosePicture() }) {
-                    Text("Choose a picture…").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
+                Button(action: { model.chooseFile() }) {
+                    Text("Choose a file…").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity)
                 }
                 .controlSize(.large).disabled(model.busy)
             }
@@ -163,7 +183,7 @@ struct ContentView: View {
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             guard let provider = providers.first else { return false }
             _ = provider.loadObject(ofClass: URL.self) { url, _ in
-                if let url = url { DispatchQueue.main.async { model.checkPicture(url: url) } }
+                if let url = url { DispatchQueue.main.async { model.checkAnything(url: url) } }
             }
             return true
         }

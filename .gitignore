@@ -9,3 +9,4 @@ mac/Sources/HeedMac/Resources/engine.js
 # Voice-to-words pieces are fetched by tools/get-voice.sh
 web/vendor/voice/
 web/models/
+mac/dist/
