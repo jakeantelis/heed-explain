@@ -136,7 +136,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLi
     }
     if CommandLine.arguments.contains("--setup") { model.showSetup = true }
     if CommandLine.arguments.contains("--privacy") { model.showPrivacy = true }
-    let host = NSHostingView(rootView: ContentView(model: model))
+    let host = NSHostingView(rootView: ContentView(model: model, settingsOnly: CommandLine.arguments.contains("--settings")))
     host.appearance = NSAppearance(named: .darkAqua)
     var size = NSSize(width: 500, height: 760)
     if let k = CommandLine.arguments.firstIndex(of: "--size"), k + 1 < CommandLine.arguments.count { let d = CommandLine.arguments[k + 1].split(separator: "x").compactMap { Double($0) }; if d.count == 2 { size = NSSize(width: d[0], height: d[1]) } }
@@ -164,6 +164,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         registerHotKey()
         NotificationCenter.default.addObserver(forName: .heedWillCapture, object: nil, queue: .main) { [weak self] _ in self?.window?.orderOut(nil) }
         NotificationCenter.default.addObserver(forName: .heedPickerDone, object: nil, queue: .main) { [weak self] _ in self?.window?.makeKeyAndOrderFront(nil) }
+        NotificationCenter.default.addObserver(forName: .heedOpenSettings, object: nil, queue: .main) { [weak self] _ in self?.showSettings() }
+        NotificationCenter.default.addObserver(forName: .heedCloseSettings, object: nil, queue: .main) { [weak self] _ in self?.settingsWindow?.orderOut(nil) }
         NSApp.servicesProvider = self // right-click or Services menu: "Check with Heed"
         NSUpdateDynamicServices()
         // Opening Heed from Applications or Spotlight shows its window, so it never looks like nothing happened.
@@ -180,6 +182,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if !CommandLine.arguments.contains("--background") { DispatchQueue.main.async { self.showWindow() } }
         if !UserDefaults.standard.bool(forKey: "heed-setup-seen") && !CommandLine.arguments.contains("--background") && !CommandLine.arguments.contains("--selftest") { model.showSetup = true }
+    }
+
+    private var settingsWindow: NSWindow?
+
+    /// The Settings window (Command-comma): permissions and the easier-to-use switches, out of the main window.
+    @objc func showSettings() {
+        if settingsWindow == nil {
+            let host = NSHostingController(rootView: ContentView(model: model, settingsOnly: true))
+            let w = NSWindow(contentViewController: host)
+            w.title = "Heed Settings"
+            w.styleMask = [.titled, .closable, .resizable]
+            w.appearance = NSAppearance(named: .darkAqua)
+            w.isReleasedWhenClosed = false
+            w.setContentSize(NSSize(width: 460, height: 640))
+            w.center()
+            settingsWindow = w
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow?.makeKeyAndOrderFront(nil)
     }
 
     /// Opening Heed again while it is already running brings its window back.
@@ -234,7 +255,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let m = NSMenu(title: title); top.submenu = m
             for (t, sel, key) in items { m.addItem(withTitle: t, action: sel, keyEquivalent: key) }
         }
-        add("Heed", [("Quit Heed", #selector(NSApplication.terminate(_:)), "q")])
+        add("Heed", [("Settings…", #selector(AppDelegate.showSettings), ","), ("Quit Heed", #selector(NSApplication.terminate(_:)), "q")])
         add("Edit", [("Undo", Selector(("undo:")), "z"), ("Redo", Selector(("redo:")), "Z"), ("Cut", #selector(NSText.cut(_:)), "x"),
                      ("Copy", #selector(NSText.copy(_:)), "c"), ("Paste", #selector(NSText.paste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")])
         add("Window", [("Close", #selector(NSWindow.performClose(_:)), "w"), ("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m")])
