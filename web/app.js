@@ -133,5 +133,7 @@
   $('go').addEventListener('click', show);
   $('clear').addEventListener('click', () => { input.value = ''; result.hidden = true; input.focus(); });
   input.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); show(); } });
+  const size = $('size');
+  size.addEventListener('click', () => { const on = document.documentElement.classList.toggle('big'); size.setAttribute('aria-pressed', String(on)); });
   setMode('message');
 })();

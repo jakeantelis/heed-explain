@@ -2,6 +2,8 @@
 
 **Heed is the pause before you click, tap or paste.** Paste a message, a link or a Terminal command and read, in everyday language, what to notice. Then decide for yourself.
 
+**Heed is free and open source.** No accounts, no ads, no tracking.
+
 > Status: early and private. Nothing here is released yet.
 
 ## What it is
