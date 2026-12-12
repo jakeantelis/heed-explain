@@ -160,9 +160,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.setAccessibilityLabel("Heed")
         item.button?.target = self
         item.button?.action = #selector(toggle)
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        item.button?.toolTip = "Heed. Click to open, right-click for more."
+        NotificationCenter.default.addObserver(forName: .heedPopOut, object: nil, queue: .main) { [weak self] _ in self?.showWindow() }
         Self.buildMenu()
         registerHotKey()
-        NotificationCenter.default.addObserver(forName: .heedWillCapture, object: nil, queue: .main) { [weak self] _ in self?.window?.orderOut(nil) }
+        NotificationCenter.default.addObserver(forName: .heedWillCapture, object: nil, queue: .main) { [weak self] _ in self?.window?.orderOut(nil); self?.popover.performClose(nil) }
         NotificationCenter.default.addObserver(forName: .heedPickerDone, object: nil, queue: .main) { [weak self] _ in self?.window?.makeKeyAndOrderFront(nil) }
         NotificationCenter.default.addObserver(forName: .heedOpenSettings, object: nil, queue: .main) { [weak self] _ in self?.showSettings() }
         NotificationCenter.default.addObserver(forName: .heedCloseSettings, object: nil, queue: .main) { [weak self] _ in self?.settingsWindow?.orderOut(nil) }
@@ -210,6 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// One normal window: it can be moved, resized and minimized, and it remembers where you left it.
     private func showWindow() {
+        popover.performClose(nil)
         if window == nil {
             let host = NSHostingController(rootView: ContentView(model: model))
             let w = NSWindow(contentViewController: host)
@@ -243,8 +247,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         RegisterEventHotKey(UInt32(kVK_ANSI_H), UInt32(controlKey | optionKey), EventHotKeyID(signature: OSType(0x48454544), id: 1), GetApplicationEventTarget(), 0, &hotKey)
     }
 
+    /// The small panel under the menu bar icon. It stays open while you drag a file in from somewhere else; click the icon to close it.
+    private lazy var popover: NSPopover = {
+        let p = NSPopover()
+        p.behavior = .applicationDefined
+        p.appearance = NSAppearance(named: .darkAqua)
+        let host = NSHostingController(rootView: ContentView(model: model, inPopover: true))
+        p.contentViewController = host
+        p.contentSize = NSSize(width: 460, height: 640)
+        return p
+    }()
+
     @objc private func toggle() {
-        if let w = window, w.isVisible, NSApp.isActive { w.orderOut(nil) } else { showWindow() }
+        guard let button = item.button else { return showWindow() }
+        let event = NSApp.currentEvent
+        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true { return showStatusMenu() }
+        if popover.isShown { popover.performClose(nil); return }
+        if let w = window, w.isVisible { if NSApp.isActive && w.isKeyWindow { w.orderOut(nil) } else { showWindow() }; return }
+        NSApp.activate(ignoringOtherApps: true)
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
+    }
+
+    private func showStatusMenu() {
+        let m = NSMenu()
+        m.addItem(withTitle: "Open Heed in a Window", action: #selector(openWindow), keyEquivalent: "").target = self
+        m.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: "").target = self
+        m.addItem(withTitle: "About Heed", action: #selector(showAbout), keyEquivalent: "").target = self
+        m.addItem(.separator())
+        m.addItem(withTitle: "Quit Heed", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        item.menu = m; item.button?.performClick(nil); item.menu = nil
+    }
+
+    @objc private func openWindow() { showWindow() }
+
+    @objc func showAbout() {
+        let style = NSMutableParagraphStyle(); style.alignment = .center
+        let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor, .paragraphStyle: style]
+        let credits = NSMutableAttributedString(string: "Pause. Look closer.\nClues, not a verdict. Everything stays on this Mac.\n\nMade by StillSentry. Published by Antelis Labs LLC.\nFree and open source (MIT).\n\n", attributes: attrs)
+        var link = attrs; link[.link] = URL(string: "https://stillsentry.com")!
+        credits.append(NSAttributedString(string: "stillsentry.com", attributes: link))
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "Heed", .credits: credits])
     }
 
     /// Without a menu bar Command-V, Command-C and Command-W do nothing, so give the app the standard few.
@@ -255,7 +299,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let m = NSMenu(title: title); top.submenu = m
             for (t, sel, key) in items { m.addItem(withTitle: t, action: sel, keyEquivalent: key) }
         }
-        add("Heed", [("Settings…", #selector(AppDelegate.showSettings), ","), ("Quit Heed", #selector(NSApplication.terminate(_:)), "q")])
+        add("Heed", [("About Heed", #selector(AppDelegate.showAbout), ""), ("Settings…", #selector(AppDelegate.showSettings), ","), ("Quit Heed", #selector(NSApplication.terminate(_:)), "q")])
         add("Edit", [("Undo", Selector(("undo:")), "z"), ("Redo", Selector(("redo:")), "Z"), ("Cut", #selector(NSText.cut(_:)), "x"),
                      ("Copy", #selector(NSText.copy(_:)), "c"), ("Paste", #selector(NSText.paste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")])
         add("Window", [("Close", #selector(NSWindow.performClose(_:)), "w"), ("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m")])

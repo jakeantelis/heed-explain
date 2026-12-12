@@ -427,6 +427,7 @@ final class Model: ObservableObject {
 extension Notification.Name {
     static let heedOpenSettings = Notification.Name("heedOpenSettings")
     static let heedCloseSettings = Notification.Name("heedCloseSettings")
+    static let heedPopOut = Notification.Name("heedPopOut")
 }
 
 struct ContentView: View {
@@ -435,6 +436,8 @@ struct ContentView: View {
     @ObservedObject var model: Model
     /// True in the Settings window, which shows only the setup rows.
     var settingsOnly = false
+    /// True in the small panel under the menu bar icon, which gets an "open in a window" button.
+    var inPopover = false
     /// The three "what Heed does" lines show until the first check, then step aside so the window stays short.
     @AppStorage("heed-intro-seen") private var introSeen = false
 
@@ -500,6 +503,10 @@ struct ContentView: View {
                 Text("Pause. Look closer.").font(.system(size: 12)).foregroundColor(Look.muted)
             }
             Spacer()
+            if inPopover {
+                Button { NotificationCenter.default.post(name: .heedPopOut, object: nil) } label: { Image(systemName: "macwindow.on.rectangle") }
+                    .buttonStyle(.plain).foregroundColor(Look.muted).padding(.trailing, 8).help("Open in a window you can move and resize").accessibilityLabel("Open in a window")
+            }
             Button("Clear") { model.clear() }.buttonStyle(.plain).foregroundColor(Look.muted).font(.system(size: 13))
                 .accessibilityLabel("Clear everything").keyboardShortcut("k", modifiers: .command)
         }
