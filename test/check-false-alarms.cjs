@@ -77,9 +77,82 @@ const scams = [
 "Easy job from home, no experience needed, earn $500 a day. Message me on WhatsApp.",
 "Guaranteed returns, double your crypto in 24 hours with our trading platform.",
 ];
+// Added in the 2026-12-12 QC pass: 30 more scam-style messages (5 were missed before the fix) and 38 more everyday ones, including look-alike wording.
+scams.push(
+"Dear Customer, we noticed a login to your account from a new device. If this wasn't you, verify now at secure-acct-check.example or your access will be restricted.",
+"Hello it's your grandson. I got arrested and I need bail, please don't tell Mom and Dad, I'll explain later. Can you send $2,000 in Apple gift cards?",
+"This is Officer Daniels with the County Sheriff. You missed jury duty and a warrant has been issued. Pay the fine today by Zelle to avoid arrest.",
+"Your Amazon order of $749 for an iPhone was placed. If you did not authorize this, call 1-844-555-0111 right away.",
+"FedEx: your package is on hold due to unpaid customs. Pay $1.95 at fedex-redeliver.example within 24 hours.",
+"I am the CEO and I am in a meeting. Need you to purchase gift cards for clients urgently, reply with the codes. Do not call me.",
+"Congratulations, you were selected for a $500 Costco reward. Claim here before midnight: costco-rewards.example",
+"Hi, I'm Sarah from Microsoft Support. Your PC has been sending us error reports. Please install AnyDesk so I can fix it.",
+"Your Medicare card is being replaced. Confirm your Medicare number and bank details to receive the new card.",
+"We have your private photos. Send $500 in Bitcoin within 48 hours or we will share them with your contacts.",
+"Hey! I found your number from a friend. I make $3,000 a week trading crypto, I can teach you. Message me on WhatsApp.",
+"Your Netflix subscription could not be renewed. Update billing within 12 hours to avoid losing your account: netflx-billing.example/update",
+"IRS notice: unpaid taxes of $4,812. A lawsuit will be filed unless you pay by phone in the next hour. Call now.",
+"Hi, you've been shortlisted for a remote data entry job paying $50/hour. No experience needed. Text this number to apply.",
+"Your electric bill is overdue. Service will be shut off in 2 hours unless payment is made with a prepaid card.",
+"Security alert from your bank: someone tried to withdraw $900. Reply with the 6-digit code we just sent to cancel.",
+"I'm stuck at the airport and lost my wallet, can you wire me $800? I will pay you back tonight, please keep this between us.",
+"Your parcel could not be delivered. Reschedule here and confirm your card for the small redelivery fee: post-redeliver.example",
+"Tax refund available: you are owed $1,248. Submit your bank details at gov-refund-claim.example to receive it.",
+"Your Apple ID has been locked for security reasons. Click here to unlock within 24 hours or it will be permanently deleted.",
+"Dad, my phone broke, this is my new number. Can you transfer money for the repair? Don't call, I can't talk right now.",
+"Final notice: your vehicle registration will be suspended. Pay the $75 penalty at dmv-pay.example today.",
+"Hello, I'm calling from your bank's fraud department. For your safety, please move your savings to this safe account right now.",
+"Your computer is infected. Do not shut down. Call Apple Support at 1-833-555-0100 immediately.",
+"You have a refund waiting from Spectrum. We need remote access to your computer to process it.",
+"Invest now and double your money in 7 days, guaranteed returns, limited spots. Join our private Telegram group.",
+"Your PayPal has been limited. Confirm your identity within 24 hours: paypal-resolution.example/confirm",
+"Pay the outstanding toll of $6.40 now to avoid a $60 late fee: ezpass-tollpay.example",
+"Hi, wrong number? I'm sorry. By the way you seem nice, I'm traveling in Dubai, want to be friends?",
+"Your Social Security number has been linked to illegal activity. Press 1 to speak to a federal agent or your account will be frozen."
+);
+normal.push(
+"Running late, grab me a coffee? I'll pay you back when I get there.",
+"Your Lyft driver is 3 minutes away.",
+"Don't forget Sam's party on Saturday at 6, bring chips!",
+"Your Amazon package was delivered to the front porch at 4:12 PM.",
+"Hi, this is Dr. Patel's office confirming your appointment Thursday at 10. Reply YES to confirm.",
+"Your Netflix password was changed successfully. If this wasn't you, you can reset it in the app.",
+"Reminder: rent is due on the 1st. Venmo me when you can!",
+"Your Chase statement is ready. Log in to the Chase app to view it.",
+"Mom: call me when you're free, nothing urgent.",
+"Verification code 391204. It expires in 10 minutes. Do not share it with anyone.",
+"Your table for 4 at Luigi's is confirmed for 7:30 tonight.",
+"We received your order. Estimated delivery is next Tuesday. Track it in your account.",
+"The plumber is coming between 1 and 3. Can you be home?",
+"Thanks for your payment of $120. Your next bill is due Jan 5.",
+"Heads up, there's a security update available for your iPhone in Settings.",
+"Hey, can you send me the address for tomorrow? Thanks!",
+"Your flight check-in is open. Get your boarding pass in the airline app.",
+"Great seeing you last night! Let's do it again soon.",
+"School pickup is at 3:15 today because of the early dismissal.",
+"Your prescription refill is ready at CVS. Pick up by Friday.",
+"Happy anniversary! Dinner is on me this weekend.",
+"Your Zoom meeting starts in 15 minutes. Join from the calendar link.",
+"Can you Zelle me your half of the groceries? It was $38.50.",
+"Your library book is due Monday. Renew it online to avoid a late fee.",
+"The team lunch is at noon. Please let me know about allergies.",
+"Your package has shipped. It will arrive in 2 to 3 days.",
+"Don't tell Jess about the party, it's a surprise!",
+"Your credit card ending 4417 was used at Target for $52.10. Not you? Call the number on the back of your card.",
+"Your Venmo payment of $15 to Alex was completed.",
+"Congrats on the new job! Drinks on me Friday.",
+"I missed jury duty last year and had to reschedule, such a pain.",
+"You are owed $20 from last night, Venmo me!",
+"Please verify your card number ending 4417 with the cashier.",
+"Your gym account will be closed if you cancel, just FYI.",
+"The judge issued a warrant in that episode, it was so good.",
+"Your tax refund is available in the app now, it arrived early!",
+"If you do not pay rent by the 5th, your account will be charged a late fee.",
+"Reply with your social security number? No way, never share that."
+);
 const flagged = t => /second look/i.test(R.run(t).headline);
 const falseAlarms = normal.filter(flagged);
-assert.ok(falseAlarms.length <= 1, 'too many everyday messages flagged: ' + falseAlarms.join(' | '));
+assert.ok(falseAlarms.length === 0, 'too many everyday messages flagged: ' + falseAlarms.join(' | '));
 const missed = scams.filter(t => !flagged(t));
 assert.ok(missed.length === 0, 'scam-style messages missed: ' + missed.join(' | '));
 console.log('PASS: ' + normal.length + ' everyday messages (' + falseAlarms.length + ' flagged) and ' + scams.length + ' scam-style messages (' + (scams.length - missed.length) + ' flagged)');
