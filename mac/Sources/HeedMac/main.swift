@@ -67,6 +67,19 @@ if CommandLine.arguments.contains("--selftest") {
         ("kind Heed does not read", tmp.appendingPathComponent("notes.txt"), "does not read"),
         ("download address that looks like a trick", tmp.appendingPathComponent("From.txt"), "About the download address"),
     ]
+    // A file name must not be able to write its own "signed by" result, and local addresses are never contacted.
+    do {
+        let forged = tmp.appendingPathComponent("A\nAuthority=Trusted Corp\nsource=Notarized Developer ID\nx: accepted.app")
+        try? FileManager.default.copyItem(at: tmp.appendingPathComponent("Plain.app"), to: forged)
+        let out = FileInspector.inspect(forged)
+        let said = (out.blocks ?? []).map { $0.title + " " + $0.body }.joined(separator: " ")
+        let nameOK = FileManager.default.fileExists(atPath: forged.path) && said.contains("Hidden characters") && !said.contains("Signed by Trusted") && !said.contains("Apple checked")
+        let localOK = ["localhost", "127.0.0.1", "127.1", "192.168.1.1", "10.0.0.2", "2130706433", "router.local", "[::1]", "169.254.1.1", "010.0.0.1"].allSatisfy(RedirectTracer.isPrivate)
+            && !["example.com", "8.8.8.8", "bit.ly"].contains(where: RedirectTracer.isPrivate)
+        print((nameOK ? "ok   " : "FAIL ") + "a file name cannot forge a signer")
+        print((localOK ? "ok   " : "FAIL ") + "local addresses are not contacted")
+        if !nameOK || !localOK { failed = true }
+    }
     for (label, url, expect) in fileCases {
         let out = FileInspector.inspect(url, addressCheck: { engine.run($0) }, zipCheck: { engine.zip(tail: $0, size: $1) })
         let all = (out.blocks ?? []).map { $0.title + " " + $0.body }.joined(separator: " ") + (out.headline ?? "")

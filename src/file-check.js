@@ -33,7 +33,7 @@
   // ---------- TIFF / EXIF ----------
   const TYPE_SIZE = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };
   function tiffValue(d, type, count, o, le) {
-    if (type === 2) { let s = ''; for (let i = 0; i < count; i++) { const c = d.getUint8(o + i); if (c === 0) break; s += String.fromCharCode(c); } return clean(s); }
+    if (type === 2) { let s = ''; for (let i = 0; i < count && i < 300; i++) { const c = d.getUint8(o + i); if (c === 0) break; s += String.fromCharCode(c); } return clean(s); }
     const out = [];
     for (let i = 0; i < Math.min(count, 8); i++) {
       if (type === 3) out.push(d.getUint16(o + i * 2, le));
@@ -60,6 +60,7 @@
     return res;
   }
   function readExif(bytes, start, info) {
+    if (info.exif) return; // a real picture has one block; repeats are only read once
     try {
       const d = new DataView(bytes.buffer, bytes.byteOffset + start, bytes.length - start);
       const bo = d.getUint16(0);

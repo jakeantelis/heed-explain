@@ -46,7 +46,7 @@
         const resp = await fetch(new URL(p.modelDir + '/' + f.path, base).href, { cache: 'no-store' });
         if (!resp.ok) throw new Error('Could not download ' + f.path + '.');
         const reader = resp.body.getReader(), chunks = []; let got = 0;
-        for (;;) { const { done: d, value } = await reader.read(); if (d) break; chunks.push(value); got += value.length; if (progress) progress(done + got, p.bytes, f.path); }
+        for (;;) { const { done: d, value } = await reader.read(); if (d) break; chunks.push(value); got += value.length; if (got > f.bytes) { await reader.cancel(); throw new Error(f.path + ' is larger than listed, so nothing was kept.'); } if (progress) progress(done + got, p.bytes, f.path); }
         const blob = new Blob(chunks), sum = hex(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
         if (got !== f.bytes || sum !== f.sha256) throw new Error(f.path + ' did not match its checksum, so nothing was kept.');
         const key = dir + f.path;

@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 /// Looks at a downloaded app, installer or disk image using Apple's own tools (codesign, spctl, pkgutil) and the
 /// download history macOS keeps. It only reads. It never opens, mounts or runs the file, and nothing leaves the Mac.
@@ -102,6 +103,8 @@ enum FileInspector {
             for fact in zip.facts where fact.count == 2 && fact[0] != "Kind of file" { add(fact[0], fact[1], false) }
             for note in zip.notes { add("What to notice", note, false) }
             flagged += zip.flagged
+        } else if signable.contains(ext) && hidesCharacters(path) {
+            add("Hidden characters in the name", "The name or folder contains invisible characters, which can be used to disguise what a file is. Heed did not ask macOS about its signature.", true)
         } else if signable.contains(ext) {
             if ext == "pkg" || ext == "mpkg" {
                 inspectInstaller(path, add: add)
@@ -139,32 +142,55 @@ enum FileInspector {
         return Outcome(empty: false, mode: "file", headline: headline, blocks: blocks, limits: said, summary: summary)
     }
 
-    private static func inspectSigned(_ path: String, ext: String, add: (String, String, Bool) -> Void) {
-        let info = run("/usr/bin/codesign", ["-dv", "--verbose=4", path])
-        let unsigned = info.contains("not signed at all")
-        let assessType = ext == "dmg" ? ["--type", "open", "--context", "context:primary-signature"] : ["--type", "execute"]
-        let assess = run("/usr/sbin/spctl", ["--assess"] + assessType + ["-vv", path])
-        let accepted = assess.contains(": accepted")
-        let rejected = assess.contains(": rejected")
-        let source = field(assess, "source").first ?? ""
+    /// Newlines and text-direction overrides in a name could forge lines in a tool's answer or on screen.
+    static func hidesCharacters(_ s: String) -> Bool {
+        s.unicodeScalars.contains { $0.properties.generalCategory == .control || (0x202A...0x202E).contains($0.value) || (0x2066...0x2069).contains($0.value) }
+    }
 
-        if unsigned {
+    /// Text taken from a certificate is chosen by whoever made it, so it is flattened and kept short.
+    private static func clean(_ s: String) -> String {
+        String(String.UnicodeScalarView(s.unicodeScalars.filter { !hidesCharacters(String($0)) }).prefix(120))
+    }
+
+    private static func meets(_ code: SecStaticCode, _ rule: String) -> Bool {
+        var requirement: SecRequirement?
+        guard SecRequirementCreateWithString(rule as CFString, [], &requirement) == errSecSuccess, let requirement = requirement else { return false }
+        return SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSDoNotValidateResources), requirement) == errSecSuccess
+    }
+
+    private static func inspectSigned(_ path: String, ext: String, add: (String, String, Bool) -> Void) {
+        // Asked of Apple's Security framework as data, never read back out of printed text.
+        var made: SecStaticCode?
+        var dict: CFDictionary?
+        guard SecStaticCodeCreateWithPath(URL(fileURLWithPath: path) as CFURL, [], &made) == errSecSuccess, let code = made,
+              SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &dict) == errSecSuccess,
+              let info = dict as? [String: Any], info[kSecCodeInfoIdentifier as String] != nil else {
             add("Not signed", "This has no signature at all, so there is nothing that says who made it. macOS may refuse to open it or ask you to override a warning. Signed software tells you who made it, and this does not.", true)
             return
         }
-        let authorities = field(info, "Authority")
-        let who = authorities.first.map(person)
-        let adhoc = info.contains("Signature=adhoc")
-        if adhoc {
+        let flags = (info[kSecCodeInfoFlags as String] as? NSNumber)?.uint32Value ?? 0
+        let leaf = (info[kSecCodeInfoCertificates as String] as? [SecCertificate])?.first
+        let authority = leaf.flatMap { SecCertificateCopySubjectSummary($0) as String? }
+        if flags & SecCodeSignatureFlags.adhoc.rawValue != 0 || authority == nil {
             add("Signed by no one in particular", "It carries a signature that anyone can make for themselves (called ad hoc). It does not say who made it.", true)
-        } else if source == "Apple System" || authorities.first == "Software Signing" || authorities.first == "macOS Software Signing" {
+        } else if meets(code, "anchor apple") {
             add("Signed by Apple", "This is part of macOS, signed by Apple.", false)
-        } else if let who = who {
+        } else if !meets(code, "anchor apple generic") {
+            add("A certificate Apple did not issue", "Someone made their own certificate to sign this. The name on it can say anything, so it does not tell you who made it.", true)
+        } else {
+            let who = person(clean(authority ?? ""))
             var text = "Signed by " + who.name + (who.team.map { " (developer ID " + $0 + ")" } ?? "") + "."
-            if let t = field(info, "Timestamp").first ?? field(info, "Signed Time").first { text += " Signed on " + t + "." }
+            if let t = info[kSecCodeInfoTimestamp as String] as? Date ?? info[kSecCodeInfoTime as String] as? Date { text += " Signed on " + DateFormatter.localizedString(from: t, dateStyle: .medium, timeStyle: .short) + "." }
             text += " Anyone can pay Apple to register as a developer, so this says who signed it, not that they can be trusted."
             add("Who signed it", text, false)
         }
+
+        let assessType = ext == "dmg" ? ["--type", "open", "--context", "context:primary-signature"] : ["--type", "execute"]
+        let assess = run("/usr/sbin/spctl", ["--assess"] + assessType + ["-vv", path])
+        let verdict = assess.split(separator: "\n").first.map(String.init) ?? ""
+        let accepted = verdict.hasSuffix(": accepted")
+        let rejected = verdict.hasSuffix(": rejected") || verdict.contains(path + ": rejected")
+        let source = field(assess, "source").first ?? ""
 
         if accepted {
             if source == "Notarized Developer ID" {
@@ -175,7 +201,7 @@ enum FileInspector {
                 add("Not notarized", "It is signed by a registered developer, but Apple did not scan it (no notarization). Older software is often like this, but today most trustworthy Mac software is notarized.", true)
             }
         } else if rejected {
-            let why = assess.split(separator: "\n").first.map(String.init) ?? ""
+            let why = verdict
             add("macOS rejects it", "macOS’s own security check says it should not be opened as it is (" + why.replacingOccurrences(of: path + ": ", with: "") + "). That can happen when something was changed after signing.", true)
         }
 
@@ -190,14 +216,19 @@ enum FileInspector {
     }
 
     private static func inspectInstaller(_ path: String, add: (String, String, Bool) -> Void) {
-        let out = run("/usr/sbin/pkgutil", ["--check-signature", path])
-        if out.contains("no signature") || out.contains("Status: no signature") {
+        // The first line repeats the file's name, which could contain any of the words looked for below.
+        let out = run("/usr/sbin/pkgutil", ["--check-signature", path]).split(separator: "\n").drop { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("Status:") }.joined(separator: "\n")
+        if out.contains("Status: no signature") {
             add("Not signed", "This installer has no signature, so there is nothing that says who made it. Installers can change your whole Mac, so be especially careful.", true)
+            return
+        }
+        if out.contains("untrusted") {
+            add("A certificate macOS does not trust", "The name on it can say anything, so it does not tell you who made this installer. Do not rely on it.", true)
             return
         }
         let certs = out.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.range(of: #"^\d+\. "#, options: .regularExpression) != nil }
         if let first = certs.first {
-            let who = person(String(first.drop(while: { $0.isNumber || $0 == "." || $0 == " " })))
+            let who = person(clean(String(first.drop(while: { $0.isNumber || $0 == "." || $0 == " " }))))
             add("Who signed it", "Signed by " + who.name + (who.team.map { " (developer ID " + $0 + ")" } ?? "") + ". Anyone can pay Apple to register as a developer, so this says who signed it, not that they can be trusted.", false)
         }
         if out.contains("trusted by the Apple notary service") {
