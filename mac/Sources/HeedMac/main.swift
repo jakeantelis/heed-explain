@@ -145,7 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = Model()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.accessory) // menu-bar only, no Dock icon
+        NSApp.setActivationPolicy(UserDefaults.standard.bool(forKey: "heed-dock") ? .regular : .accessory) // menu bar by default; Dock icon only if switched on in Setup
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = Self.menuIcon()
         item.button?.setAccessibilityLabel("Heed")

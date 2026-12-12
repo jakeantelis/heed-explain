@@ -5,6 +5,8 @@ struct Block: Decodable, Identifiable {
     let title: String
     let body: String
     let learn: String?
+    let phrases: [String]?
+    init(title: String, body: String, learn: String? = nil, phrases: [String]? = nil) { self.title = title; self.body = body; self.learn = learn; self.phrases = phrases }
     var id: String { title + body }
 }
 
@@ -43,6 +45,10 @@ final class Engine {
     func afterHelp() -> AfterHelp? {
         guard let json = context.objectForKeyedSubscript("heedAfterJSON")?.call(withArguments: [])?.toString(), let data = json.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(AfterHelp.self, from: data)
+    }
+
+    func askNote(summary: String?) -> String? {
+        context.objectForKeyedSubscript("heedAskText")?.call(withArguments: [summary ?? ""])?.toString()
     }
 
     func run(_ text: String) -> Outcome? {

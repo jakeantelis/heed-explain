@@ -6,5 +6,5 @@ cd "$(dirname "$0")"
 S=../src
 cat $S/data/psl-data.js $S/psl.js $S/data/confusables-data.js $S/lookalike.js $S/link-check.js \
     $S/message-check.js $S/summary.js $S/data/tldr-data.js $S/paste-check.js $S/phone-check.js $S/guide.js $S/header-check.js $S/runner.js > Sources/HeedMac/Resources/engine.js
-printf '\nfunction heedRunJSON(t){return JSON.stringify(HeedRun.run(t));}\nfunction heedPlanText(){return HeedGuide.planText();}\nfunction heedAfterJSON(){return JSON.stringify(HeedGuide.AFTER);}\n' >> Sources/HeedMac/Resources/engine.js
+printf '\nfunction heedRunJSON(t){return JSON.stringify(HeedRun.run(t));}\nfunction heedPlanText(){return HeedGuide.planText();}\nfunction heedAfterJSON(){return JSON.stringify(HeedGuide.AFTER);}\nfunction heedAskText(s){return HeedGuide.askText(s);}\n' >> Sources/HeedMac/Resources/engine.js
 swift build "$@"

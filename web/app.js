@@ -436,6 +436,14 @@
     copy.textContent = 'Copied'; copy.dataset.done = 'true';
     setTimeout(() => { copy.textContent = 'Copy a short summary'; copy.dataset.done = 'false'; }, 2000);
   });
+  const ask = $('ask');
+  ask.addEventListener('click', async () => {
+    const text = window.HeedGuide.askText(last ? summarize(last.mode, last.found) : '');
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) { const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e2) { /* nothing more to try */ } t.remove(); }
+    ask.textContent = 'Copied. Send it by a message or call you trust.';
+    setTimeout(() => { ask.textContent = 'Copy a note to someone I trust'; }, 2500);
+  });
   const size = $('size');
   size.addEventListener('click', () => { const on = document.documentElement.classList.toggle('big'); size.setAttribute('aria-pressed', String(on)); });
 })();

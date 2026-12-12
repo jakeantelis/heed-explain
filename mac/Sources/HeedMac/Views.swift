@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import AVFoundation
+import ServiceManagement
 
 // Near-black with a green cast and a fine grain. Light sea-green and a dark green for fills, a warm gold only for small accents.
 enum Look {
@@ -326,6 +327,15 @@ final class Model: ObservableObject {
     @Published var planCopied = false
     @Published var showAfter = false
     @Published var showSetup = false
+    @Published var dockOn = UserDefaults.standard.bool(forKey: "heed-dock") { didSet {
+        UserDefaults.standard.set(dockOn, forKey: "heed-dock")
+        NSApp.setActivationPolicy(dockOn ? .regular : .accessory)
+        if dockOn { NSApp.activate(ignoringOtherApps: true) }
+    } }
+    @Published var loginOn: Bool = SMAppService.mainApp.status == .enabled { didSet {
+        do { if loginOn { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
+        catch { DispatchQueue.main.async { self.loginOn = SMAppService.mainApp.status == .enabled; self.note = "Heed could not change this. You can also do it in System Settings, General, Login Items." } }
+    } }
     @Published var callAudioOn = UserDefaults.standard.bool(forKey: "heed-call-audio-on") { didSet { UserDefaults.standard.set(callAudioOn, forKey: "heed-call-audio-on") } }
     @Published var screenOK = Access.screen
     @Published var micOK = Access.microphone
@@ -336,6 +346,16 @@ final class Model: ObservableObject {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(summary, forType: .string)
         copied = true
+    }
+
+    @Published var askCopied = false
+    func copyAskNote() {
+        guard let note = engine?.askNote(summary: outcome?.summary) else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(note, forType: .string)
+        askCopied = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self.askCopied = false }
+        announce("Note copied. Send it to someone you trust.")
     }
 
     func copyFamilyPlan() {
@@ -499,6 +519,9 @@ struct ContentView: View {
                     ForEach(out.blocks ?? []) { block in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(block.title).font(.system(size: 13.5, weight: .semibold))
+                            if let ph = block.phrases, !ph.isEmpty {
+                                Text("Your words: " + ph.map { "“" + $0 + "”" }.joined(separator: ", ")).font(.system(size: 12.5, weight: .medium)).foregroundColor(Look.gold).fixedSize(horizontal: false, vertical: true)
+                            }
                             Text(block.body).font(.system(size: 12.5)).foregroundColor(Look.ink.opacity(0.82)).fixedSize(horizontal: false, vertical: true)
                             if let learn = block.learn, let url = URL(string: "https://stillsentry.com/learn/#" + learn) {
                                 Link("Learn more", destination: url).font(.system(size: 12, weight: .semibold)).foregroundColor(Look.gold)
@@ -515,6 +538,21 @@ struct ContentView: View {
             .frame(maxHeight: .infinity)
         }
         .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private func toggleRow(_ icon: String, _ title: String, _ detail: String, _ on: Binding<Bool>) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: icon).font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.system(size: 13.5, weight: .semibold))
+                Text(detail).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Toggle("", isOn: on).labelsHidden().toggleStyle(.switch).tint(Look.accent).accessibilityLabel(title)
+        }
+        .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
+        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
     }
 
     private func setupRow(_ icon: String, _ title: String, _ why: String, ok: Bool, action: String, run: @escaping () -> Void) -> some View {
@@ -565,6 +603,8 @@ struct ContentView: View {
                 .padding(13).frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.notice))
                 .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Look.line, lineWidth: 1))
+                toggleRow("dock.rectangle", "Show Heed in the Dock", "Easier to find than the menu bar icon. Off by default.", $model.dockOn)
+                toggleRow("power", "Open Heed when I log in", "So it is already there when something feels off. Off by default.", $model.loginOn)
                 setupRow("keyboard", "Check copied from anywhere", "Press Control-Option-H in any app to check what you just copied. This needs no permission.", ok: true, action: "") {}
                 Button("Done") { UserDefaults.standard.set(true, forKey: "heed-setup-seen"); model.showSetup = false }.buttonStyle(HeedButton(prominent: true, compact: true)).padding(.top, 4)
             }
@@ -621,6 +661,7 @@ struct ContentView: View {
     private var footer: some View {
         HStack(spacing: 14) {
             if model.outcome != nil { quietLink(model.copied ? "Copied" : "Copy summary") { model.copySummary() } }
+            quietLink(model.askCopied ? "Note copied" : "Ask someone I trust") { model.copyAskNote() }
             quietLink(model.planCopied ? "Family plan copied" : "Copy a family plan") { model.copyFamilyPlan() }
             quietLink(model.showAfter ? "Back" : "Already clicked or paid?") { model.showAfter.toggle() }
             quietLink(model.showSetup ? "Back" : "Set up") { model.showSetup.toggle() }

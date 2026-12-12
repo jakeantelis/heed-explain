@@ -17,7 +17,7 @@
       re: /\b(don'?t tell (anyone|anybody|your (family|bank|wife|husband|kids))|do not (tell|share this with) (anyone|anybody)|keep (this|it) (a )?(secret|between us|confidential)|don'?t (call|talk to|contact) (your )?(bank|family))\b/gi },
     { id: 'pay', label: 'Unusual ways to pay', learn: 'attack-bec',
       note: 'Few real bills or fees are paid this way, and payments made this way are hard to get back.',
-      re: /\b(gift ?cards?|itunes cards?|google play cards?|steam cards?|prepaid cards?|wire (transfer|money|the money)|western union|moneygram|bitcoin|crypto(currency)?)\b/gi },
+      re: /\b(gift ?cards?|itunes cards?|google play cards?|steam cards?|prepaid cards?|wire (transfer|money|the money)(?!\s*(received|completed|posted|from your))|western union|moneygram|bitcoin|crypto(currency)?)\b/gi },
     { id: 'alarm', label: 'A scary alarm', learn: 'attack-phishing',
       note: 'Alarms are used to make you click before you check.',
       re: /\b(your (account|card|access|apple id|icloud|bank account|mac|computer|device|phone) (has been|is|was|will be) (locked|suspended|limited|disabled|closed|compromised|hacked|infected|blocked)|unusual (sign.?in|activity|login)|suspicious (activity|login|sign.?in)|security alert|virus (was )?(found|detected)|your (computer|device|pc|mac|phone) (has|may have) (a |been )?(virus|infected|hacked|compromised)|call (microsoft|apple|windows) (support|security)|do not (turn off|shut down|restart) your (computer|device)|(mailbox|inbox|email storage)[^.]{0,30}(is )?(full|exceeded)[\s\S]{0,60}(click|verify|avoid losing|log ?in))\b/gi },
@@ -93,6 +93,15 @@
       }
       if (phrases.length) result.matches.push({ id: cat.id, label: cat.label, note: cat.note, learn: cat.learn, phrases });
     }
+
+    // Everyday messages sometimes trip one weak signal. Drop it when the text itself says it is ordinary.
+    const has = id => result.matches.some(m => m.id === id);
+    const drop = id => { result.matches = result.matches.filter(m => m.id !== id); };
+    const others = id => result.matches.some(m => m.id !== id);
+    if (has('secret') && /\bsurprise\b/i.test(text)) drop('secret');
+    if (has('alarm') && !others('alarm') && /\b(no action (is )?(needed|required|necessary)|if (this|that|it) was you)\b/i.test(text)) drop('alarm');
+    if (has('delivery') && !others('delivery') && !/(https?:|www\.|\bfee\b|\bpay\b|\bpayment\b|update your|confirm|verify|\bclick\b|\btap\b)/i.test(text) && /\b(second attempt|tomorrow|rescheduled|we will try again)\b/i.test(text)) drop('delivery');
+    if (has('takeover') && !others('takeover') && !/stay on the line|hang up/i.test(text) && !/\b(account|bank|suspend|virus|support|urgent|immediately|verify|security|card|refund|locked|warrant|irs|microsoft|apple)\b/i.test(text)) drop('takeover');
 
     if (linkApi) for (const l of linkApi.checkLink(text).links) if (l.host || l.flagged) result.links.push(l);
 
