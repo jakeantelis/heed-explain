@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import SwiftUI
 import Combine
 
@@ -139,6 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.target = self
         item.button?.action = #selector(toggle)
         Self.buildMenu()
+        registerHotKey()
         NotificationCenter.default.addObserver(forName: .heedPickerDone, object: nil, queue: .main) { [weak self] _ in self?.window?.makeKeyAndOrderFront(nil) }
         NSApp.servicesProvider = self // right-click or Services menu: "Check with Heed"
         NSUpdateDynamicServices()
@@ -172,6 +174,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Control-Option-H from any app: check what you just copied. Uses a system hot key, so it needs no extra permission.
+    private var hotKey: EventHotKeyRef?
+    private func registerHotKey() {
+        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetApplicationEventTarget(), { _, _, userData in
+            guard let userData = userData else { return noErr }
+            let me = Unmanaged<AppDelegate>.fromOpaque(userData).takeUnretainedValue()
+            DispatchQueue.main.async { me.showWindow(); me.model.checkClipboard() }
+            return noErr
+        }, 1, &spec, Unmanaged.passUnretained(self).toOpaque(), nil)
+        RegisterEventHotKey(UInt32(kVK_ANSI_H), UInt32(controlKey | optionKey), EventHotKeyID(signature: OSType(0x48454544), id: 1), GetApplicationEventTarget(), 0, &hotKey)
     }
 
     @objc private func toggle() {

@@ -157,7 +157,34 @@ final class Model: ObservableObject {
     /// Pictures are read for words or a QR code. Apps, disk images and installers are checked for who signed them.
     func checkAnything(url: URL) {
         let ext = url.pathExtension.lowercased()
-        if ["png", "jpg", "jpeg", "heic", "gif", "tiff", "tif", "bmp", "webp"].contains(ext) { checkPicture(url: url) } else { checkFile(url: url) }
+        if ["png", "jpg", "jpeg", "heic", "gif", "tiff", "tif", "bmp", "webp"].contains(ext) { checkPicture(url: url) }
+        else if ["m4a", "mp3", "wav", "aif", "aiff", "caf", "aac", "flac", "mp4", "mov", "m4v"].contains(ext) { transcribeFile(url: url) }
+        else { checkFile(url: url) }
+    }
+
+    /// Writes down what is said in a voice note or recording you choose, on this Mac, then checks the words. Nothing is saved or sent.
+    func transcribeFile(url: URL) {
+        guard #available(macOS 26.0, *) else {
+            note = "Reading voice notes needs macOS 26 or newer (it uses Apple's on-device speech engine). The rest of Heed works on this Mac."
+            return
+        }
+        busy = true; showingFile = false; text = ""; outcome = nil
+        note = "Writing down " + url.lastPathComponent + " on this Mac… this can take a little while."
+        Task {
+            do {
+                let words = try await LiveListener().transcribe(file: url)
+                await MainActor.run {
+                    self.busy = false
+                    if words.filter({ $0.isLetter }).count >= 3 {
+                        self.text = words; self.check()
+                        self.note = "These words were written from the recording on this Mac and may contain mistakes. Heed checks what is said, not whether a voice is real."
+                    } else { self.note = "Heed could not hear words in that recording." }
+                    self.announce(self.outcome?.headline ?? self.note)
+                }
+            } catch {
+                await MainActor.run { self.busy = false; self.note = "Heed could not read that recording. It may be damaged or in a format macOS cannot open." }
+            }
+        }
     }
 
     /// Looks at a downloaded app, installer or disk image with Apple's own tools. Nothing is opened or run.
@@ -179,7 +206,7 @@ final class Model: ObservableObject {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a picture (such as a screenshot of a message) or a downloaded app, disk image or installer. Heed looks at it on this Mac and never opens or runs it."
+        panel.message = "Choose a picture (such as a screenshot of a message), a voice note or recording, or a downloaded app, disk image or installer. Heed looks at it on this Mac and never opens or runs it."
         pickerOpen = true
         let picked = panel.runModal()
         pickerOpen = false
@@ -289,7 +316,7 @@ struct ContentView: View {
             Text("What Heed does").font(.system(size: 12, weight: .semibold)).foregroundColor(Look.accent).tracking(1.2).textCase(.uppercase)
             ForEach([("text.alignleft", "Paste something you were sent", "A message, link, phone number or Terminal command."),
                      ("photo.on.rectangle", "Drop a picture or a download", "Heed reads it on this Mac and never opens or runs it."),
-                     ("mic", "Listen to a call", "It writes down what is said, on this Mac, so you can see what to notice.")], id: \.1) { icon, title, detail in
+                     ("mic", "Listen to a call or a voice note", "It writes down what is said, on this Mac, so you can see what to notice. Drop in a recording, or press Listen live.")], id: \.1) { icon, title, detail in
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: icon).font(.system(size: 15)).foregroundColor(Look.accent).frame(width: 26, height: 26)
                         .background(Circle().fill(Look.fill))
@@ -301,6 +328,12 @@ struct ContentView: View {
                 .accessibilityElement(children: .combine)
             }
             Text("Nothing leaves your Mac and nothing is saved.").font(.system(size: 12)).foregroundColor(Look.muted).padding(.top, 2)
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "keyboard").font(.system(size: 12)).foregroundColor(Look.accent).padding(.top, 1)
+                Text("Tip: Heed lives in your menu bar, top right. If you can’t see its icon, your Mac may be hiding it behind the « arrow. Press Control-Option-H anywhere to check what you just copied.")
+                    .font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, 4).accessibilityElement(children: .combine)
             Spacer(minLength: 0)
         }
         .padding(.top, 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
