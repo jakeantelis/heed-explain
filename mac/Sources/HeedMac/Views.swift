@@ -47,17 +47,13 @@ struct ContentView: View {
     private var mainBody: some View {
         ZStack {
             Look.canvas
-            VStack(alignment: .leading, spacing: inPopover ? 8 : 10) {
+            VStack(alignment: .leading, spacing: inPopover ? 7 : 9) {
                 header
-                footer
+                if !model.showSetup {
+                    footer
+                }
                 Rectangle().fill(Look.line).frame(height: 1)
                 if panelOpen {
-                    if !model.showSetup {
-                        Button(action: {
-                            model.showAfter = false; model.showPrivacy = false
-                        }) { Label("Back", systemImage: "chevron.left") }
-                            .buttonStyle(.plain).foregroundColor(Look.accent).font(.system(size: 13, weight: .medium)).keyboardShortcut(.escape, modifiers: [])
-                    }
                     if model.showSetup { onboardingView } else if model.showAfter { afterView } else { privacyView }
                 } else {
                     conversation
@@ -73,7 +69,7 @@ struct ContentView: View {
                     .padding(.top, -1)
                 }
             }
-            .padding(.horizontal, inPopover ? 14 : 18).padding(.top, inPopover ? 12 : 36).padding(.bottom, inPopover ? 10 : 12)
+            .padding(.horizontal, inPopover ? 14 : 18).padding(.top, inPopover ? 10 : 32).padding(.bottom, inPopover ? 10 : 12)
         }
         .frame(minWidth: 400, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 640, maxHeight: .infinity)
         .overlay(alignment: .bottomTrailing) { if inPopover { resizeGrip } }
@@ -112,26 +108,14 @@ struct ContentView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 11) {
+        HStack(alignment: .center, spacing: 10) {
             Image(nsImage: HeedMark.tile(pixels: 160, fullBleed: true)).resizable().interpolation(.high)
-                .frame(width: 36, height: 36).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("HEED").font(.system(size: 16.5, weight: .bold)).tracking(3.6).foregroundColor(Look.ink)
-                Text("Pause. Look closer. · by StillSentry").font(.system(size: 11.5)).foregroundColor(Look.muted).lineLimit(1).minimumScaleFactor(0.8)
+                .frame(width: 34, height: 34).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1.5) {
+                Text("Heed").font(.system(size: 16.5, weight: .semibold)).tracking(0.3).foregroundColor(Look.ink)
+                Text("Pause. Look closer — by StillSentry").font(.system(size: 11.5)).foregroundColor(Look.muted).lineLimit(1).minimumScaleFactor(0.85)
             }
             Spacer(minLength: 6)
-            if !inPopover {
-                Button { model.keepOnTop.toggle() } label: {
-                    Image(systemName: model.keepOnTop ? "pin.fill" : "pin")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(model.keepOnTop ? Color(red: 0.42, green: 0.58, blue: 1) : Look.muted)
-                        .frame(width: 24, height: 24)
-                        .background(Circle().fill(model.keepOnTop ? Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.22) : Look.fill))
-                }
-                .buttonStyle(.plain)
-                .help(model.keepOnTop ? "Unpin window from top" : "Keep Heed floating above other windows")
-                .accessibilityLabel(model.keepOnTop ? "Pinned on top. Click to unpin" : "Keep window on top")
-            }
             if canClear && !model.showSetup {
                 Button("Clear") { pending = ""; model.clear() }
                     .buttonStyle(.plain)
@@ -142,6 +126,18 @@ struct ContentView: View {
                     .overlay(Capsule().stroke(Look.line, lineWidth: 1))
                     .accessibilityLabel("Clear everything").keyboardShortcut("k", modifiers: .command)
                     .transition(.opacity)
+            }
+            if !inPopover && !model.showSetup {
+                Button { model.keepOnTop.toggle() } label: {
+                    Image(systemName: model.keepOnTop ? "pin.fill" : "pin")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(model.keepOnTop ? Color(red: 0.42, green: 0.58, blue: 1) : Look.muted)
+                        .frame(width: 24, height: 24)
+                        .background(Circle().fill(model.keepOnTop ? Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.22) : Look.fill))
+                }
+                .buttonStyle(.plain)
+                .help(model.keepOnTop ? "Unpin window from top" : "Keep Heed floating above other windows")
+                .accessibilityLabel(model.keepOnTop ? "Pinned on top. Click to unpin" : "Keep window on top")
             }
             if inPopover {
                 Button { NotificationCenter.default.post(name: .heedPopOut, object: nil) } label: {
@@ -263,24 +259,27 @@ struct ContentView: View {
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color(red: 0.94, green: 0.32, blue: 0.40).opacity(0.4), lineWidth: 1))
     }
 
-    /// The conversation: what you gave Heed on the right, what it noticed underneath.
+    /// The conversation: compact checked-text strip on top, plain-words clues underneath.
     private var conversation: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 9) {
             if model.listening { liveMeterStrip }
-            if !model.text.isEmpty || !pending.isEmpty {
+            if !model.listening && (!model.text.isEmpty || !pending.isEmpty) {
                 let shownText = pending.isEmpty ? model.text : pending
-                let isLong = shownText.count > (inPopover ? 115 : 155) || shownText.filter({ $0 == "\n" }).count >= 2
-                HStack { Spacer(minLength: 60)
-                    VStack(alignment: .trailing, spacing: 4) {
+                let isLong = shownText.count > (inPopover ? 95 : 135) || shownText.filter({ $0 == "\n" }).count >= 2
+                HStack(alignment: .top, spacing: 8) {
+                    RoundedRectangle(cornerRadius: 2).fill(Color(red: 0.35, green: 0.54, blue: 0.98)).frame(width: 3)
+                        .padding(.vertical, 1)
+                    VStack(alignment: .leading, spacing: 3) {
                         if expandedText {
                             ScrollView {
-                                Text(shownText).font(.system(size: 13)).textSelection(.enabled)
+                                Text(shownText).font(.system(size: 12.5)).foregroundColor(Look.ink.opacity(0.9)).textSelection(.enabled)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .accessibilityLabel("What you gave Heed: " + shownText)
                             }
-                            .frame(maxHeight: 160)
+                            .frame(maxHeight: 140)
                         } else {
-                            Text(shownText).font(.system(size: 13)).lineLimit(3).truncationMode(.tail).textSelection(.enabled)
+                            Text(shownText).font(.system(size: 12.5)).foregroundColor(Look.ink.opacity(0.9)).lineLimit(2).truncationMode(.tail).textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                                 .accessibilityLabel("What you gave Heed: " + shownText)
                         }
                         if isLong {
@@ -288,16 +287,18 @@ struct ContentView: View {
                                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { expandedText.toggle() }
                             }
                             .buttonStyle(.plain)
-                            .font(.system(size: 10.5, weight: .semibold))
-                            .foregroundColor(Look.ink.opacity(0.75))
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(Color(red: 0.48, green: 0.64, blue: 1))
                         }
                     }
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.28)))
-                    .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .onTapGesture {
-                        if isLong { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { expandedText.toggle() } }
-                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 10).padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Look.surface))
+                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(Look.line, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .onTapGesture {
+                    if isLong { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { expandedText.toggle() } }
                 }
             }
             if !pending.isEmpty {
@@ -439,16 +440,6 @@ struct ContentView: View {
                 set: { name in if let p = Model.panelSizes.first(where: { $0.name == name }) { model.panelSize = p.size } })
     }
 
-    private var sizePicker: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Size of the menu bar panel").font(.system(size: 13, weight: .semibold))
-            Picker("Size of the menu bar panel", selection: panelChoice) {
-                ForEach(Model.panelSizes, id: \.name) { Text($0.name).tag($0.name) }
-            }.pickerStyle(.segmented).labelsHidden()
-            Text("Or drag the grip in the bottom corner of the panel to any size you like.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
     private func chipLabel(_ title: String, _ icon: String) -> some View {
         HStack(spacing: inPopover ? 4 : 5) {
             Image(systemName: icon).font(.system(size: inPopover ? 11 : 12)).accessibilityHidden(true)
@@ -469,8 +460,8 @@ struct ContentView: View {
                     .buttonStyle(HeedButton(compact: true, tight: inPopover)).disabled(model.busy).help("Click an app or browser window for Heed to read")
                 Button(action: { model.lookAtScreen(.whole) }) { chipLabel("Screen", "display") }
                     .buttonStyle(HeedButton(compact: true, tight: inPopover)).disabled(model.busy).help("Heed reads everything on your screen once")
-                Button(action: { model.toggleListening() }) { chipLabel(micActive ? "Stop" : "Listen", micActive ? "stop.circle.fill" : "mic.fill") }
-                    .buttonStyle(HeedButton(compact: true, tight: inPopover, active: micActive)).keyboardShortcut("l", modifiers: .command)
+                Button(action: { model.toggleListening() }) { chipLabel(micActive ? "Listening" : "Listen", micActive ? "waveform" : "mic.fill") }
+                    .buttonStyle(HeedButton(compact: true, tight: inPopover)).opacity(micActive ? 0.65 : 1).keyboardShortcut("l", modifiers: .command)
                     .help(micActive ? "Stop listening (Command-L)" : "Listen live through the microphone (Command-L)")
             }
             if model.callAudioOn {
@@ -485,24 +476,24 @@ struct ContentView: View {
 
     /// The message box at the bottom, like a chat. Return sends.
     private var composer: some View {
-        HStack(alignment: .bottom, spacing: 10) {
+        HStack(alignment: .bottom, spacing: 9) {
             roundIcon("paperclip", "Choose a file (Command-O)") { model.chooseFile() }.keyboardShortcut("o", modifiers: .command)
             TextField("Paste or type here…", text: $draft, axis: .vertical)
-                .textFieldStyle(.plain).font(.system(size: 15)).lineLimit(1...6).padding(.vertical, 8)
+                .textFieldStyle(.plain).font(.system(size: 14)).lineLimit(1...6).padding(.vertical, 5)
                 .focused($typing).onSubmit(send).onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { typing = true } }
                 .accessibilityLabel("Text to check").accessibilityHint("Type or paste a message, link, phone number or command, then press Return.")
             Button(action: send) {
-                Image(systemName: "arrow.up").font(.system(size: 14, weight: .bold))
-                    .foregroundColor(.white).frame(width: 36, height: 36)
-                    .background(Circle().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(canSend ? 1 : 0.55)))
+                Image(systemName: "arrow.up").font(.system(size: 13, weight: .bold))
+                    .foregroundColor(canSend ? .white : Look.muted).frame(width: 30, height: 30)
+                    .background(Circle().fill(canSend ? Color(red: 0.271, green: 0.455, blue: 0.961) : Look.fill))
             }.buttonStyle(.plain).disabled(!canSend).help("Check it").accessibilityLabel("Check it")
-                .scaleEffect(canSend ? 1 : 0.9).animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.55), value: canSend)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: canSend)
         }
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color.white.opacity(0.09)))
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(typing || !draft.isEmpty ? 0.9 : 0.45), lineWidth: 1.5))
-        .shadow(color: Color(red: 0.271, green: 0.455, blue: 0.961).opacity(typing ? 0.28 : 0), radius: 10)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: typing)
+        .padding(.horizontal, 9).padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white.opacity(0.08)))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(typing || !draft.isEmpty ? 0.85 : 0.35), lineWidth: 1.25))
+        .shadow(color: Color(red: 0.271, green: 0.455, blue: 0.961).opacity(typing ? 0.22 : 0), radius: 8)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: typing)
     }
 
     private func roundIcon(_ name: String, _ label: String, _ run: @escaping () -> Void) -> some View {
@@ -512,9 +503,10 @@ struct ContentView: View {
 
     @ViewBuilder private var welcome: some View {
         let tints: [Color] = [Color(red: 0.94, green: 0.50, blue: 0.55), Color(red: 0.95, green: 0.72, blue: 0.32), Color(red: 0.35, green: 0.78, blue: 0.74)]
+        let big: CGFloat = model.easyOn ? 2 : 0
         VStack(alignment: .leading, spacing: inPopover ? 9 : 12) {
             dropCard
-            Text("TRY ONE").font(.system(size: 10.5, weight: .semibold)).tracking(1.4).foregroundColor(Look.muted).padding(.top, inPopover ? 1 : 3)
+            Text("TRY ONE").font(.system(size: 11 + big, weight: .semibold)).tracking(1.3).foregroundColor(Look.muted).padding(.top, inPopover ? 1 : 3)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: inPopover ? 8 : 10), GridItem(.flexible(), spacing: inPopover ? 8 : 10)], spacing: inPopover ? 8 : 10) {
                 ForEach(Array(HeedExamples.all.enumerated()), id: \.offset) { n, ex in
                     ExampleCard(icon: ["building.columns", "shippingbox", "person.wave.2"][n % 3], title: ex.title, detail: "Made-up message", tint: tints[n % tints.count]) { model.note = ""; model.showHelp = false; model.text = ex.text; model.check() }
@@ -522,7 +514,7 @@ struct ContentView: View {
                 ExampleCard(icon: "questionmark.circle", title: "What can Heed do?", detail: "Quick tour", tint: Color(red: 0.42, green: 0.58, blue: 1)) { model.showHelp = true }
             }
             Text("Never paste passwords, codes, or card numbers.")
-                .font(.system(size: 10.5)).foregroundColor(Look.muted.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.9)
+                .font(.system(size: 11 + big)).foregroundColor(Look.muted.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.9)
         }
     }
 
@@ -533,18 +525,16 @@ struct ContentView: View {
                 Text(out.headline ?? "").font(.system(size: 14 + big, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 Button { model.toggleReadAloud() } label: {
-                    Image(systemName: model.speaking ? "stop.circle.fill" : "speaker.wave.2")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(model.speaking ? .white : Look.ink)
+                    Label(model.speaking ? "Stop" : "Read", systemImage: model.speaking ? "stop.circle.fill" : "speaker.wave.2")
                 }
-                .buttonStyle(HeedButton(compact: true, tight: true, active: model.speaking))
+                .buttonStyle(HeedButton(compact: true, tight: inPopover, active: model.speaking))
                 .help(model.speaking ? "Stop reading aloud" : "Read these clues aloud on this Mac")
                 .accessibilityLabel(model.speaking ? "Stop reading aloud" : "Read clues aloud")
                 if out.summary != nil {
                     Button { model.copySummary() } label: {
                         Label(model.copied ? "Copied" : "Copy", systemImage: model.copied ? "checkmark" : "doc.on.doc")
                     }
-                    .buttonStyle(HeedButton(compact: true))
+                    .buttonStyle(HeedButton(compact: true, tight: inPopover))
                     .help("Copy a summary of what Heed noticed")
                     .accessibilityLabel("Copy a summary of what Heed noticed")
                 }
@@ -554,12 +544,12 @@ struct ContentView: View {
                 let barAccent = isWarnHost ? Color(red: 0.96, green: 0.68, blue: 0.28) : Color(red: 0.42, green: 0.58, blue: 1)
                 HStack(spacing: 8) {
                     Image(systemName: parts.via != nil ? "arrow.turn.up.right" : (isWarnHost ? "number.circle" : "globe"))
-                        .font(.system(size: 12, weight: .semibold)).foregroundColor(barAccent).accessibilityHidden(true)
+                        .font(.system(size: 12.5, weight: .semibold)).foregroundColor(barAccent).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 5) {
-                            Text(parts.label).font(.system(size: 9.5, weight: .semibold)).tracking(1.0).foregroundColor(isWarnHost ? barAccent : Look.muted)
+                            Text(parts.label).font(.system(size: 10.5, weight: .semibold)).tracking(0.9).foregroundColor(isWarnHost ? barAccent : Look.muted)
                             if let via = parts.via {
-                                Text("via " + via).font(.system(size: 9.5, weight: .medium)).foregroundColor(Look.muted.opacity(0.85)).lineLimit(1)
+                                Text("via " + via).font(.system(size: 10.5, weight: .medium)).foregroundColor(Look.muted.opacity(0.85)).lineLimit(1)
                             }
                         }
                         (Text(parts.prefix).foregroundColor(Look.muted.opacity(0.7)) + Text(parts.site).foregroundColor(Look.ink).fontWeight(.semibold))
@@ -568,15 +558,15 @@ struct ContentView: View {
                     }
                     Spacer(minLength: 4)
                     Button { model.copyDefangedLink() } label: {
-                        Label(model.defangCopied ? "Copied" : "Non-clickable", systemImage: model.defangCopied ? "checkmark" : "link.badge.plus")
+                        Label(model.defangCopied ? "Copied" : "Copy safe text", systemImage: model.defangCopied ? "checkmark" : "link.badge.plus")
                     }
                     .buttonStyle(HeedButton(compact: true, tight: true))
                     .help("Copy as non-clickable text (hxxps://...) so messaging apps won't turn it into a link")
-                    .accessibilityLabel("Copy non-clickable link")
+                    .accessibilityLabel("Copy safe non-clickable link text")
                 }
                 .padding(.horizontal, 11).padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.surface))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(barAccent.opacity(0.42), lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.surface))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(isWarnHost ? barAccent.opacity(0.45) : Look.line, lineWidth: 1))
             }
             if (model.redirectsOn || model.domainAgeOn) && model.firstLink != nil {
                 let linkButtons = Group {
@@ -642,46 +632,67 @@ struct ContentView: View {
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
-    private func sectionLabel(_ t: String) -> some View {
-        Text(t.uppercased()).font(.system(size: 11, weight: .semibold)).tracking(1.2).foregroundColor(Look.muted).padding(.top, 6).accessibilityAddTraits(.isHeader)
+    private var groupDivider: some View {
+        Rectangle().fill(Look.line).frame(height: 1).padding(.leading, 46)
     }
 
-    private func toggleRow(_ icon: String, _ title: String, _ detail: String, _ on: Binding<Bool>) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            Image(systemName: icon).font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 13.5, weight: .semibold))
-                Text(detail).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+    private func groupedCard<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 0) { content() }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.notice))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
+    }
+
+    private func sectionLabel(_ t: String) -> some View {
+        Text(t.uppercased()).font(.system(size: 11, weight: .semibold)).tracking(1.1).foregroundColor(Look.muted).padding(.top, 4).accessibilityAddTraits(.isHeader)
+    }
+
+    private func toggleRow(_ icon: String, _ title: String, _ detail: String, _ on: Binding<Bool>, grouped: Bool = true) -> some View {
+        let row = HStack(alignment: .center, spacing: 11) {
+            Image(systemName: icon).font(.system(size: 14.5)).foregroundColor(Look.accent).frame(width: 24).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 13, weight: .semibold))
+                Text(detail).font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            Toggle("", isOn: on).labelsHidden().toggleStyle(.switch).tint(Look.accent).accessibilityLabel(title)
+            Toggle("", isOn: on).labelsHidden().toggleStyle(.switch).tint(Color(red: 0.271, green: 0.455, blue: 0.961)).accessibilityLabel(title)
         }
-        .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
+        .padding(.horizontal, 12).padding(.vertical, 9.5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        return Group {
+            if grouped { row }
+            else {
+                row.background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.notice))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
+            }
+        }
     }
 
-    private func setupRow(_ icon: String, _ title: String, _ why: String, ok: Bool, action: String, run: @escaping () -> Void) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon).font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).padding(.top, 2).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.system(size: 13.5, weight: .semibold))
-                Text(why).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+    private func setupRow(_ icon: String, _ title: String, _ why: String, ok: Bool, action: String, grouped: Bool = true, run: @escaping () -> Void) -> some View {
+        let row = HStack(alignment: .center, spacing: 11) {
+            Image(systemName: icon).font(.system(size: 14.5)).foregroundColor(Look.accent).frame(width: 24).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 13, weight: .semibold))
+                Text(why).font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             if ok {
-                Label("On", systemImage: "checkmark.circle.fill")
-                    .font(.system(size: 12, weight: .semibold))
+                Label("Allowed", systemImage: "checkmark.circle.fill")
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(Color(red: 0.35, green: 0.78, blue: 0.74))
-                    .padding(.horizontal, 9).padding(.vertical, 4)
-                    .background(Capsule().fill(Color(red: 0.35, green: 0.78, blue: 0.74).opacity(0.14)))
             }
             else { Button(action, action: run).buttonStyle(HeedButton(compact: true)) }
         }
-        .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+        return Group {
+            if grouped { row }
+            else {
+                row.background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.notice))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
+            }
+        }
     }
 
     /// Warm, zero-scroll first-time welcome shown once on initial launch. Everything here is optional.
@@ -689,19 +700,20 @@ struct ContentView: View {
         let pill: (String, String) -> AnyView = { icon, text in
             AnyView(
                 HStack(spacing: 4) {
-                    Image(systemName: icon).font(.system(size: 10, weight: .semibold)).foregroundColor(Color(red: 0.35, green: 0.78, blue: 0.74))
-                    Text(text).font(.system(size: 10.5, weight: .medium)).foregroundColor(Look.ink.opacity(0.9))
+                    Image(systemName: icon).font(.system(size: 10.5, weight: .semibold)).foregroundColor(Color(red: 0.35, green: 0.78, blue: 0.74))
+                    Text(text).font(.system(size: 11, weight: .medium)).foregroundColor(Look.ink.opacity(0.9))
                 }
-                .padding(.horizontal, 8).padding(.vertical, 4)
+                .padding(.horizontal, 9).padding(.vertical, 4)
                 .background(Capsule().fill(Color.white.opacity(0.05)))
                 .overlay(Capsule().stroke(Look.line, lineWidth: 1))
             )
         }
-        return VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Welcome to Heed").font(.system(size: 18, weight: .semibold)).foregroundColor(Look.ink).accessibilityAddTraits(.isHeader)
+        return VStack(alignment: .leading, spacing: 14) {
+            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Welcome to Heed").font(.system(size: 20, weight: .semibold)).foregroundColor(Look.ink).accessibilityAddTraits(.isHeader)
                 Text("Hand Heed a message, link, screenshot, PDF, email, or download. It points out what to notice in plain words so you can decide calmly.")
-                    .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 13)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 6) {
                     pill("lock.shield.fill", "100% on this Mac")
                     pill("magnifyingglass", "Clues, not verdicts")
@@ -709,27 +721,34 @@ struct ContentView: View {
                 }
                 .padding(.top, 2)
             }
-            sectionLabel("Optional extras (you can skip these)")
-            setupRow("magnifyingglass", "Look at part of my screen", "Lets Heed read a box you draw on the screen, once, and keep nothing.", ok: model.screenOK, action: "Turn on") {
-                screenAsked = true
-                if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
-            }
-            if !model.screenOK && screenAsked {
-                HStack(spacing: 10) {
-                    Text("Switched it on in System Settings? Heed needs to restart once.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 8)
-                    Button("Restart Heed") { Access.restart() }.buttonStyle(HeedButton(compact: true))
+            VStack(alignment: .leading, spacing: 8) {
+                sectionLabel("Optional permissions (you can skip these)")
+                groupedCard {
+                    setupRow("magnifyingglass", "Look at part of my screen", "Lets Heed read a box you draw on the screen, once, and keep nothing.", ok: model.screenOK, action: "Turn on") {
+                        screenAsked = true
+                        if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
+                    }
+                    if !model.screenOK && screenAsked {
+                        groupDivider
+                        HStack(spacing: 10) {
+                            Text("Switched it on in System Settings? Heed needs to restart once.").font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 8)
+                            Button("Restart Heed") { Access.restart() }.buttonStyle(HeedButton(compact: true))
+                        }
+                        .padding(.horizontal, 12).padding(.vertical, 9)
+                    }
+                    if SpeechEngine.supportsOnDevice {
+                        groupDivider
+                        setupRow("mic", "Listen live", "Lets Heed hear a call or voicemail on speaker and write it down on this Mac.", ok: model.micOK, action: Access.microphoneAsked ? "Open Settings" : "Turn on") {
+                            if Access.microphoneAsked { Access.openMicrophoneSettings() }
+                            else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
+                        }
+                    }
                 }
-                .padding(.horizontal, 13).padding(.top, -4)
+                Text("More options — like Watch Downloads, speech language, Easy reading, and shortcuts — can be changed anytime in Settings (⌘,).")
+                    .font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
             }
-            if SpeechEngine.supportsOnDevice {
-                setupRow("mic", "Listen live", "Lets Heed hear a call or voicemail on speaker and write it down on this Mac.", ok: model.micOK, action: Access.microphoneAsked ? "Open Settings" : "Turn on") {
-                    if Access.microphoneAsked { Access.openMicrophoneSettings() }
-                    else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
-                }
-            }
-            Text("More options — like Watch Downloads, speech language, Easy reading, and shortcuts — are anytime in Settings (⌘,).")
-                .font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Rectangle().fill(Look.line).frame(height: 1)
             HStack {
@@ -737,7 +756,7 @@ struct ContentView: View {
                     UserDefaults.standard.set(true, forKey: "heed-setup-seen")
                     model.showSetup = false
                 }
-                .buttonStyle(.plain).font(.system(size: 12, weight: .medium)).foregroundColor(Look.muted)
+                .buttonStyle(.plain).font(.system(size: 12.5, weight: .medium)).foregroundColor(Look.muted)
                 .keyboardShortcut(.escape, modifiers: [])
                 Spacer()
                 Button("Start using Heed") {
@@ -765,8 +784,8 @@ struct ContentView: View {
         let extrasOnCount = (model.callAudioOn ? 1 : 0) + (model.nudgeOn ? 1 : 0) + (model.watchDownloadsOn ? 1 : 0) + (model.redirectsOn ? 1 : 0) + (model.domainAgeOn ? 1 : 0)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Image(nsImage: HeedMark.tile(pixels: 120, fullBleed: true)).resizable().interpolation(.high).frame(width: 26, height: 26).accessibilityHidden(true)
-                Text(settingsOnly ? "Settings" : "Optional setup").font(.system(size: 16.5, weight: .semibold)).foregroundColor(Look.ink).accessibilityAddTraits(.isHeader)
+                Image(nsImage: HeedMark.tile(pixels: 120, fullBleed: true)).resizable().interpolation(.high).frame(width: 24, height: 24).accessibilityHidden(true)
+                Text(settingsOnly ? "Settings" : "Optional setup").font(.system(size: 16, weight: .semibold)).foregroundColor(Look.ink).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 4)
             }
             if settingsOnly {
@@ -780,92 +799,118 @@ struct ContentView: View {
                     .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
             MoreBelow {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 10) {
                     if !settingsOnly || settingsTab == 0 {
                         sectionLabel("Permissions & speech")
-                        setupRow("magnifyingglass", "Look at part of my screen", "Lets Heed read a box you draw on the screen, once, and keep nothing.", ok: model.screenOK, action: "Turn on") {
-                            screenAsked = true
-                            if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
-                        }
-                        if !model.screenOK && screenAsked {
-                            HStack(spacing: 10) {
-                                Text("Switched it on in System Settings? Heed needs to restart once.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                                Spacer(minLength: 8)
-                                Button("Restart Heed") { Access.restart() }.buttonStyle(HeedButton(compact: true))
+                        groupedCard {
+                            setupRow("magnifyingglass", "Look at part of my screen", "Read a box you draw on screen once, keeping nothing.", ok: model.screenOK, action: "Turn on") {
+                                screenAsked = true
+                                if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
                             }
-                            .padding(.horizontal, 13).padding(.top, -4)
-                        }
-                        if SpeechEngine.supportsOnDevice {
-                            setupRow("mic", "Listen live", "Lets Heed hear a call or voicemail through the microphone and write it down. Nothing is saved.", ok: model.micOK, action: Access.microphoneAsked ? "Open Settings" : "Turn on") {
-                                if Access.microphoneAsked { Access.openMicrophoneSettings() }
-                                else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
-                            }
-                            HStack(alignment: .center, spacing: 12) {
-                                Image(systemName: "globe").font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).accessibilityHidden(true)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text("Listen live language").font(.system(size: 13.5, weight: .semibold))
-                                    Text("On-device speech language for calls and voice notes.").font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                            if !model.screenOK && screenAsked {
+                                groupDivider
+                                HStack(spacing: 10) {
+                                    Text("Switched it on in System Settings? Heed needs to restart once.").font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 8)
+                                    Button("Restart Heed") { Access.restart() }.buttonStyle(HeedButton(compact: true))
                                 }
-                                Spacer(minLength: 8)
-                                Picker("Speech language", selection: $model.speechLocaleId) {
-                                    ForEach(SpeechEngine.localeOptions, id: \.id) { opt in
-                                        Text(opt.name).tag(opt.id)
+                                .padding(.horizontal, 12).padding(.vertical, 9)
+                            }
+                            groupDivider
+                            if SpeechEngine.supportsOnDevice {
+                                setupRow("mic", "Listen live", "Hear a call or voicemail through the mic on this Mac.", ok: model.micOK, action: Access.microphoneAsked ? "Open Settings" : "Turn on") {
+                                    if Access.microphoneAsked { Access.openMicrophoneSettings() }
+                                    else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
+                                }
+                                groupDivider
+                                HStack(alignment: .center, spacing: 11) {
+                                    Image(systemName: "globe").font(.system(size: 14.5)).foregroundColor(Look.accent).frame(width: 24).accessibilityHidden(true)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Listen live language").font(.system(size: 13, weight: .semibold))
+                                        Text("On-device speech language for calls and voice notes.").font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                                     }
+                                    Spacer(minLength: 8)
+                                    Picker("Speech language", selection: $model.speechLocaleId) {
+                                        ForEach(SpeechEngine.localeOptions, id: \.id) { opt in
+                                            Text(opt.name).tag(opt.id)
+                                        }
+                                    }
+                                    .labelsHidden().frame(width: 142)
                                 }
-                                .labelsHidden().frame(width: 148)
+                                .padding(.horizontal, 12).padding(.vertical, 9.5)
+                            } else {
+                                setupRow("mic", "Listen live", "Enable Dictation in System Settings → Keyboard to use on-device speech.", ok: false, action: "Unavailable") {}
+                                    .disabled(true)
                             }
-                            .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
-                            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
-                        } else {
-                            setupRow("mic", "Listen live", "On-device speech recognition isn’t available on this Mac. Enable Dictation in System Settings, Keyboard, or use the rest of Heed.", ok: false, action: "Unavailable") {}
-                                .disabled(true)
                         }
 
                         sectionLabel("Window & display")
-                        sizePicker
-                        toggleRow("textformat.size", "Easy reading", "Bigger words, and only the first three things.", $model.easyOn)
-                        if settingsOnly {
-                            toggleRow("pin", "Keep window on top", "Floats the Heed window above Mail or your browser while checking messages.", $model.keepOnTop)
-                            toggleRow("dock.rectangle", "Show Heed in the Dock", "Keep it in the Dock even when the window is closed.", $model.dockOn)
-                            toggleRow("menubar.rectangle", "Start quietly in menu bar", "Launch in the menu bar without popping open the full window until you click Heed.", $model.startQuietly)
-                            toggleRow("power", "Open Heed when I log in", "So it is already there when something feels off.", $model.loginOn)
+                        groupedCard {
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text("Menu bar panel size").font(.system(size: 13, weight: .semibold))
+                                    Spacer()
+                                    Text("or drag corner").font(.system(size: 11)).foregroundColor(Look.muted)
+                                }
+                                Picker("Size of the menu bar panel", selection: panelChoice) {
+                                    ForEach(Model.panelSizes, id: \.name) { Text($0.name).tag($0.name) }
+                                }.pickerStyle(.segmented).labelsHidden()
+                            }
+                            .padding(.horizontal, 12).padding(.vertical, 10)
+                            groupDivider
+                            toggleRow("textformat.size", "Easy reading", "Bigger text and the first three clues only.", $model.easyOn)
+                            if settingsOnly {
+                                groupDivider
+                                toggleRow("pin", "Keep window on top", "Float Heed above Mail or your browser while checking.", $model.keepOnTop)
+                                groupDivider
+                                toggleRow("dock.rectangle", "Show in the Dock", "Keep Heed in the Dock even when closed.", $model.dockOn)
+                                groupDivider
+                                toggleRow("menubar.rectangle", "Start quietly in menu bar", "Launch in the menu bar without opening the full window.", $model.startQuietly)
+                                groupDivider
+                                toggleRow("power", "Open at login", "Have Heed ready in the menu bar when you sign in.", $model.loginOn)
+                            }
                         }
                     }
 
                     if settingsOnly && settingsTab == 1 {
                         sectionLabel("Privacy")
-                        HStack(alignment: .center, spacing: 12) {
-                            Image(systemName: "timer").font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("Auto-clear when idle").font(.system(size: 13.5, weight: .semibold))
-                                Text("Wipes checked text and results automatically after inactivity so sensitive messages don’t stay on screen.").font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                        groupedCard {
+                            HStack(alignment: .center, spacing: 11) {
+                                Image(systemName: "timer").font(.system(size: 14.5)).foregroundColor(Look.accent).frame(width: 24).accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Auto-clear when idle").font(.system(size: 13, weight: .semibold))
+                                    Text("Wipes checked text and clues automatically after inactivity.").font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                                }
+                                Spacer(minLength: 8)
+                                Picker("Auto-clear when idle", selection: $model.autoClearMinutes) {
+                                    Text("Off").tag(0)
+                                    Text("5 min").tag(5)
+                                    Text("10 min").tag(10)
+                                    Text("30 min").tag(30)
+                                }
+                                .labelsHidden().frame(width: 92)
                             }
-                            Spacer(minLength: 8)
-                            Picker("Auto-clear when idle", selection: $model.autoClearMinutes) {
-                                Text("Off").tag(0)
-                                Text("5 min").tag(5)
-                                Text("10 min").tag(10)
-                                Text("30 min").tag(30)
-                            }
-                            .labelsHidden().frame(width: 96)
+                            .padding(.horizontal, 12).padding(.vertical, 9.5)
                         }
-                        .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
-                        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
 
                         sectionLabel("Optional helpers (off by default)")
-                        toggleRow("arrow.down.circle", "Watch Downloads for new files", "Notifies you with a blue dot when a new installer, zip, PDF, Office doc, or script lands in Downloads. Click to check it without opening it. Existing files are ignored. If StillSentry’s new-download check is already on, you only need one.", $model.watchDownloadsOn)
-                        toggleRow("phone.arrow.down.left", "Listen to a call (the other side)", SpeechEngine.supportsOnDevice ? "Writes down the sound playing on this Mac, like the other person on a call. Needs Screen Recording. Nothing is saved or sent. Some places have rules about recording calls, so tell the people you talk to." : "On-device speech recognition isn’t available on this Mac.", $model.callAudioOn)
-                            .disabled(!SpeechEngine.supportsOnDevice)
-                        toggleRow("doc.on.clipboard", "Nudge me about copied text", "While this is on, Heed looks at text you copy, on this Mac, and tells you with a notification and a blue dot on its menu bar icon when it mentions money, codes or a look-alike link. Nothing is saved or sent. If macOS keeps asking about it, turn this off.", $model.nudgeOn)
-                        toggleRow("arrow.triangle.turn.up.right.diamond", "Show where a link goes", "A button that follows a link's redirects and shows each stop, without opening the page. It does contact the site, only when you press it.", $model.redirectsOn)
-                        toggleRow("calendar.badge.clock", "Check how old a site is (RDAP)", "Adds a button on links to look up public domain registration age via rdap.org. Contacts the registry only when you press it, and never sends your message.", $model.domainAgeOn)
+                        groupedCard {
+                            toggleRow("arrow.down.circle", "Watch Downloads for new files", "Nudge with a blue dot when a new download arrives (never opened). Only need one if StillSentry’s check is on.", $model.watchDownloadsOn)
+                            groupDivider
+                            toggleRow("phone.arrow.down.left", "Listen to a call (the other side)", SpeechEngine.supportsOnDevice ? "Transcribe Mac playback audio (needs Screen Recording). Nothing saved; tell anyone on the call." : "On-device speech recognition isn’t available on this Mac.", $model.callAudioOn)
+                                .disabled(!SpeechEngine.supportsOnDevice)
+                            groupDivider
+                            toggleRow("doc.on.clipboard", "Nudge me about copied text", "Blue dot & alert if copied text mentions money, codes, or a lookalike link. Stays on this Mac.", $model.nudgeOn)
+                            groupDivider
+                            toggleRow("arrow.triangle.turn.up.right.diamond", "Show where a link goes", "Adds a button to follow redirects without opening the page. Contacts the site only when pressed.", $model.redirectsOn)
+                            groupDivider
+                            toggleRow("calendar.badge.clock", "Check how old a site is (RDAP)", "Adds a button to look up domain registration age via rdap.org. Contacts registry only when pressed.", $model.domainAgeOn)
+                        }
 
                         sectionLabel("Shortcuts & reset")
                         shortcutsCard
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Heed keeps no history of what you check. These clear its settings and cache.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                            Text("Heed keeps no history of what you check. These clear its settings and cache.").font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                             HStack(spacing: 8) {
                                 Button("Reset Heed…") { Cleanup.askReset() }.buttonStyle(HeedButton(compact: true))
                                 Button("Uninstall Heed…") { Cleanup.askUninstall() }.buttonStyle(HeedButton(compact: true))
@@ -879,15 +924,13 @@ struct ContentView: View {
             .frame(maxHeight: .infinity)
             Rectangle().fill(Look.line).frame(height: 1)
             HStack {
-                if settingsOnly {
-                    Text("Everything stays on this Mac.").font(.system(size: 11.5)).foregroundColor(Look.muted)
-                }
+                Text("Everything stays on this Mac.").font(.system(size: 11.5)).foregroundColor(Look.muted)
                 Spacer()
                 Button(settingsOnly ? "Done" : "Continue to Heed") {
                     UserDefaults.standard.set(true, forKey: "heed-setup-seen")
                     if settingsOnly { NotificationCenter.default.post(name: .heedCloseSettings, object: nil) }
                     else { model.showSetup = false; showIntro = !reduceMotion }
-                }.buttonStyle(HeedButton(prominent: true, compact: true))
+                }.buttonStyle(HeedButton(compact: true))
                     .keyboardShortcut(.escape, modifiers: [])
             }
         }
@@ -918,7 +961,7 @@ struct ContentView: View {
             ("⌘,", "Open Settings"),
             ("Esc", "Close panel / Settings"),
         ]
-        return VStack(alignment: .leading, spacing: 9) {
+        return VStack(alignment: .leading, spacing: 8) {
             Text("Keyboard shortcuts").font(.system(size: 13, weight: .semibold))
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], alignment: .leading, spacing: 7) {
                 ForEach(items, id: \.0) { key, desc in
@@ -938,64 +981,75 @@ struct ContentView: View {
                 }
             }
         }
-        .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
+        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.notice))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
     }
 
     private static let privacyItems: [(icon: String, name: String, what: String, look: String, pane: String)] = [
-        ("rectangle.dashed.badge.record", "Screen Recording", "Apps here can see everything on your screen, including passwords you type and messages you read.", "Keep only apps you use and trust, such as a meeting or screenshot tool. Switch off anything you do not recognize.", "Privacy_ScreenCapture"),
-        ("mic", "Microphone", "Apps here can listen through your microphone.", "A calling or recording app makes sense. A game or a utility you never speak into does not.", "Privacy_Microphone"),
+        ("rectangle.dashed.badge.record", "Screen Recording", "Apps here can see everything on your screen, including passwords you type and messages you read.", "Keep only apps you use and trust, such as a meeting or screenshot tool.", "Privacy_ScreenCapture"),
+        ("mic", "Microphone", "Apps here can listen through your microphone.", "A calling or recording app makes sense; a random utility usually does not.", "Privacy_Microphone"),
         ("camera", "Camera", "Apps here can use your camera.", "Keep only video-call or photo apps you trust.", "Privacy_Camera"),
-        ("keyboard", "Input Monitoring", "Apps here can see what you type, even when you are in another app.", "Very few apps need this. Be careful with any you do not recognize.", "Privacy_ListenEvent"),
-        ("hand.point.up.left", "Accessibility", "Apps here can control your Mac, click buttons and read what is on screen.", "Powerful. Keep only tools you chose to install and still use.", "Privacy_Accessibility"),
-        ("externaldrive", "Full Disk Access", "Apps here can read almost every file on your Mac.", "Keep only backup, security or cleanup tools you trust.", "Privacy_AllFiles"),
+        ("keyboard", "Input Monitoring", "Apps here can see what you type, even in other apps.", "Very few apps need this. Switch off anything you do not recognize.", "Privacy_ListenEvent"),
+        ("hand.point.up.left", "Accessibility", "Apps here can control your Mac, click buttons, and read the screen.", "Powerful. Keep only tools you chose to install and still use.", "Privacy_Accessibility"),
+        ("externaldrive", "Full Disk Access", "Apps here can read almost every file on your Mac.", "Keep only backup, security, or cleanup tools you trust.", "Privacy_AllFiles"),
     ]
 
     private var privacyView: some View {
-        MoreBelow {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Who can see or hear this Mac?").font(.system(size: 15, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
-                Text("macOS keeps a list of which apps are allowed to watch your screen, listen, or control your Mac. Heed cannot read those lists for you, but each button below opens the right page in System Settings. Look for apps you do not recognize or no longer use, and switch them off. Nothing stops working if you turn an app off; it asks again.")
-                    .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                if Access.stillSentryAppURL != nil {
-                    HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: "shield.lefthalf.filled").font(.system(size: 16)).foregroundColor(Color(red: 0.42, green: 0.58, blue: 1)).frame(width: 26).padding(.top, 2).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("See live access in StillSentry").font(.system(size: 13.5, weight: .semibold))
-                            Text("StillSentry is installed on this Mac. It shows which apps are using your microphone, camera, or system audio right now, and which apps have Screen Recording permission — locally, with no network.")
-                                .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                            Button("Open StillSentry") { Access.openStillSentry() }
-                                .buttonStyle(HeedButton(compact: true)).padding(.top, 2)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.surface))
-                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.42), lineWidth: 1))
+        let big: CGFloat = model.easyOn ? 2 : 0
+        return MoreBelow {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Who can see or hear this Mac?").font(.system(size: 15 + big, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 4)
+                    Button("Done") { model.showPrivacy = false }
+                        .buttonStyle(HeedButton(compact: true, tight: true))
+                        .keyboardShortcut(.escape, modifiers: [])
                 }
-                ForEach(Array(Self.privacyItems.enumerated()), id: \.offset) { _, item in
-                    HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: item.icon).font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).padding(.top, 2).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(item.name).font(.system(size: 13.5, weight: .semibold))
-                            Text(item.what).font(.system(size: 12.5)).foregroundColor(Look.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
-                            Text(item.look).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                            Button("Open this list") {
-                                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?" + item.pane) { NSWorkspace.shared.open(url) }
-                            }.buttonStyle(HeedButton(compact: true)).padding(.top, 2).accessibilityLabel("Open the " + item.name + " list in System Settings")
+                Text("macOS keeps lists of which apps can watch your screen, listen, or control your Mac. Open each list in System Settings and switch off anything you don’t recognize.")
+                    .font(.system(size: 12 + big)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                if Access.stillSentryAppURL != nil {
+                    HStack(alignment: .center, spacing: 11) {
+                        Image(systemName: "shield.lefthalf.filled").font(.system(size: 15)).foregroundColor(Color(red: 0.42, green: 0.58, blue: 1)).frame(width: 24).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("See live access in StillSentry").font(.system(size: 13 + big, weight: .semibold))
+                            Text("Shows which apps use your microphone, camera, or system audio right now, and which have Screen Recording permission.")
+                                .font(.system(size: 11.5 + big)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                         }
-                        Spacer(minLength: 0)
+                        Spacer(minLength: 6)
+                        Button("Open") { Access.openStillSentry() }
+                            .buttonStyle(HeedButton(compact: true, tight: true))
                     }
-                    .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
-                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
+                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.surface))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.42), lineWidth: 1))
+                }
+                groupedCard {
+                    ForEach(Array(Self.privacyItems.enumerated()), id: \.offset) { idx, item in
+                        if idx > 0 { groupDivider }
+                        HStack(alignment: .center, spacing: 11) {
+                            Image(systemName: item.icon).font(.system(size: 14.5)).foregroundColor(Look.accent).frame(width: 24).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.name).font(.system(size: 13 + big, weight: .semibold))
+                                Text(item.what + " " + item.look).font(.system(size: 11.5 + big)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 8)
+                            Button {
+                                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?" + item.pane) { NSWorkspace.shared.open(url) }
+                            } label: {
+                                Label("Open", systemImage: "arrow.up.right")
+                            }
+                            .buttonStyle(HeedButton(compact: true, tight: true))
+                            .accessibilityLabel("Open the " + item.name + " list in System Settings")
+                        }
+                        .padding(.horizontal, 12).padding(.vertical, 9.5)
+                    }
                 }
                 if Access.stillSentryAppURL == nil {
                     Text("Want to see which apps are using your microphone, camera, or system audio right now, and which apps have Screen Recording permission? [StillSentry](https://stillsentry.com/) watches your Mac locally.")
-                        .font(.system(size: 12)).foregroundColor(Look.muted).tint(Look.accent).fixedSize(horizontal: false, vertical: true)
+                        .font(.system(size: 11.5 + big)).foregroundColor(Look.muted).tint(Look.accent).fixedSize(horizontal: false, vertical: true)
                 }
-                Text("An app being on a list does not mean it is doing anything wrong, and an empty list does not prove nothing is watching. This is a way to check for yourself.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                Text("An app being on a list does not mean it is doing anything wrong, and an empty list does not prove nothing is watching.").font(.system(size: 11.5 + big)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxHeight: .infinity)
@@ -1003,32 +1057,37 @@ struct ContentView: View {
 
     private var afterView: some View {
         let help = model.engine?.afterHelp()
+        let big: CGFloat = model.easyOn ? 2 : 0
         return MoreBelow {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(help?.title ?? "Already clicked, paid or shared something?").font(.system(size: 15, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(help?.title ?? "Already clicked, paid or shared something?").font(.system(size: 15 + big, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 4)
                     Button { model.copyAfterSteps() } label: {
                         Label(model.afterCopied ? "Copied" : "Copy steps", systemImage: model.afterCopied ? "checkmark" : "doc.on.doc")
                     }
-                    .buttonStyle(HeedButton(compact: true))
+                    .buttonStyle(HeedButton(compact: true, tight: true))
                     .help("Copy these recovery steps so you can save or share them")
+                    Button("Done") { model.showAfter = false }
+                        .buttonStyle(HeedButton(compact: true, tight: true))
+                        .keyboardShortcut(.escape, modifiers: [])
                 }
-                Text(help?.intro ?? "").font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                ForEach(help?.groups ?? []) { g in
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(g.when).font(.system(size: 13.5, weight: .semibold))
-                        ForEach(Array(g.steps.enumerated()), id: \.offset) { i, step in
-                            Text("\(i + 1). " + step).font(.system(size: 12.5)).foregroundColor(Look.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                Text(help?.intro ?? "").font(.system(size: 12 + big)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                groupedCard {
+                    ForEach(Array((help?.groups ?? []).enumerated()), id: \.element.id) { idx, g in
+                        if idx > 0 { Rectangle().fill(Look.line).frame(height: 1) }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(g.when).font(.system(size: 13 + big, weight: .semibold))
+                            ForEach(Array(g.steps.enumerated()), id: \.offset) { i, step in
+                                Text("\(i + 1). " + step).font(.system(size: 12 + big)).foregroundColor(Look.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                            }
                         }
+                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
                     }
-                    .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
-                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
-                    .accessibilityElement(children: .combine)
                 }
-                if let r = help?.report, let url = URL(string: r.href) { Link(r.text, destination: url).font(.system(size: 12.5, weight: .semibold)).foregroundColor(Look.gold) }
-                Text(help?.elsewhere ?? "").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                if let r = help?.report, let url = URL(string: r.href) { Link(r.text, destination: url).font(.system(size: 12 + big, weight: .semibold)).foregroundColor(Look.gold) }
+                Text(help?.elsewhere ?? "").font(.system(size: 11.5 + big)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxHeight: .infinity)

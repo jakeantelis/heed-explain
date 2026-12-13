@@ -96,9 +96,25 @@ struct ClueCard: View {
         if t.contains("conversation") || t.contains("call") || t.contains("number") { return ("phone.fill", blue) }
         return ("magnifyingglass", blue)
     }
+    private var patternParts: (main: String, source: String?, note: String?) {
+        guard isPattern else { return (block.body, nil, nil) }
+        var body = block.body
+        var note: String?
+        if let r = body.range(of: " This is a best guess, not a verdict.") {
+            note = "Best guess, not a verdict."
+            body.removeSubrange(r)
+        }
+        if let r = body.range(of: " Go to the source: ") {
+            let main = String(body[..<r.lowerBound]).trimmingCharacters(in: .whitespaces)
+            let src = String(body[r.upperBound...]).trimmingCharacters(in: .whitespaces)
+            return (main, src, note)
+        }
+        return (body, nil, note)
+    }
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: style.0).font(.system(size: 13)).foregroundColor(style.1).frame(width: 30, height: 30).background(Circle().fill(style.1.opacity(isPattern ? 0.22 : 0.16))).accessibilityHidden(true)
+        let pp = patternParts
+        HStack(alignment: .top, spacing: 11) {
+            Image(systemName: style.0).font(.system(size: 13)).foregroundColor(style.1).frame(width: 28, height: 28).background(Circle().fill(style.1.opacity(isPattern ? 0.22 : 0.15))).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 Text(block.title).font(.system(size: 13.5 + big, weight: .semibold))
                 if let ph = block.phrases, !ph.isEmpty {
@@ -106,17 +122,28 @@ struct ClueCard: View {
                         .font(.system(size: 12 + big, weight: .medium))
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Text(block.body).font(.system(size: 12.5 + big)).foregroundColor(Look.ink.opacity(0.84)).fixedSize(horizontal: false, vertical: true)
+                Text(pp.main).font(.system(size: 12.5 + big)).foregroundColor(Look.ink.opacity(0.86)).fixedSize(horizontal: false, vertical: true)
+                if let src = pp.source {
+                    (Text("Go to the source: ").fontWeight(.semibold).foregroundColor(Look.ink) + Text(src).foregroundColor(Look.ink.opacity(0.9)))
+                        .font(.system(size: 12 + big))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 9).padding(.vertical, 5)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.12)))
+                }
+                if let n = pp.note {
+                    Text(n).font(.system(size: 11 + big)).foregroundColor(Look.muted)
+                }
                 if block.title.lowercased().contains("take over the conversation") || block.title.lowercased().hasPrefix("the number ") || block.title.lowercased().contains("about the number") {
                     HStack(spacing: 6) {
                         Image(systemName: "phone.down.fill").font(.system(size: 10.5, weight: .semibold)).foregroundColor(Color(red: 0.95, green: 0.72, blue: 0.32)).accessibilityHidden(true)
                         Text("Use a number on your card or in your contacts — not the one in this message.")
-                            .font(.system(size: 11 + big, weight: .medium)).foregroundColor(Look.ink.opacity(0.9)).fixedSize(horizontal: false, vertical: true)
+                            .font(.system(size: 11.5 + big, weight: .medium)).foregroundColor(Look.ink.opacity(0.92)).fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.horizontal, 9).padding(.vertical, 6)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(red: 0.95, green: 0.72, blue: 0.32).opacity(0.12)))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color(red: 0.95, green: 0.72, blue: 0.32).opacity(0.32), lineWidth: 1))
-                    .padding(.top, 2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(red: 0.95, green: 0.72, blue: 0.32).opacity(0.12)))
+                    .padding(.top, 1)
                 }
                 if let learn = block.learn, let url = URL(string: "https://stillsentry.com/learn/#" + learn) {
                     Link(destination: url) {
@@ -136,9 +163,9 @@ struct ClueCard: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(isPattern ? Look.surface : Look.notice))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(style.1.opacity(isPattern ? 0.42 : 0.28), lineWidth: 1))
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(isPattern ? Look.surface : Look.notice))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(isPattern ? style.1.opacity(0.42) : Look.line, lineWidth: 1))
         .opacity(shown ? 1 : 0).offset(y: shown ? 0 : 10)
         .onAppear { if reduceMotion { shown = true } else { withAnimation(.spring(response: 0.4, dampingFraction: 0.82).delay(Double(min(index, 6)) * 0.08)) { shown = true } } }
         .accessibilityElement(children: .combine)
@@ -176,7 +203,7 @@ struct FootButton: View {
         Button(action: run) {
             VStack(spacing: 2) {
                 Image(systemName: icon).font(.system(size: 13)).frame(height: 15).accessibilityHidden(true)
-                Text(title).font(.system(size: 9.5, weight: active ? .semibold : .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(title).font(.system(size: 10.5, weight: active ? .semibold : .medium)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundColor((active || (over && enabled)) ? Look.ink : Look.muted).frame(maxWidth: .infinity).padding(.vertical, 3).contentShape(Rectangle())
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(active ? Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.24) : Color.white.opacity(over && enabled ? 0.07 : 0)))
@@ -231,8 +258,8 @@ enum HeedMark {
             let inset = fullBleed ? max(1, n * 0.014) : n * 0.098
             let t = rect.insetBy(dx: inset, dy: inset)
             let shape = NSBezierPath(roundedRect: t, xRadius: t.width * 0.225, yRadius: t.width * 0.225)
-            NSColor(red: 0.082, green: 0.094, blue: 0.114, alpha: 1).setFill(); shape.fill()
-            NSColor(white: 1, alpha: 0.16).setStroke(); shape.lineWidth = max(1, n * (fullBleed ? 0.015 : 0.012)); shape.stroke()
+            NSColor(red: fullBleed ? 0.108 : 0.082, green: fullBleed ? 0.125 : 0.094, blue: fullBleed ? 0.160 : 0.114, alpha: 1).setFill(); shape.fill()
+            NSColor(white: 1, alpha: fullBleed ? 0.20 : 0.14).setStroke(); shape.lineWidth = max(1, n * (fullBleed ? 0.016 : 0.012)); shape.stroke()
             glyph(in: t, scale: 1, main: NSColor.white, bars: NSColor(red: 0.302, green: 0.486, blue: 1, alpha: 1))
             return true
         }
@@ -307,42 +334,29 @@ private struct ContentEndKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
-/// A scroll view that says so when there is more underneath: macOS hides the scroll bar, so cut-off cards look like the end.
+/// A clean macOS scroll container with a subtle bottom edge fade when more content sits below — never steals height with a floating button bar.
 struct MoreBelow<Content: View>: View {
     @ViewBuilder var content: Content
     @State private var end: CGFloat = 0
 
     var body: some View {
         GeometryReader { box in
-            ScrollViewReader { proxy in
-                let hasMore = end > box.size.height + 12
-                VStack(spacing: 0) {
-                    ZStack(alignment: .bottom) {
-                        ScrollView {
-                            VStack(spacing: 0) {
-                                content
-                                Color.clear.frame(height: 1).id("end")
-                                    .background(GeometryReader { g in Color.clear.preference(key: ContentEndKey.self, value: g.frame(in: .named("more")).maxY) })
-                            }
-                            .padding(.bottom, hasMore ? 12 : 0)
-                        }
-                        .coordinateSpace(name: "more")
-                        .onPreferenceChange(ContentEndKey.self) { end = $0 }
-                        if hasMore {
-                            LinearGradient(colors: [Look.canvas.opacity(0), Look.canvas], startPoint: .top, endPoint: .bottom)
-                                .frame(height: 28)
-                                .allowsHitTesting(false)
-                        }
+            let hasMore = end > box.size.height + 10
+            ZStack(alignment: .bottom) {
+                ScrollView(.vertical, showsIndicators: true) {
+                    VStack(spacing: 0) {
+                        content
+                        Color.clear.frame(height: 1)
+                            .background(GeometryReader { g in Color.clear.preference(key: ContentEndKey.self, value: g.frame(in: .named("more")).maxY) })
                     }
-                    if hasMore {
-                        Button { withAnimation { proxy.scrollTo("end", anchor: .bottom) } } label: {
-                            Label("More below", systemImage: "chevron.down").font(.system(size: 11.5, weight: .semibold)).foregroundColor(Look.ink)
-                                .padding(.horizontal, 12).padding(.vertical, 5)
-                                .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.20)))
-                                .overlay(Capsule().stroke(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.50), lineWidth: 1))
-                        }
-                        .buttonStyle(.plain).padding(.top, 4).padding(.bottom, 2).accessibilityLabel("More below. Scroll down")
-                    }
+                    .padding(.bottom, hasMore ? 14 : 2)
+                }
+                .coordinateSpace(name: "more")
+                .onPreferenceChange(ContentEndKey.self) { end = $0 }
+                if hasMore {
+                    LinearGradient(colors: [Look.canvas.opacity(0), Look.canvas.opacity(0.92)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 18)
+                        .allowsHitTesting(false)
                 }
             }
         }

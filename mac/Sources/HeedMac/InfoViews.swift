@@ -15,14 +15,16 @@ struct AboutView: View {
             Text("Made by StillSentry").font(.system(size: 13, weight: .semibold)).padding(.top, 8)
             Link(destination: URL(string: "https://stillsentry.com")!) {
                 Label("stillsentry.com", systemImage: "arrow.up.right")
-                    .font(.system(size: 12.5, weight: .semibold)).foregroundColor(.white)
-                    .padding(.horizontal, 18).padding(.vertical, 8)
-                    .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961)))
+                    .font(.system(size: 12.5, weight: .medium)).foregroundColor(Look.ink)
+                    .padding(.horizontal, 16).padding(.vertical, 7)
+                    .background(Capsule().fill(Look.fill))
+                    .overlay(Capsule().stroke(Look.line, lineWidth: 1))
             }.accessibilityLabel("Open stillsentry.com")
             Text("© 2026 Antelis Labs LLC · Free and open source (MIT)").font(.system(size: 11)).foregroundColor(Look.muted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
         }
         .padding(.horizontal, 28).padding(.top, 36).padding(.bottom, 24)
         .frame(width: 360)
+        .frame(maxHeight: .infinity)
         .background(Look.canvas).foregroundColor(Look.ink).preferredColorScheme(.dark)
     }
 }
