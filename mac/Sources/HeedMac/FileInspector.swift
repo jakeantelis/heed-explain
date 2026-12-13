@@ -6,6 +6,15 @@ import Security
 /// It describes what the signature says. It does not say whether software is safe.
 enum FileInspector {
     private static let signable: Set<String> = ["app", "dmg", "pkg", "mpkg", "framework", "bundle", "plugin", "component", "vst3", "appex", "kext", "dylib", "saver", "prefpane"]
+    private static let zipBacked: Set<String> = ["zip", "docx", "docm", "xlsx", "xlsm", "pptx", "pptm", "odt", "ods", "odp", "jar", "apk", "ipa"]
+
+    /// Checks the first 4 bytes for a ZIP header (PK..), catching Office docs (.docm/.xlsm), .jar, .apk, or renamed zips without unpacking.
+    private static func looksLikeZip(_ url: URL) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        guard let head = try? handle.read(upToCount: 4), head.count == 4 else { return false }
+        return head[0] == 0x50 && head[1] == 0x4b && ((head[2] == 3 && head[3] == 4) || (head[2] == 5 && head[3] == 6) || (head[2] == 7 && head[3] == 8))
+    }
     private static let limits = "This tells you who signed the file and whether macOS accepts that signature. A signature is not a promise that the software is good, and a missing one is not proof that it is bad. Heed never opens or runs the file."
 
     /// Runs one of Apple's command-line tools and returns what it printed. Stops it if it takes too long.
@@ -100,7 +109,9 @@ enum FileInspector {
 
         let hiddenName = hidesCharacters(path)
         var zip: ZipOutcome?
-        if ext == "zip", !isDir.boolValue, let part = zipTail(url) { zip = zipCheck?(part.tail, part.size) }
+        if !isDir.boolValue, !signable.contains(ext), (zipBacked.contains(ext) || looksLikeZip(url)), let part = zipTail(url) {
+            zip = zipCheck?(part.tail, part.size)
+        }
 
         if let zip = zip {
             if hiddenName {
@@ -123,7 +134,7 @@ enum FileInspector {
             }
             add("Kind of file", isDir.boolValue
                 ? "This is a folder or bundle Heed does not know how to read. It only shows where it came from, below."
-                : "Heed does not read inside this kind of file " + (ext.isEmpty ? "(no extension)" : "(." + ext + ")") + ". Pictures, PDFs, emails, voice notes, zips, apps, disk images (.dmg) and installers (.pkg) can be checked. It only shows where the file came from, below.", false)
+                : "Heed does not read inside this kind of file " + (ext.isEmpty ? "(no extension)" : "(." + ext + ")") + ". Pictures, PDFs, Office documents, emails, web shortcuts, HTML pages, calendar invites, voice notes, zips, apps, disk images (.dmg) and installers (.pkg) can be checked. It only shows where the file came from, below.", false)
         }
 
         let h = history(path)

@@ -77,6 +77,10 @@ struct ClueCard: View {
         if isPattern { return ("lightbulb.fill", blue) }
         if t.hasPrefix("pause") { return ("hand.raised.fill", teal) }
         if t.contains("signed by apple") || t.contains("nothing changed") || t.contains("apple checked") || t.contains("app store") { return ("checkmark.shield.fill", teal) }
+        if t.contains("location stored") { return ("location.fill", rose) }
+        if t.contains("editing or creation") { return ("wand.and.stars", amber) }
+        if t.contains("stored picture") { return ("camera.fill", blue) }
+        if t.contains("password form") || t.contains("embedded script") { return ("exclamationmark.shield.fill", rose) }
         if t.contains("hidden") { return ("eye.slash.fill", rose) }
         if t.contains("rejects") || t.contains("changed after") || t.contains("not signed") || t.contains("no one in particular") || t.contains("certificate") || t.contains("reach outside") || t.contains("disguised") || t.contains("look like something else") { return ("exclamationmark.shield.fill", rose) }
         if t.contains("not notarized") || t.contains("programs or scripts") || t.contains("apps inside") || t.contains("locked with a password") { return ("doc.badge.gearshape.fill", amber) }

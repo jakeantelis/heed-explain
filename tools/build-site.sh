@@ -6,7 +6,7 @@ set -e
 cd "$(dirname "$0")/.."
 rm -rf dist/site && mkdir -p dist/site
 cp -R web dist/site/web && cp -R src dist/site/src
-rm -rf dist/site/web/models dist/site/web/vendor/voice
+rm -rf dist/site/web/models
 find dist/site -name .DS_Store -delete
 big=$(find dist/site -type f -size +24M)
 if [ -n "$big" ]; then echo "Too big for Cloudflare Pages:"; echo "$big"; exit 1; fi

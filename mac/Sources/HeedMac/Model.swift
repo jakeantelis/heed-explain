@@ -87,10 +87,10 @@ final class Model: ObservableObject {
         note = "There is nothing copied that Heed can read."
     }
 
-    /// Reads a picture you choose or drop. Everything happens on this Mac.
+    /// Reads a picture you choose or drop (words, QR code, and EXIF/GPS metadata). Everything happens on this Mac.
     func checkPicture(url: URL) {
         guard let image = NSImage(contentsOf: url) else { note = "Heed could not open that file as a picture."; return }
-        checkPicture(image)
+        checkPicture(image, sourceURL: url)
     }
 
     static func pictureContent(_ reading: PictureReader.Reading) -> (text: String, note: String) {
@@ -108,18 +108,28 @@ final class Model: ObservableObject {
         return ("", "Heed could not find a QR code or readable words in that picture.")
     }
 
-    func checkPicture(_ image: NSImage) {
+    func checkPicture(_ image: NSImage, sourceURL: URL? = nil) {
         operationToken += 1; let op = operationToken
         busy = true; note = "Reading the picture on this Mac…"
         DispatchQueue.global(qos: .userInitiated).async {
             let reading = PictureReader.read(image)
+            let details = sourceURL.flatMap { PictureReader.readPhotoDetails(url: $0) }
             DispatchQueue.main.async {
                 guard self.operationToken == op else { return }
                 self.busy = false
                 guard let reading = reading else { self.note = "Heed could not read that picture."; return }
                 let picked = Self.pictureContent(reading)
-                self.text = picked.text; self.check()
-                self.note = picked.note
+                if !picked.text.isEmpty {
+                    self.showingFile = false; self.text = picked.text; self.check()
+                    self.note = picked.note + (details?.hasGPS == true ? " This picture also stores GPS location data." : "")
+                } else if let details = details, let url = sourceURL {
+                    self.showingFile = true; self.text = ""; self.showSetup = false; self.showAfter = false; self.showPrivacy = false; self.showHelp = false
+                    self.outcome = PictureReader.photoOutcome(details, fileName: url.lastPathComponent)
+                    self.note = "Checked " + url.lastPathComponent + " on this Mac. Nothing left this Mac."
+                } else {
+                    self.showingFile = false; self.text = ""; self.check()
+                    self.note = picked.note
+                }
                 self.announce(self.outcome?.headline ?? self.note)
             }
         }
@@ -197,14 +207,178 @@ final class Model: ObservableObject {
         }
     }
 
-    /// Pictures, PDFs, emails (.eml), text files, voice notes, zips, apps, disk images and installers are all read on this Mac without opening or running them.
+    /// Pictures, PDFs, Office docs, emails, shortcuts, HTML pages, calendar invites, voice notes, zips, apps, disk images and installers are all read on this Mac without opening or running them.
     func checkAnything(url: URL) {
         let ext = url.pathExtension.lowercased()
         if ["png", "jpg", "jpeg", "heic", "gif", "tiff", "tif", "bmp", "webp"].contains(ext) { checkPicture(url: url) }
         else if ext == "pdf" { checkPDF(url: url) }
+        else if ["webloc", "url"].contains(ext) { checkWebShortcut(url: url) }
+        else if ["html", "htm"].contains(ext) { checkHTMLFile(url: url) }
+        else if ext == "ics" { checkCalendarFile(url: url) }
         else if ["m4a", "mp3", "wav", "aif", "aiff", "caf", "aac", "flac", "mp4", "mov", "m4v"].contains(ext) { transcribeFile(url: url) }
         else if ["eml", "txt"].contains(ext) { checkTextFile(url: url) }
         else { checkFile(url: url) }
+    }
+
+    /// Reads the target address inside a .webloc (macOS plist) or .url (Windows INI) shortcut without opening it.
+    static func readWebShortcut(url: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let data = try? handle.read(upToCount: 65_536), !data.isEmpty else { return nil }
+        if url.pathExtension.lowercased() == "webloc",
+           let dict = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any],
+           let target = dict["URL"] as? String {
+            let trimmed = target.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : String(trimmed.prefix(4000))
+        }
+        if let s = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) {
+            for line in s.replacingOccurrences(of: "\r", with: "").split(separator: "\n") {
+                let t = line.trimmingCharacters(in: .whitespaces)
+                if t.lowercased().hasPrefix("url=") {
+                    let target = String(t.dropFirst(4)).trimmingCharacters(in: .whitespaces)
+                    if !target.isEmpty { return String(target.prefix(4000)) }
+                }
+            }
+        }
+        return nil
+    }
+
+    func checkWebShortcut(url: URL) {
+        operationToken += 1; let op = operationToken
+        busy = true; showingFile = false; text = ""; outcome = nil
+        note = "Reading shortcut " + url.lastPathComponent + " on this Mac…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            let target = Self.readWebShortcut(url: url)
+            DispatchQueue.main.async {
+                guard self.operationToken == op else { return }
+                self.busy = false
+                guard let target = target else { self.note = "Heed could not find a web address inside " + url.lastPathComponent + "."; return }
+                self.text = target; self.check()
+                self.note = "This shortcut file (" + url.lastPathComponent + ") points to this address. Heed read it locally and opened nothing."
+                self.announce(self.outcome?.headline ?? self.note)
+            }
+        }
+    }
+
+    struct HTMLReading {
+        var text: String
+        var hasPasswordForm: Bool
+        var hasScript: Bool
+        var formActions: [String]
+    }
+
+    /// Reads an attached .html/.htm page as plain text (never rendering or running scripts) to catch HTML-smuggling login traps.
+    static func readHTMLFile(url: URL) -> HTMLReading? {
+        guard let raw = readTextFile(url: url, limit: 200_000) else { return nil }
+        let sample = String(raw.prefix(60_000))
+        let hasPasswordForm = sample.range(of: #"<input\b[^>]{0,300}\btype\s*=\s*["']?password\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+        let hasScript = sample.range(of: #"<script\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+        var formActions: [String] = []
+        if let re = try? NSRegularExpression(pattern: #"<form\b[^>]{0,400}\baction\s*=\s*["']([^"']{1,500})["']"#, options: [.caseInsensitive]) {
+            let range = NSRange(sample.startIndex..., in: sample)
+            for m in re.matches(in: sample, range: range) where m.numberOfRanges > 1 {
+                if let r = Range(m.range(at: 1), in: sample) {
+                    let act = String(sample[r]).trimmingCharacters(in: .whitespacesAndNewlines)
+                    if act.lowercased().hasPrefix("http://") || act.lowercased().hasPrefix("https://"), !formActions.contains(act) { formActions.append(act) }
+                }
+            }
+        }
+        var cleaned = sample
+        cleaned = cleaned.replacingOccurrences(of: #"<style\b[\s\S]{0,12000}?</style>"#, with: " ", options: [.regularExpression, .caseInsensitive])
+        cleaned = cleaned.replacingOccurrences(of: #"<script\b[\s\S]{0,20000}?</script>"#, with: " ", options: [.regularExpression, .caseInsensitive])
+        cleaned = cleaned.replacingOccurrences(of: #"<a\b[^>]{0,400}\bhref\s*=\s*["']([^"']{1,500})["'][^>]{0,400}>"#, with: " $1 ", options: [.regularExpression, .caseInsensitive])
+        cleaned = cleaned.replacingOccurrences(of: #"<[^>]{1,400}>"#, with: " ", options: .regularExpression)
+        for (e, v) in [("&nbsp;", " "), ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#39;", "'")] {
+            cleaned = cleaned.replacingOccurrences(of: e, with: v, options: .caseInsensitive)
+        }
+        cleaned = cleaned.replacingOccurrences(of: #"[ \t]{2,}"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
+        let extra = formActions.filter { !cleaned.contains($0) }
+        if !extra.isEmpty { cleaned = (cleaned.isEmpty ? "" : cleaned + "\n") + extra.joined(separator: "\n") }
+        return HTMLReading(text: String(cleaned.prefix(5000)), hasPasswordForm: hasPasswordForm, hasScript: hasScript, formActions: formActions)
+    }
+
+    func checkHTMLFile(url: URL) {
+        operationToken += 1; let op = operationToken
+        busy = true; showingFile = false; text = ""; outcome = nil
+        note = "Reading " + url.lastPathComponent + " as plain text on this Mac…"
+        let checker = self.engine
+        DispatchQueue.global(qos: .userInitiated).async {
+            let html = Self.readHTMLFile(url: url)
+            let base = html.flatMap { $0.text.isEmpty ? nil : checker?.run($0.text) }
+            DispatchQueue.main.async {
+                guard self.operationToken == op else { return }
+                self.busy = false
+                guard let html = html else { self.note = "Heed could not read " + url.lastPathComponent + "."; return }
+                var blocks: [Block] = []
+                var extraFlags = 0
+                if html.hasPasswordForm {
+                    let target = html.formActions.first.map { " Its form sends what you type to " + $0 + "." } ?? ""
+                    blocks.append(Block(title: "Password form inside a saved web page", body: "This attached HTML file contains a password box." + target + " Real sign-in pages live on the company’s own website, not inside a file sent to you."))
+                    extraFlags += 1
+                }
+                if html.hasScript {
+                    blocks.append(Block(title: "Embedded script inside this HTML file", body: "Opening an HTML attachment in a browser lets its scripts run automatically. Be careful with HTML files you were not expecting."))
+                    extraFlags += 1
+                }
+                if let b = base, let baseBlocks = b.blocks {
+                    let keep = (b.headline ?? "").contains("Nothing stood out") || (b.headline ?? "").contains("need a bit more") ? [] : baseBlocks
+                    blocks.append(contentsOf: keep)
+                }
+                if blocks.isEmpty && !html.text.isEmpty {
+                    self.text = html.text; self.check()
+                    self.note = "Read " + url.lastPathComponent + " as plain text on this Mac. Nothing was opened or run."
+                } else {
+                    self.showingFile = true; self.text = ""; self.showSetup = false; self.showAfter = false; self.showPrivacy = false; self.showHelp = false
+                    let headline: String
+                    if extraFlags > 0 {
+                        let baseHasFlags = base != nil && !((base?.headline ?? "").contains("Nothing stood out") || (base?.headline ?? "").contains("need a bit more"))
+                        headline = (extraFlags + (baseHasFlags ? 1 : 0)) == 1 ? "One thing worth a second look" : "\(extraFlags + (baseHasFlags ? 1 : 0)) things worth a second look"
+                    } else { headline = base?.headline ?? "Nothing stood out. That doesn’t mean it’s genuine." }
+                    let limits = "Heed read this HTML file as plain text without opening it or running scripts. Finding nothing does not mean it is safe to open."
+                    let summary = "Heed looked at " + url.lastPathComponent + ":\n" + blocks.map { "- " + $0.title + ": " + $0.body }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
+                    self.outcome = Outcome(empty: false, mode: "file", headline: headline, blocks: blocks, limits: limits, summary: summary)
+                    self.note = "Read " + url.lastPathComponent + " as plain text on this Mac. Nothing was opened or run."
+                }
+                self.announce(self.outcome?.headline ?? self.note)
+            }
+        }
+    }
+
+    /// Reads SUMMARY, DESCRIPTION, LOCATION, URL and ORGANIZER from a .ics calendar invite without adding it to Calendar.
+    static func readCalendarFile(url: URL) -> String? {
+        guard let raw = readTextFile(url: url, limit: 200_000) else { return nil }
+        let unfolded = raw.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: #"\n[ \t]"#, with: "", options: .regularExpression)
+        var parts: [String] = []
+        let keys = ["SUMMARY", "DESCRIPTION", "LOCATION", "URL", "ORGANIZER"]
+        for line in unfolded.split(separator: "\n") {
+            guard let colon = line.firstIndex(of: ":") else { continue }
+            let rawKey = String(line[..<colon]).uppercased()
+            let key = rawKey.split(separator: ";").first.map(String.init) ?? rawKey
+            guard keys.contains(key) else { continue }
+            var val = String(line[line.index(after: colon)...]).trimmingCharacters(in: .whitespacesAndNewlines)
+            val = val.replacingOccurrences(of: "\\n", with: "\n").replacingOccurrences(of: "\\,", with: ",").replacingOccurrences(of: "\\;", with: ";").replacingOccurrences(of: "\\\\", with: "\\")
+            if key == "ORGANIZER" { val = val.replacingOccurrences(of: "mailto:", with: "", options: .caseInsensitive) }
+            if !val.isEmpty { parts.append(val) }
+        }
+        let joined = parts.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        return joined.isEmpty ? nil : String(joined.prefix(5000))
+    }
+
+    func checkCalendarFile(url: URL) {
+        operationToken += 1; let op = operationToken
+        busy = true; showingFile = false; text = ""; outcome = nil
+        note = "Reading calendar invite " + url.lastPathComponent + " on this Mac…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            let content = Self.readCalendarFile(url: url)
+            DispatchQueue.main.async {
+                guard self.operationToken == op else { return }
+                self.busy = false
+                guard let content = content else { self.note = "Heed could not find readable details in " + url.lastPathComponent + "."; return }
+                self.text = content; self.check()
+                self.note = "Read calendar invite " + url.lastPathComponent + " on this Mac. Nothing was added to your calendar."
+                self.announce(self.outcome?.headline ?? self.note)
+            }
+        }
     }
 
     func checkPDF(url: URL) {

@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import ImageIO
 import Vision
 import PDFKit
 
@@ -90,5 +91,71 @@ enum PictureReader {
         }
         let trimmed = String(combined.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxChars))
         return PDFReading(text: trimmed, pagesRead: count, totalPages: doc.pageCount, usedOCR: usedOCR, hasQR: hasQR)
+    }
+
+    struct PhotoDetails {
+        var hasGPS: Bool
+        var software: String?
+        var camera: String?
+        var taken: String?
+        var dimensions: String?
+        var hasAny: Bool { hasGPS || software != nil || camera != nil || taken != nil || dimensions != nil }
+    }
+
+    private static func cleanMeta(_ raw: Any?, max: Int = 80) -> String? {
+        guard let s = raw as? String else { return nil }
+        let scalars = s.unicodeScalars.filter { $0.properties.generalCategory != .control && !(0x202A...0x202E).contains($0.value) && !(0x2066...0x2069).contains($0.value) }
+        let trimmed = String(String.UnicodeScalarView(scalars)).trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : String(trimmed.prefix(max))
+    }
+
+    /// Reads EXIF, GPS, and software metadata from a picture file on this Mac using Apple's ImageIO.
+    static func readPhotoDetails(url: URL) -> PhotoDetails? {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [String: Any] else { return nil }
+        let gps = props[kCGImagePropertyGPSDictionary as String] as? [String: Any]
+        let hasGPS = (gps?[kCGImagePropertyGPSLatitude as String] != nil && gps?[kCGImagePropertyGPSLongitude as String] != nil)
+        let tiff = props[kCGImagePropertyTIFFDictionary as String] as? [String: Any]
+        let exif = props[kCGImagePropertyExifDictionary as String] as? [String: Any]
+        let software = cleanMeta(tiff?[kCGImagePropertyTIFFSoftware as String])
+        let make = cleanMeta(tiff?[kCGImagePropertyTIFFMake as String], max: 40)
+        let model = cleanMeta(tiff?[kCGImagePropertyTIFFModel as String], max: 50)
+        let camera: String?
+        if let m = model, let mk = make { camera = m.lowercased().hasPrefix(mk.lowercased()) ? m : "\(mk) \(m)" }
+        else { camera = model ?? make }
+        let taken = cleanMeta(exif?[kCGImagePropertyExifDateTimeOriginal as String] ?? tiff?[kCGImagePropertyTIFFDateTime as String], max: 40)
+        let dims: String?
+        if let w = props[kCGImagePropertyPixelWidth as String] as? Int, let h = props[kCGImagePropertyPixelHeight as String] as? Int, w > 0, h > 0 { dims = "\(w) × \(h)" }
+        else { dims = nil }
+        return PhotoDetails(hasGPS: hasGPS, software: software, camera: camera, taken: taken, dimensions: dims)
+    }
+
+    /// Plain-words metadata outcome when a picture has no readable words or QR code (matches Heed's web photo check).
+    static func photoOutcome(_ d: PhotoDetails, fileName: String) -> Outcome {
+        var blocks: [Block] = []
+        var lines: [String] = []
+        if d.hasGPS {
+            let b = Block(title: "Location stored in this picture", body: "This picture carries GPS coordinates showing where it was taken. If you plan to share it with someone you don’t fully know, strip location data first — or if someone sent it to you, remember location tags can also be edited or faked.")
+            blocks.append(b); lines.append(b.title + ": " + b.body)
+        }
+        if let sw = d.software {
+            let b = Block(title: "Editing or creation software", body: "The file lists “" + sw + "” as the software that saved or edited it. That can be an ordinary phone update or photo editor, and software tags can be edited or stripped.")
+            blocks.append(b); lines.append(b.title + ": " + b.body)
+        }
+        var facts: [String] = []
+        if let c = d.camera { facts.append("Camera: " + c) }
+        if let t = d.taken { facts.append("Date recorded: " + t) }
+        if let dim = d.dimensions { facts.append("Size: " + dim) }
+        if !facts.isEmpty {
+            let b = Block(title: "Stored picture details", body: facts.joined(separator: " · ") + ". Camera details can be stripped by messaging apps or edited, so missing or present details do not prove a picture is real or computer-made.")
+            blocks.append(b); lines.append(b.title + ": " + b.body)
+        }
+        if blocks.isEmpty {
+            blocks.append(Block(title: "No hidden details found", body: "Heed found no readable words, QR code, GPS location, or camera details in this picture. Most messaging apps strip camera details automatically, so an empty result proves nothing either way."))
+        }
+        let headline = d.hasGPS ? "This picture carries location data" : "Inside this picture (no words or QR code found)"
+        let limits = "Heed describes details stored inside the picture file. It cannot tell whether a picture is real or computer-made."
+        let summary = "Heed looked at " + fileName + ":\n" + lines.map { "- " + $0 }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
+        return Outcome(empty: false, mode: "file", headline: headline, blocks: blocks, limits: limits, summary: lines.isEmpty ? nil : summary)
     }
 }

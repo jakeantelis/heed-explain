@@ -1,8 +1,10 @@
 import AppKit
 import Combine
 import Carbon.HIToolbox
+import ImageIO
 import PDFKit
 import SwiftUI
+import UniformTypeIdentifiers
 import UserNotifications
 
 // `HeedMac --selftest` checks that the shared engine runs here and exits. No window is shown.
@@ -147,6 +149,71 @@ if CommandLine.arguments.contains("--selftest") {
             && PictureReader.readPDF(url: badPDF) == nil
         print((picOK && clearOK && emlOK && pdfOK ? "ok   " : "FAIL ") + "QR+text pictures, scanned PDFs with links, .eml drops, and Clear all work cleanly")
         if !picOK || !clearOK || !emlOK || !pdfOK { failed = true }
+        // Office macro document (.docm), .webloc/.url shortcuts, HTML-smuggling login page, .ics calendar invite, and GPS photo metadata.
+        func makeZip(_ names: [String]) -> Data {
+            var localAll = Data(), centralAll = Data(), offset: UInt32 = 0
+            for nm in names {
+                let nb = Array(nm.utf8), n = UInt8(nb.count)
+                var loc: [UInt8] = [0x50, 0x4b, 3, 4] + [UInt8](repeating: 0, count: 26); loc[26] = n
+                var cen: [UInt8] = [0x50, 0x4b, 1, 2] + [UInt8](repeating: 0, count: 42); cen[28] = n
+                cen[42] = UInt8(offset & 0xff); cen[43] = UInt8((offset >> 8) & 0xff)
+                localAll.append(contentsOf: loc); localAll.append(contentsOf: nb)
+                centralAll.append(contentsOf: cen); centralAll.append(contentsOf: nb)
+                offset += UInt32(loc.count + nb.count)
+            }
+            var end: [UInt8] = [0x50, 0x4b, 5, 6] + [UInt8](repeating: 0, count: 18)
+            end[8] = UInt8(names.count); end[10] = UInt8(names.count)
+            end[12] = UInt8(centralAll.count & 0xff); end[13] = UInt8((centralAll.count >> 8) & 0xff)
+            end[16] = UInt8(localAll.count & 0xff); end[17] = UInt8((localAll.count >> 8) & 0xff)
+            return localAll + centralAll + Data(end)
+        }
+        let docm = tmp.appendingPathComponent("invoice.docm")
+        try? makeZip(["[Content_Types].xml", "word/vbaProject.bin"]).write(to: docm)
+        let docmOut = FileInspector.inspect(docm, zipCheck: { engine.zip(tail: $0, size: $1) })
+        let docmOK = (docmOut.blocks ?? []).map(\.body).joined(separator: " ").contains("macros") && (docmOut.headline ?? "").contains("second look")
+
+        let webloc = tmp.appendingPathComponent("bank.webloc")
+        if let plist = try? PropertyListSerialization.data(fromPropertyList: ["URL": "https://paypal.com.shortcut-check.example/login"], format: .xml, options: 0) { try? plist.write(to: webloc) }
+        let winURL = tmp.appendingPathComponent("doc.url")
+        try? "[InternetShortcut]\r\nURL=https://qrco.de/test123\r\n".write(to: winURL, atomically: true, encoding: .utf8)
+        let shortcutOK = Model.readWebShortcut(url: webloc) == "https://paypal.com.shortcut-check.example/login"
+            && Model.readWebShortcut(url: winURL) == "https://qrco.de/test123"
+
+        let htmlFile = tmp.appendingPathComponent("signin.html")
+        try? "<html><body><form action=\"https://paypal.com.steal.example/post\"><input type=\"password\" name=\"pw\"></form><script>alert(1)</script></body></html>".write(to: htmlFile, atomically: true, encoding: .utf8)
+        let htmlRead = Model.readHTMLFile(url: htmlFile)
+        let htmlOK = (htmlRead?.hasPasswordForm == true) && (htmlRead?.hasScript == true) && (htmlRead?.formActions.contains("https://paypal.com.steal.example/post") == true)
+
+        let icsFile = tmp.appendingPathComponent("invite.ics")
+        try? "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Apple Pay charged $499\r\nDESCRIPTION:Call +1 876 555 0100 immediately to cancel\r\n  or pay now.\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n".write(to: icsFile, atomically: true, encoding: .utf8)
+        let icsText = Model.readCalendarFile(url: icsFile)
+        let icsOK = (icsText.flatMap { engine.run($0)?.headline } ?? "").contains("second look")
+
+        let gpsJPG = tmp.appendingPathComponent("photo.jpg")
+        let blankImg = drawn({ _ in }, size: NSSize(width: 64, height: 64))
+        var rect = NSRect(origin: .zero, size: blankImg.size)
+        if let cg = blankImg.cgImage(forProposedRect: &rect, context: nil, hints: nil),
+           let dest = CGImageDestinationCreateWithURL(gpsJPG as CFURL, UTType.jpeg.identifier as CFString, 1, nil) {
+            let props: [String: Any] = [
+                kCGImagePropertyGPSDictionary as String: [
+                    kCGImagePropertyGPSLatitude as String: 40.7128, kCGImagePropertyGPSLatitudeRef as String: "N",
+                    kCGImagePropertyGPSLongitude as String: 74.0060, kCGImagePropertyGPSLongitudeRef as String: "W"
+                ],
+                kCGImagePropertyTIFFDictionary as String: [
+                    kCGImagePropertyTIFFMake as String: "ExampleCam",
+                    kCGImagePropertyTIFFModel as String: "Cam 1",
+                    kCGImagePropertyTIFFSoftware as String: "TestEditor 1.0"
+                ]
+            ]
+            CGImageDestinationAddImage(dest, cg, props as CFDictionary)
+            CGImageDestinationFinalize(dest)
+        }
+        let photoMeta = PictureReader.readPhotoDetails(url: gpsJPG)
+        let photoOut = photoMeta.map { PictureReader.photoOutcome($0, fileName: "photo.jpg") }
+        let photoOK = (photoMeta?.hasGPS == true) && (photoMeta?.software == "TestEditor 1.0") && (photoMeta?.camera == "ExampleCam Cam 1") && (photoOut?.headline ?? "").contains("location")
+
+        print((docmOK && shortcutOK && htmlOK && icsOK && photoOK ? "ok   " : "FAIL [docm=\(docmOK) shortcut=\(shortcutOK) html=\(htmlOK) ics=\(icsOK) photo=\(photoOK)] ") + "Office macros (.docm), .webloc/.url, HTML smuggling, .ics invites, and GPS photo EXIF all work")
+        if !docmOK || !shortcutOK || !htmlOK || !icsOK || !photoOK { failed = true }
     }
     // A file name must not be able to write its own "signed by" result, and local addresses are never contacted.
     do {
@@ -398,6 +465,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     /// Opening Heed again while it is already running brings its window back.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         showWindow(); return true
+    }
+
+    /// Dragging a file onto Heed's Dock icon or choosing Open With -> Heed checks it on this Mac without opening or running it.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let first = urls.first else { return }
+        showWindow(); model.checkAnything(url: first)
     }
 
     /// One normal window: it can be moved, resized and minimized, and it remembers where you left it.
