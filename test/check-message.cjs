@@ -190,6 +190,14 @@ const view = runner.run('URGENT: Your account has been suspended. Act now. Do no
 assert.equal(view.mode, 'message'); assert.ok(view.blocks.length >= 3); assert.match(view.headline, /things worth a second look/); assert.ok(view.summary.includes(CLOSING));
 assert.equal(runner.run('   ').empty, true);
 assert.match(runner.run('Dinner at 6?').headline, /doesn’t mean it’s genuine/);
+assert.match(runner.run('John Smith?').headline, /need a bit more/);
+assert.match(runner.run('Call me back at +1 876 555 0100').headline, /second look/);
+assert.match(runner.run('Call me back at 876-555-0100').headline, /second look/);
+assert.match(runner.run('Call me back at 876-555-0100').blocks[0].body, /Jamaica/);
+assert.match(runner.run('Check \u202eexe.fdp').headline, /second look/);
+assert.equal(checkMessage('Hello \ud83e\udd37\u200d\u2640\ufe0f how are you?').general.length, 0);
+assert.match(checkMessage('p\u200daypal').general.join(' '), /invisible/);
+assert.equal(checkMessage('URGENT: Hi Sam. Do not tell anyone.').matches.find(m => m.id === 'secret').phrases.length, 1);
 
 // Odd and long input does not crash and stays quick.
 const started = Date.now();

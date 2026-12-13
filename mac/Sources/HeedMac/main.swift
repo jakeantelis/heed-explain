@@ -89,7 +89,7 @@ if CommandLine.arguments.contains("--selftest") {
     // Built-in answers about Heed, and never in place of checking a message.
     do {
         let asked = ["who made you?", "What is this?", "features", "what can heed do", "is there training?", "is heed free?", "does heed have a windows version?", "are you AI?", "is this an ai", "are you a real person?", "how were you trained?", "what is stillsentry?", "does heed save my messages?", "do you save what i paste?", "what does heed do?", "can heed read pictures?"].allSatisfy { HeedHelp.answer($0) != nil }
-        let checked = ["Do you send my money today? It's urgent, Grandma", "How much is this? Pay me with a gift card today", "Can you heed my request and buy gift cards today?", "StillSentry training required: reply with your PIN", "Who is this? Send $500", "what is this https://example.test", "Grandma it's me, I need money", "is this your number?", "can you send me the code", "who made the payment?", "Can you download this app for me?", "Did you install this app yet?", "Do you send money with Zelle?", "do you share the code with me?", "so what do you do?", "what do you do?"].allSatisfy { HeedHelp.answer($0) == nil }
+        let checked = ["Do you send my money today? It's urgent, Grandma", "How much is this? Pay me with a gift card today", "Can you heed my request and buy gift cards today?", "StillSentry training required: reply with your PIN", "Who is this? Send $500", "what is this https://example.test", "Grandma it's me, I need money", "is this your number?", "can you send me the code", "who made the payment?", "Can you download this app for me?", "Did you install this app yet?", "Do you send money with Zelle?", "do you share the code with me?", "so what do you do?", "what do you do?", "Do you send my pictures online?", "Do you send what I asked?", "Free courses available"].allSatisfy { HeedHelp.answer($0) == nil }
         print((asked && checked ? "ok   " : "FAIL ") + "questions about Heed are answered; messages are still checked")
         if !(asked && checked) { failed = true }
     }
@@ -105,11 +105,28 @@ if CommandLine.arguments.contains("--selftest") {
     // The "drag Heed into the list" card goes away when you are done with it, and not before.
     do {
         let s = "com.apple.systempreferences", me = "com.stillsentry.heed"
-        func f(_ g: Bool, _ seen: Bool, _ running: Bool, _ front: String) -> Bool { DragHelper.finished(granted: g, seenSettings: seen, settingsRunning: running, front: front, me: me) }
+        func f(_ g: Bool, _ seen: Bool, _ running: Bool, _ front: String, _ restart: Bool = false) -> Bool { DragHelper.finished(granted: g, seenSettings: seen, settingsRunning: running, front: front, me: me, needsRestart: restart) }
         let ok = f(true, false, true, s) && f(false, true, false, me) && f(false, true, true, "com.apple.finder")
+            && f(false, true, true, me, true) && !f(false, true, true, s, true)
             && !f(false, false, false, me) && !f(false, true, true, s) && !f(false, true, true, me) && !f(false, true, true, "com.apple.SecurityAgent")
         print((ok ? "ok   " : "FAIL ") + "the drag card closes when you are done with it")
         if !ok { failed = true }
+    }
+    // Pictures with both a QR code and words keep both, and Clear drops the Quick tour card too.
+    do {
+        let reading = PictureReader.Reading(qr: "https://example.com", words: "URGENT: Send $500 in gift cards now.")
+        let picked = Model.pictureContent(reading)
+        let out = engine.run(picked.text)
+        let picOK = picked.text.contains("gift cards") && picked.text.contains("https://example.com") && (out?.headline ?? "").contains("second look")
+        let m = Model(); m.showHelp = true; m.answer = HeedHelp.answer("who made you?"); m.clear()
+        let clearOK = !m.showHelp && m.answer == nil
+        let eml = tmp.appendingPathComponent("mail.eml")
+        try? "Received: from a by b; Thu\nAuthentication-Results: mx; spf=fail\nFrom: \"paypal.com\" <help@evilpaypal.example>\nSubject: Urgent\nMessage-ID: <1@evilpaypal.example>\n\nHello".write(to: eml, atomically: true, encoding: .utf8)
+        let emlText = Model.readTextFile(url: eml)
+        let emlOut = emlText.flatMap { engine.run($0) }
+        let emlOK = emlOut?.mode == "headers" && (emlOut?.headline ?? "").contains("second look")
+        print((picOK && clearOK && emlOK ? "ok   " : "FAIL ") + "QR+text pictures check both, .eml drops read headers, and Clear drops help and replies")
+        if !picOK || !clearOK || !emlOK { failed = true }
     }
     // A file name must not be able to write its own "signed by" result, and local addresses are never contacted.
     do {
@@ -118,11 +135,21 @@ if CommandLine.arguments.contains("--selftest") {
         let out = FileInspector.inspect(forged)
         let said = (out.blocks ?? []).map { $0.title + " " + $0.body }.joined(separator: " ")
         let nameOK = FileManager.default.fileExists(atPath: forged.path) && said.contains("Hidden characters") && !said.contains("Signed by Trusted") && !said.contains("Apple checked")
-        let localOK = ["localhost", "127.0.0.1", "127.1", "192.168.1.1", "10.0.0.2", "2130706433", "router.local", "[::1]", "169.254.1.1", "010.0.0.1"].allSatisfy(RedirectTracer.isPrivate)
-            && !["example.com", "8.8.8.8", "bit.ly"].contains(where: RedirectTracer.isPrivate)
-        print((nameOK ? "ok   " : "FAIL ") + "a file name cannot forge a signer")
+        let emptyZip = tmp.appendingPathComponent("empty.zip"), emptyPkg = tmp.appendingPathComponent("empty.pkg"), noExt = tmp.appendingPathComponent("plainfile"), rtlTxt = tmp.appendingPathComponent("doc\u{202E}fdp.txt")
+        for u in [emptyZip, emptyPkg, noExt, rtlTxt] { try? Data().write(to: u) }
+        let ezOut = FileInspector.inspect(emptyZip, zipCheck: { engine.zip(tail: $0, size: $1) })
+        let epOut = FileInspector.inspect(emptyPkg)
+        let neOut = FileInspector.inspect(noExt)
+        let rtOut = FileInspector.inspect(rtlTxt)
+        let edgeFilesOK = (ezOut.headline ?? "").contains("couldn’t read")
+            && (epOut.headline ?? "").contains("second look")
+            && (neOut.blocks ?? []).map(\.body).joined().contains("(no extension)")
+            && (rtOut.blocks ?? []).map(\.title).joined().contains("Hidden characters")
+        let localOK = ["localhost", "127.0.0.1", "127.1", "192.168.1.1", "10.0.0.2", "2130706433", "router.local", "[::1]", "[0:0:0:0:0:0:0:1]", "[0::1]", "[fe81::1]", "[::ffff:127.0.0.1]", "[ff02::1]", "169.254.1.1", "010.0.0.1"].allSatisfy(RedirectTracer.isPrivate)
+            && !["example.com", "8.8.8.8", "bit.ly", "[2606:4700:4700::1111]"].contains(where: RedirectTracer.isPrivate)
+        print((nameOK && edgeFilesOK ? "ok   " : "FAIL ") + "a file name cannot forge a signer, and broken/odd files report cleanly")
         print((localOK ? "ok   " : "FAIL ") + "local addresses are not contacted")
-        if !nameOK || !localOK { failed = true }
+        if !nameOK || !edgeFilesOK || !localOK { failed = true }
     }
     for (label, url, expect) in fileCases {
         let out = FileInspector.inspect(url, addressCheck: { engine.run($0) }, zipCheck: { engine.zip(tail: $0, size: $1) })
@@ -143,6 +170,11 @@ if CommandLine.arguments.contains("--selftest") {
             let ok = heard.lowercased().contains("gift cards") && (out?.headline ?? "").contains("things worth a second look")
             print((ok ? "ok   " : "FAIL ") + "live listening path: \"" + heard.prefix(70) + "\" -> " + (out?.headline ?? "nothing"))
             if !ok { failed = true }
+            let stopped = LiveListener(); await stopped.stop()
+            var cancelledOK = false
+            do { try await stopped.start() } catch is CancellationError { cancelledOK = true } catch {}
+            print((cancelledOK ? "ok   " : "FAIL ") + "live listening stops cleanly when cancelled before start")
+            if !cancelledOK { failed = true }
         } catch { print("FAIL live listening: \(error)"); failed = true }
     } else { print("skip live listening: needs macOS 26") }
     // Reset and uninstall must only remove Heed's own items: tried here in a made-up home folder, with neighbors that have to survive.

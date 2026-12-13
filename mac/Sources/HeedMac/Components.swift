@@ -1,0 +1,275 @@
+import SwiftUI
+import AppKit
+
+// Near-black with a green cast and a fine grain. Light sea-green and a dark green for fills, a warm gold only for small accents.
+/// The look follows stillsentry.com: neutral graphite, white text and a pale primary button; the only color is the logo tile. One flat system, no gradients.
+enum Look {
+    static let canvas = Color(red: 0.055, green: 0.059, blue: 0.067)
+    static let surface = Color(red: 0.086, green: 0.094, blue: 0.106)
+    static let fill = Color(red: 0.114, green: 0.125, blue: 0.141)
+    static let notice = Color(red: 0.082, green: 0.090, blue: 0.102)
+    static let line = Color(red: 0.169, green: 0.180, blue: 0.200)
+    static let ink = Color(red: 0.945, green: 0.949, blue: 0.953)
+    static let muted = Color(red: 0.604, green: 0.624, blue: 0.651)
+    /// Text and highlights.
+    static let accent = Color(red: 0.945, green: 0.949, blue: 0.953)
+    /// Primary button fill (dark text on top).
+    static let accentFill = Color(red: 0.945, green: 0.949, blue: 0.953)
+    /// The logo tile.
+    static let tile = Color(red: 0.169, green: 0.341, blue: 0.863)
+    /// Only for quotes from the user's own message ("Your words").
+    static let words = Color(red: 0.765, green: 0.784, blue: 0.816)
+    static let deepGreen = Color.clear
+    static let gold = accent
+}
+
+/// A fine film grain, made once and tiled over the background.
+enum Grain {
+    static let tile: NSImage = {
+        let n = 160
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: n, pixelsHigh: n, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        var g = SystemRandomNumberGenerator()
+        for y in 0..<n { for x in 0..<n {
+            let v = Int.random(in: 0...255, using: &g)
+            rep.setColor(NSColor(calibratedWhite: CGFloat(v) / 255, alpha: 1), atX: x, y: y)
+        } }
+        let img = NSImage(size: NSSize(width: n, height: n)); img.addRepresentation(rep); return img
+    }()
+}
+
+struct HeedButton: ButtonStyle {
+    var prominent = false
+    var compact = false
+    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration, prominent: prominent, compact: compact) }
+
+    private struct Face: View {
+        let configuration: Configuration; let prominent: Bool; let compact: Bool
+        @Environment(\.isEnabled) private var enabled
+        @State private var over = false
+        var body: some View {
+            configuration.label
+                .font(.system(size: compact ? 12 : 13, weight: prominent ? .semibold : .medium))
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.vertical, compact ? 6 : 10).padding(.horizontal, compact ? 12 : 10).frame(maxWidth: compact ? nil : .infinity)
+                .foregroundColor(prominent ? Look.canvas : Look.ink)
+                .background(Capsule().fill(prominent ? Look.accentFill : Color.white.opacity(over && enabled ? 0.10 : 0.03)))
+                .overlay(Capsule().stroke(prominent ? Color.clear : Look.line, lineWidth: 1))
+                .opacity(enabled ? (configuration.isPressed ? 0.78 : 1) : 0.45)
+                .onHover { over = $0 }
+                .animation(.easeOut(duration: 0.15), value: over)
+        }
+    }
+}
+
+/// Snapshots draw one still frame, so entrance animations are skipped there.
+enum Motion { static var still = false }
+
+/// One thing Heed noticed: its own card, with an icon and a colored edge, sliding in just after the one above.
+struct ClueCard: View {
+    let block: Block; let index: Int; let big: CGFloat; let reduceMotion: Bool
+    @State private var shown = Motion.still
+    private var style: (String, Color) {
+        let t = block.title.lowercased()
+        let blue = Color(red: 0.42, green: 0.58, blue: 1), amber = Color(red: 0.95, green: 0.72, blue: 0.32), rose = Color(red: 0.94, green: 0.50, blue: 0.55), teal = Color(red: 0.35, green: 0.78, blue: 0.74)
+        if t.hasPrefix("looks like") { return ("lightbulb.fill", Look.gold) }
+        if t.hasPrefix("pause") { return ("hand.raised.fill", teal) }
+        if t.contains("alarm") || t.contains("scary") { return ("bell.badge.fill", rose) }
+        if t.contains("hurry") { return ("clock.fill", amber) }
+        if t.contains("pay") || t.contains("money") || t.contains("gift") { return ("creditcard.fill", amber) }
+        if t.contains("secret") { return ("lock.fill", rose) }
+        if t.contains("code") || t.contains("password") { return ("key.fill", rose) }
+        if t.contains("trouble") || t.contains("someone") { return ("person.fill.questionmark", amber) }
+        if t.contains("conversation") || t.contains("call") || t.contains("number") { return ("phone.fill", blue) }
+        if t.contains(".") && !t.contains(" ") || t.hasPrefix("http") { return ("link", blue) }
+        return ("magnifyingglass", blue)
+    }
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: style.0).font(.system(size: 13)).foregroundColor(style.1).frame(width: 30, height: 30).background(Circle().fill(style.1.opacity(0.16))).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(block.title).font(.system(size: 13.5 + big, weight: .semibold))
+                if let ph = block.phrases, !ph.isEmpty {
+                    Text("Your words: " + ph.map { "“" + $0 + "”" }.joined(separator: ", ")).font(.system(size: 12.5 + big, weight: .medium)).foregroundColor(Look.words).fixedSize(horizontal: false, vertical: true)
+                }
+                Text(block.body).font(.system(size: 12.5 + big)).foregroundColor(Look.ink.opacity(0.82)).fixedSize(horizontal: false, vertical: true)
+                if let learn = block.learn, let url = URL(string: "https://stillsentry.com/learn/#" + learn) {
+                    Link("Learn more", destination: url).font(.system(size: 12, weight: .semibold)).underline().foregroundColor(Look.gold).accessibilityLabel("Learn more about " + block.title)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.notice))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(style.1.opacity(0.28), lineWidth: 1))
+        .opacity(shown ? 1 : 0).offset(y: shown ? 0 : 10)
+        .onAppear { if reduceMotion { shown = true } else { withAnimation(.spring(response: 0.4, dampingFraction: 0.82).delay(Double(min(index, 6)) * 0.08)) { shown = true } } }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct ExampleCard: View {
+    let icon: String; let title: String; let detail: String; let run: () -> Void
+    @State private var over = false
+    var body: some View {
+        Button(action: run) {
+            VStack(alignment: .leading, spacing: 6) {
+                Image(systemName: icon).font(.system(size: 14)).foregroundColor(Look.accent)
+                Text(title).font(.system(size: 12.5, weight: .semibold)).multilineTextAlignment(.leading).lineLimit(2)
+                Text(detail).font(.system(size: 11)).foregroundColor(Look.muted)
+            }
+            .padding(12).frame(maxWidth: .infinity, minHeight: 82, alignment: .topLeading).contentShape(Rectangle())
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(over ? 0.08 : 0.03)))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Look.line, lineWidth: 1))
+        }
+        .buttonStyle(.plain).onHover { over = $0 }.animation(.easeOut(duration: 0.15), value: over)
+    }
+}
+
+struct FootButton: View {
+    let icon: String; let title: String; let help: String; let run: () -> Void
+    @Environment(\.isEnabled) private var enabled
+    @State private var over = false
+    var body: some View {
+        Button(action: run) {
+            VStack(spacing: 2) {
+                Image(systemName: icon).font(.system(size: 13)).frame(height: 15)
+                Text(title).font(.system(size: 9.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundColor(over && enabled ? Look.ink : Look.muted).frame(maxWidth: .infinity).padding(.vertical, 3).contentShape(Rectangle())
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(over && enabled ? 0.07 : 0)))
+            .opacity(enabled ? 1 : 0.34)
+        }
+        .buttonStyle(.plain).onHover { over = $0 }.help(help).accessibilityLabel(help)
+    }
+}
+
+/// The Heed mark: two tall pause bars with a small lens between them, which also reads as an H.
+/// One drawing is used for the app icon, the window header and the menu bar, so they always match.
+enum HeedMark {
+    private static func ring(_ c: NSPoint, _ r: CGFloat, _ w: CGFloat) -> NSBezierPath {
+        let p = NSBezierPath(ovalIn: NSRect(x: c.x - r - w / 2, y: c.y - r - w / 2, width: (r + w / 2) * 2, height: (r + w / 2) * 2))
+        p.append(NSBezierPath(ovalIn: NSRect(x: c.x - r + w / 2, y: c.y - r + w / 2, width: (r - w / 2) * 2, height: (r - w / 2) * 2)))
+        p.windingRule = .evenOdd; return p
+    }
+    /// Viewfinder corners around two pause bars: look closer, and pause first.
+    /// `main` colors the corners, `bars` the pause bars; nil means the current fill color (menu bar template).
+    static func glyph(in rect: NSRect, scale k: CGFloat = 1, main: NSColor? = nil, bars: NSColor? = nil) {
+        let w = rect.width * k, ox = rect.midX - w / 2, oy = rect.midY - w / 2
+        func P(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: ox + (x - 9.8) / 80.4 * w, y: oy + w - (y - 9.8) / 80.4 * w) }
+        (main ?? NSColor.black).setStroke()
+        // Each corner: along one side, round the corner (radius 4), along the other side.
+        let corners: [[(CGFloat, CGFloat)]] = [
+            [(26, 40), (26, 30), (30, 26), (40, 26)],
+            [(60, 26), (70, 26), (74, 30), (74, 40)],
+            [(74, 60), (74, 70), (70, 74), (60, 74)],
+            [(40, 74), (30, 74), (26, 70), (26, 60)],
+        ]
+        for c in corners {
+            let path = NSBezierPath()
+            path.move(to: P(c[0].0, c[0].1)); path.line(to: P(c[1].0, c[1].1))
+            let v: (CGFloat, CGFloat) = c[0].0 == c[1].0 ? (c[0].0, c[3].1) : (c[3].0, c[0].1)
+            func toward(_ a: (CGFloat, CGFloat)) -> NSPoint { P(a.0 + (v.0 - a.0) * 0.55, a.1 + (v.1 - a.1) * 0.55) }
+            path.curve(to: P(c[2].0, c[2].1), controlPoint1: toward(c[1]), controlPoint2: toward(c[2]))
+            path.line(to: P(c[3].0, c[3].1))
+            path.lineWidth = 6 / 80.4 * w; path.lineCapStyle = .round; path.lineJoinStyle = .round; path.stroke()
+        }
+        (bars ?? main ?? NSColor.black).setFill()
+        for x in [44.0, 56.0] {
+            let a = P(CGFloat(x) - 3.5, 59), b = P(CGFloat(x) + 3.5, 41)
+            NSBezierPath(roundedRect: NSRect(x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y), xRadius: 3.5 / 80.4 * w, yRadius: 3.5 / 80.4 * w).fill()
+        }
+    }
+    /// The full-color tile (used for the app icon and the window header).
+    static func tile(pixels: Int) -> NSImage {
+        let n = CGFloat(pixels)
+        let image = NSImage(size: NSSize(width: n, height: n), flipped: false) { rect in
+            let inset = n * 0.098
+            let t = rect.insetBy(dx: inset, dy: inset)
+            let shape = NSBezierPath(roundedRect: t, xRadius: t.width * 0.225, yRadius: t.width * 0.225)
+            NSColor(red: 0.082, green: 0.094, blue: 0.114, alpha: 1).setFill(); shape.fill()
+            NSColor(white: 1, alpha: 0.14).setStroke(); shape.lineWidth = n * 0.012; shape.stroke()
+            glyph(in: t, scale: 1, main: NSColor.white, bars: NSColor(red: 0.302, green: 0.486, blue: 1, alpha: 1))
+            return true
+        }
+        return image
+    }
+    static func writePNG(_ image: NSImage, pixels: Int, to path: String) {
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        image.draw(in: NSRect(x: 0, y: 0, width: pixels, height: pixels))
+        NSGraphicsContext.restoreGraphicsState()
+        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+    }
+}
+
+/// A small icon that gently floats, to invite a drop. Holds still when Reduce Motion is on.
+struct BobbingIcon: View {
+    let name: String; let size: CGFloat; let reduceMotion: Bool
+    @State private var up = false
+    var body: some View {
+        Image(systemName: name).font(.system(size: size)).foregroundColor(.white)
+            .frame(width: size * 2.2, height: size * 2.2)
+            .background(Circle().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.35)))
+            .offset(y: up ? -3 : 3)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 1.1).repeatForever(autoreverses: true), value: up)
+            .onAppear { if !reduceMotion { up = true } }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Covers the window while a file is held over it, so there is no missing the drop.
+struct DropOverlay: View {
+    let reduceMotion: Bool
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.72)
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .stroke(Color(red: 0.271, green: 0.455, blue: 0.961), style: StrokeStyle(lineWidth: 2, dash: [10, 7])).padding(18)
+            VStack(spacing: 14) {
+                BobbingIcon(name: "arrow.down", size: 34, reduceMotion: reduceMotion)
+                Text("Let go and I’ll take a look").font(.system(size: 17, weight: .semibold)).foregroundColor(.white)
+                Text("It stays on this Mac and is never opened or run.").font(.system(size: 12)).foregroundColor(Color(white: 0.75))
+            }
+        }
+        .allowsHitTesting(false).transition(.opacity)
+    }
+}
+
+private struct ContentEndKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+/// A scroll view that says so when there is more underneath: macOS hides the scroll bar, so cut-off cards look like the end.
+struct MoreBelow<Content: View>: View {
+    @ViewBuilder var content: Content
+    @State private var end: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { box in
+            ScrollViewReader { proxy in
+                VStack(spacing: 0) {
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            content
+                            Color.clear.frame(height: 1).id("end")
+                                .background(GeometryReader { g in Color.clear.preference(key: ContentEndKey.self, value: g.frame(in: .named("more")).maxY) })
+                        }
+                    }
+                    .coordinateSpace(name: "more")
+                    .onPreferenceChange(ContentEndKey.self) { end = $0 }
+                    if end > box.size.height + 12 {
+                        Button { withAnimation { proxy.scrollTo("end", anchor: .bottom) } } label: {
+                            Label("More below", systemImage: "chevron.down").font(.system(size: 11.5, weight: .semibold)).foregroundColor(Look.ink)
+                                .padding(.horizontal, 12).padding(.vertical, 5)
+                                .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.20)))
+                                .overlay(Capsule().stroke(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.50), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain).padding(.top, 6).padding(.bottom, 2).accessibilityLabel("More below. Scroll down")
+                    }
+                }
+            }
+        }
+    }
+}

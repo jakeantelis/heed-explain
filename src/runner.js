@@ -31,12 +31,15 @@
       for (const l of found.links) blocks.push({ title: l.text, body: (l.site ? 'The website is really ' + safe(l.site) + '. ' : '') + l.notes.join(' ') });
       for (const g of found.general) blocks.push({ title: 'Also', body: g });
       if (found.pattern) blocks.unshift({ title: 'Looks like: ' + found.pattern.name, body: found.pattern.how + ' Go to the source: ' + found.pattern.source + ' This is a best guess, not a verdict.' });
-      for (const num of Phone.findNumbers(text).filter(x => x.flagged)) blocks.push({ title: 'The number ' + num.text, body: num.notes[0] });
-      const n = found.matches.length + found.links.filter(l => l.flagged).length;
+      const flaggedNums = Phone.findNumbers(text).filter(x => x.flagged);
+      for (const num of flaggedNums) blocks.push({ title: 'The number ' + num.text, body: num.notes.join(' ') });
+      const generalFlags = found.general.filter(g => !g.startsWith('Only the first '));
+      const n = found.matches.length + found.links.filter(l => l.flagged).length + flaggedNums.length + generalFlags.length;
       if (Guide && (n >= 2 || found.matches.some(m => ['money', 'newbank', 'sendback', 'code', 'deposit', 'fee'].includes(m.id)))) blocks.push({ title: Guide.PAUSE.title, body: Guide.PAUSE.steps.join(' ') });
       headline = n ? (n === 1 ? 'One thing worth a second look' : n + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s genuine.';
       if (!blocks.length) { // nothing to point at: say what would help, never that it is fine
-        const short = text.trim().split(/\s+/).length <= 4 && !found.links.length && !/[0-9?!$]/.test(text); // a name or a couple of words
+        const words = text.trim().split(/\s+/).length;
+        const short = (words <= 4 && !found.links.length && !/[0-9?!$]/.test(text)) || (words <= 2 && !found.links.length && !/[0-9!$]/.test(text)); // a name or a couple of words
         if (short) headline = 'I need a bit more to go on.';
         blocks.push(short ? { title: 'Paste the whole thing', body: 'A name or a few words don’t tell me much. Paste the full message, link or number and I’ll point out what to notice.' }
           : { title: 'What you can still do', body: 'If it asks for money, a code, a password or a click, check with the person or company using a number or website you already have.' });

@@ -37,7 +37,15 @@
     const intl = /^\s*(\+|00)/.test(text);
     let national = digits;
     if (/^\s*00/.test(text)) national = digits.slice(2);
-    if (!intl) { out.notes.push('There is no country code (such as +1 or +44), so Heed cannot tell which country this number is from.'); }
+    if (!intl) {
+      out.notes.push('There is no country code (such as +1 or +44), so Heed cannot tell which country this number is from.');
+      const nanp = digits.length === 10 ? digits : (digits.length === 11 && digits[0] === '1' ? digits.slice(1) : '');
+      if (nanp) {
+        const area = nanp.slice(0, 3);
+        if (NANP_ISLANDS[area]) { out.notes.push('If this is a North American (+1) number, the area code ' + area + ' belongs to ' + NANP_ISLANDS[area] + '. Calls to it can cost more than a US call. Calling back an unknown number like this is a known way people get charged.'); out.flagged = true; }
+        else if (area === '900') { out.notes.push('If this is a North American (+1) number, numbers starting 900 are premium-rate numbers that charge per minute.'); out.flagged = true; }
+      }
+    }
     else {
       const code = codeOf(national);
       if (!code) out.notes.push('The number starts with an international code Heed does not know, so it cannot say which country it is from.');

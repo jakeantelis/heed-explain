@@ -117,9 +117,12 @@
       warnings.appendChild(li);
     });
     for (const g of found.general) warnings.appendChild(make('li', g));
-    if (!found.matches.length && !found.general.length && !found.links.length) warnings.appendChild(make('li', 'Heed did not spot a pattern it knows. That does not mean the message is genuine.'));
-    else if (!found.matches.length && !found.general.length) warnings.appendChild(make('li', 'Heed did not spot a pressure pattern in the words. See the link notes on the left.'));
-    const n = found.matches.length;
+    const flaggedNums = findNumbers(found.text || '').filter(x => x.flagged);
+    for (const num of flaggedNums) warnings.appendChild(make('li', 'About the number ' + num.text + ': ' + num.notes.join(' ')));
+    if (!found.matches.length && !found.general.length && !found.links.length && !flaggedNums.length) warnings.appendChild(make('li', 'Heed did not spot a pattern it knows. That does not mean the message is genuine.'));
+    else if (!found.matches.length && !found.general.length && !flaggedNums.length) warnings.appendChild(make('li', 'Heed did not spot a pressure pattern in the words. See the link notes on the left.'));
+    const generalFlags = found.general.filter(g => !g.startsWith('Only the first '));
+    const n = found.matches.length + found.links.filter(l => l.flagged).length + flaggedNums.length + generalFlags.length;
     if (n >= 2 && window.HeedGuide) { const G = window.HeedGuide, c = make('div', '', 'facts'); c.style.marginTop = '14px'; c.appendChild(make('h3', G.PAUSE.title)); const ol = make('ol'); for (const t of G.PAUSE.steps) ol.appendChild(make('li', t)); c.appendChild(ol); left.appendChild(c); }
     $('headline').textContent = n ? (n === 1 ? 'One thing worth a second look' : n + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s genuine.';
     return found.limits;
@@ -193,6 +196,7 @@
       const box = make('div', '', 'preview'); const img = make('img'); img.alt = 'The picture that held the QR code'; img.src = objectUrl; box.appendChild(img); left.insertBefore(box, left.firstChild);
       const li = make('li', 'This text was read from a QR code in your picture. A QR code is only a shortcut to text or a web address, and whoever made it chose where it leads.'); warnings.insertBefore(li, warnings.firstChild);
       $('result-title').textContent = 'Inside the QR code';
+      offerOcr(file, fileSeq).catch(() => {});
     } finally { if (bmp.close) bmp.close(); }
   }
   // Plain guide for voices and pictures. Words only; it never judges whether something is real.
@@ -333,7 +337,6 @@
     if (found.empty) { result.hidden = true; last = null; return; }
     last = { mode, found };
     const limits = mode === 'command' ? renderCommand(found) : mode === 'link' ? renderLink(found) : mode === 'number' ? renderNumber(found) : mode === 'headers' ? renderHeaders(found) : renderMessage(found);
-    if (mode === 'message') for (const n of findNumbers(text).filter(x => x.flagged)) warnings.appendChild(make('li', 'About the number ' + n.text + ': ' + n.notes[0]));
     finish(limits, TITLES[mode]);
   }
 
@@ -379,24 +382,11 @@
     });
     row.appendChild(btn); row.appendChild(state); card.appendChild(row); paint(); return card;
   }
-  // A one-time popup explaining the optional downloads. Nothing downloads unless a button is pressed; closing it is fine, and the same list stays on the page.
-  function packsPopup(m) {
-    const dlg = document.createElement('dialog'); dlg.className = 'packs-dialog'; dlg.setAttribute('aria-labelledby', 'packs-dlg-title');
-    const h = make('h2', 'Optional extras'); h.id = 'packs-dlg-title'; dlg.appendChild(h);
-    dlg.appendChild(make('p', 'Heed works fully without any of these. They are optional, and you can add them now or any time later from "Optional downloads" at the bottom of the page. Each stays on this device, is checked before it is kept, and can be removed.'));
-    for (const p of m.packs) dlg.appendChild(packCard(p));
-    const row = make('div', '', 'row'), later = make('button', 'Maybe later', 'btn'); later.type = 'button';
-    later.addEventListener('click', () => dlg.close()); row.appendChild(later); dlg.appendChild(row);
-    dlg.addEventListener('close', () => { try { localStorage.setItem('heed-packs-seen', '1'); } catch (e) {} dlg.remove(); });
-    document.body.appendChild(dlg); dlg.showModal();
-  }
   async function setupPacks() {
     if (!window.HeedPacks || !window.HeedPacks.supported()) return;
     let m; try { m = await window.HeedPacks.load(); } catch (e) { return; }
     $('packs-section').hidden = false; const list = $('packs-list'); list.textContent = '';
     for (const p of m.packs) list.appendChild(packCard(p));
-    let seen = false; try { seen = localStorage.getItem('heed-packs-seen') === '1'; } catch (e) {}
-    if (!seen && typeof HTMLDialogElement === 'function') setTimeout(() => packsPopup(m), 1200);
   }
   // After someone has used the basic voice tool, offer the better one once. "Not now" is remembered on this device.
   function offerBetterVoice() {

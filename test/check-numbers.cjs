@@ -34,6 +34,14 @@ assert.match(notes, /different address \(collect@other-domain\.example\)/); asse
 assert.match(notes, /name shown/); assert.ok(r.flagged >= 3); assert.equal(r.facts.find(f => f[0] === 'Passed through')[1], '2 mail servers');
 const good = H.checkHeaders(`Received: from a by b; x\nAuthentication-Results: mx; spf=pass; dkim=pass; dmarc=pass\nFrom: Sam <sam@example.com>\nSubject: Lunch\nMessage-ID: <1@example.com>`);
 assert.equal(good.flagged, 0); assert.match(good.notes.join(' '), /sender checks passed/);
+// Display-name spoofing with a suffix look-alike domain (evilpaypal.com pretending to be paypal.com) must still be caught.
+const spoof = H.checkHeaders(`Received: from a by b; x\nReceived-SPF: fail (mx: domain of evilpaypal.com)\nFrom: "paypal.com" <alert@evilpaypal.com>\nSubject: Verify\nMessage-ID: <2@evilpaypal.com>`);
+assert.match(spoof.notes.join(' '), /name shown/);
+assert.match(spoof.notes.join(' '), /SPF[^.]*: fail/);
+assert.doesNotMatch(spoof.notes.join(' '), /sender checks passed/);
+const perm = H.checkHeaders(`Received: from a by b; x\nAuthentication-Results: mx; spf=permerror\nFrom: Sam <sam@example.com>\nSubject: Test\nMessage-ID: <3@example.com>`);
+assert.match(perm.notes.join(' '), /SPF[^.]*: permerror/);
+assert.doesNotMatch(perm.notes.join(' '), /sender checks passed/);
 for (const junk of ['', 'x', 'From: \u0000‮', 'Received: ' + 'a'.repeat(300000)]) H.checkHeaders(junk);
 
 // Wording: never certain, never a verdict.

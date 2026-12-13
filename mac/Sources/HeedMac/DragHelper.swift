@@ -6,26 +6,48 @@ import SwiftUI
 final class DragHelper {
     static var panel: NSPanel?
     private static var timer: Timer?
+    private static var observer: NSObjectProtocol?
     private static let settings = "com.apple.systempreferences"
 
-    static func close() { timer?.invalidate(); timer = nil; panel?.close(); panel = nil }
+    static func close() {
+        timer?.invalidate(); timer = nil
+        if let o = observer { NSWorkspace.shared.notificationCenter.removeObserver(o); observer = nil }
+        panel?.close(); panel = nil
+    }
 
     /// The card has done its job once the permission is on, or you have moved on from System Settings (its password prompts don't count).
-    static func finished(granted: Bool, seenSettings: Bool, settingsRunning: Bool, front: String?, me: String?) -> Bool {
+    /// Screen Recording never turns on until Heed restarts, so returning to Heed after visiting System Settings also counts as done.
+    static func finished(granted: Bool, seenSettings: Bool, settingsRunning: Bool, front: String?, me: String?, needsRestart: Bool = false) -> Bool {
         if granted { return true }
         guard seenSettings else { return false }
         if !settingsRunning { return true }
         guard let front = front else { return false }
-        return front != settings && front != me && front != "com.apple.SecurityAgent" && front != "com.apple.LocalAuthentication.UIAgent"
+        if front == settings || front == "com.apple.SecurityAgent" || front == "com.apple.LocalAuthentication.UIAgent" { return false }
+        if front == me { return needsRestart }
+        return true
     }
 
     private static func watch(pane: String) {
-        var seen = false, away = 0
+        let needsRestart = pane == "Privacy_ScreenCapture"
+        var seen = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == settings
+        var away = 0, ticks = 0
+        observer = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            if app?.bundleIdentifier == settings { seen = true }
+        }
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
+            ticks += 1
             let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
             if front == settings { seen = true }
-            let done = finished(granted: pane == "Privacy_Microphone" ? Access.microphone : Access.screen, seenSettings: seen,
-                                settingsRunning: !NSRunningApplication.runningApplications(withBundleIdentifier: settings).isEmpty, front: front, me: Bundle.main.bundleIdentifier)
+            let running = !NSRunningApplication.runningApplications(withBundleIdentifier: settings).isEmpty
+            let me = Bundle.main.bundleIdentifier
+            var done = finished(granted: pane == "Privacy_Microphone" ? Access.microphone : Access.screen, seenSettings: seen,
+                                settingsRunning: running, front: front, me: me, needsRestart: needsRestart)
+            // If System Settings never came to the front (for instance, it was already open on another Space), do not leave the card stuck forever.
+            if !done && !seen && ticks >= 5 {
+                let auth = front == "com.apple.SecurityAgent" || front == "com.apple.LocalAuthentication.UIAgent"
+                if !running || (front != nil && front != settings && front != me && !auth) { done = true }
+            }
             away = done ? away + 1 : 0
             if away >= 2 { close() } // twice in a row, so a quick glance elsewhere doesn't lose it
         }

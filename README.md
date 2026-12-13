@@ -141,4 +141,4 @@ Details and license texts are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.
 
 Code is MIT (see [`LICENSE`](LICENSE)). The names and logos are not licensed for reuse; see [`TRADEMARK.md`](TRADEMARK.md).
 
-Made by [StillSentry](https://stillsentry.com), an AntelisLabs product. Short, free explanations of the tricks Heed points out are at [stillsentry.com/learn](https://stillsentry.com/learn/).
+Made by [StillSentry](https://stillsentry.com), an Antelis Labs LLC product. Short, free explanations of the tricks Heed points out are at [stillsentry.com/learn](https://stillsentry.com/learn/).

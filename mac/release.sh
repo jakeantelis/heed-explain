@@ -5,7 +5,7 @@
 #   ./release.sh --sign "Developer ID Application: NAME (TEAMID)" --notary-profile PROFILE
 #                                     Signs with the hardened runtime, notarizes with Apple, staples, and re-checks.
 #
-# Signing and notarizing use the AntelisLabs LLC Developer ID and notary profile. Only run the second form
+# Signing and notarizing use the Antelis Labs LLC Developer ID and notary profile. Only run the second form
 # when the owner has said go. Nothing in this script uploads to GitHub or anywhere else except Apple's notary service in that mode.
 set -e
 cd "$(dirname "$0")"

@@ -73,8 +73,10 @@ enum FileInspector {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
         guard let size = try? handle.seekToEnd() else { return nil }
+        if size == 0 { return (Data(), 0) }
         let want: UInt64 = 4 * 1024 * 1024
-        guard (try? handle.seek(toOffset: size > want ? size - want : 0)) != nil, let tail = try? handle.readToEnd() else { return nil }
+        guard (try? handle.seek(toOffset: size > want ? size - want : 0)) != nil else { return nil }
+        let tail = (try? handle.readToEnd()) ?? Data()
         return (tail, Int(size))
     }
 
@@ -96,14 +98,18 @@ enum FileInspector {
             return Outcome(empty: false, mode: "file", headline: "Heed could not find that file.", blocks: [], limits: limits, summary: nil)
         }
 
+        let hiddenName = hidesCharacters(path)
         var zip: ZipOutcome?
         if ext == "zip", !isDir.boolValue, let part = zipTail(url) { zip = zipCheck?(part.tail, part.size) }
 
         if let zip = zip {
+            if hiddenName {
+                add("Hidden characters in the name", "The name or folder contains invisible characters, which can be used to disguise what a file is.", true)
+            }
             for fact in zip.facts where fact.count == 2 && fact[0] != "Kind of file" { add(fact[0], fact[1], false) }
             for note in zip.notes { add("What to notice", note, false) }
             flagged += zip.flagged
-        } else if signable.contains(ext) && hidesCharacters(path) {
+        } else if signable.contains(ext) && hiddenName {
             add("Hidden characters in the name", "The name or folder contains invisible characters, which can be used to disguise what a file is. Heed did not ask macOS about its signature.", true)
         } else if signable.contains(ext) {
             if ext == "pkg" || ext == "mpkg" {
@@ -112,9 +118,12 @@ enum FileInspector {
                 inspectSigned(path, ext: ext, add: add)
             }
         } else {
+            if hiddenName {
+                add("Hidden characters in the name", "The name or folder contains invisible characters, which can be used to disguise what a file is.", true)
+            }
             add("Kind of file", isDir.boolValue
                 ? "This is a folder or bundle Heed does not know how to read. It only shows where it came from, below."
-                : "Heed does not read inside this kind of file (." + (ext.isEmpty ? "no extension" : ext) + "). Apps, zips, disk images (.dmg) and installers (.pkg) can be checked. It only shows where the file came from, below.", false)
+                : "Heed does not read inside this kind of file " + (ext.isEmpty ? "(no extension)" : "(." + ext + ")") + ". Apps, zips, disk images (.dmg) and installers (.pkg) can be checked. It only shows where the file came from, below.", false)
         }
 
         let h = history(path)
@@ -218,6 +227,10 @@ enum FileInspector {
     private static func inspectInstaller(_ path: String, add: (String, String, Bool) -> Void) {
         // The first line repeats the file's name, which could contain any of the words looked for below.
         let out = run("/usr/sbin/pkgutil", ["--check-signature", path]).split(separator: "\n").drop { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("Status:") }.joined(separator: "\n")
+        if out.isEmpty {
+            add("Could not read this installer", "macOS could not read a signature from this file. It may be damaged or not a real installer.", true)
+            return
+        }
         if out.contains("Status: no signature") {
             add("Not signed", "This installer has no signature, so there is nothing that says who made it. Installers can change your whole Mac, so be especially careful.", true)
             return

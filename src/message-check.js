@@ -29,7 +29,7 @@
     // A request for money from someone writing to you: a large sum, or "I need money". Small everyday amounts are left alone.
     { id: 'money', label: 'Asks you for money', learn: 'attack-spear',
       note: 'Before you send anything, call the person or company on a number you already have. Money sent in a hurry is hard to get back.',
-      re: /\b((?<!\b(?:never|not|don'?t|don’t|won'?t) (?:ever )?)(send|wire|transfer|zelle|venmo|lend|loan)( (me|us|him|her|them))?( (over|the|some))? (([$£€]\s?(\d{1,3}(,\d{3})+|\d{3,}|\d+\s?k\b))|\d+\s?k\b|\d{1,3}(,\d{3})+ (dollars|pounds|euros))|i (really |urgently |just )?need( you to (send|wire|transfer|lend|loan)( me)?)?( (some|the|a (bit|little) of))? (money|cash|funds)\b|i (really |urgently |just )?need ([$£€]\s?\d[\d,]{2,}|[$£€]?\s?\d+\s?k\b)|(can|could|will|would) (you|u) (please |pls )?(send|wire|transfer|lend|loan)( me| us)? (some )?(money|cash|funds)|(send|wire) (me |us )?(some )?money (today|now|asap|right away|urgently|immediately))/gi },
+      re: /\b((?<!\b(?:never|not|don'?t|don’t|won'?t) (?:ever )?)(send|wire|transfer|zelle|venmo|lend|loan)( (me|us|him|her|them))?( (over|the|some))? (([$£€]\s?(\d{1,3}(,\d{3})+|\d{3,}|\d+\s?k\b))|\d+\s?k\b|(\d{1,3}(,\d{3})+|\d{3,}) (dollars|pounds|euros|bucks))|i (really |urgently |just )?need( you to (send|wire|transfer|zelle|venmo|lend|loan)( me)?)?( (some|the|a (bit|little) of))? (money|cash|funds)\b|i (really |urgently |just )?need ([$£€]\s?\d[\d,]{2,}|[$£€]?\s?\d+\s?k\b|\d{3,} (dollars|pounds|euros|bucks))|(can|could|will|would) (you|u) (please |pls )?(send|wire|transfer|lend|loan)( me| us)? (some )?(money|cash|funds)|(send|wire) (me |us )?(some |my )?money (today|now|asap|right away|urgently|immediately))/gi },
     { id: 'newbank', label: 'Money going somewhere new', learn: 'attack-bec',
       note: 'A “safe account” or new bank details sent in a message are a well-known trick. Check by phone, using a number you already have.',
       re: /\b((move|transfer|send) (your |the )?(money|funds|savings|balance) (in)?to (a |the |this )?(new |safe|secure|protected|holding|temporary)\w*( bank)? ?account|(our|my) (bank|account|payment|wiring) (details|information|info|number) (have|has) (now )?(changed|been (changed|updated))|(use|pay into|send (it|payment) to) (our|my|the|this) new (bank )?account|(courier|agent|officer|driver|someone) (will|is going to) (come|pick ?up|collect)[^.]{0,40}\b(cash|money|gold|bank card|your card))\b/gi },
@@ -74,7 +74,7 @@
       re: /\b((?<!\b(?:never|not|dont|don't|don’t|do not)\b[^.]{0,30})(read|tell|give|share|send|forward|reply with) (me |us )?(back )?(the |your )?(\d.?digit )?(verification |security |one.?time |login )?(code|pin|passcode|password)|(verification|security|one.?time|login) code[^.]{0,60}(read|tell|give|share|send|forward|reply)|(confirm|verify|provide|submit|enter) your (account) (number|details|information|info)|(confirm|verify|provide|submit|send|enter) your (medicare|social security|ssn|bank|banking|card|debit card|credit card) (number|details|information|info)\b(?!\s+(ending|that ends)))\b/gi },
     { id: 'person', label: 'Someone you know in trouble', learn: 'attack-spear',
       note: 'Check with the person using a number you already have, not the one in the message.',
-      re: /\b(lost my phone|dropped my phone|this is my new number|my new number|(grandma|grandpa|gran|grandson|granddaughter|mom|mum|dad|your (relative|son|daughter|brother|sister|nephew|niece|cousin|friend))\b[^.]{0,80}\b(jail|arrested|accident|hospital|bail|stranded)|((i'm|i’m|i am|im|we're|we’re|he's|she's|they're) in (a bit of )?trouble|need money (now|fast|today)|need help (now|fast))\b)/gi },
+      re: /\b(lost my phone|dropped my phone|(my phone (broke|is broken|died|stopped working)|broke my phone)[^.?!\n]{0,40}\b(new number|this number|text me|message me)|this is my new number|my new number|(grandma|grandpa|gran|grandson|granddaughter|mom|mum|dad|your (relative|son|daughter|brother|sister|nephew|niece|cousin|friend))\b[^.]{0,80}\b(jail|arrested|accident|hospital|bail|stranded)|((i'm|i’m|i am|im|we're|we’re|he's|she's|they're) in (a bit of )?trouble|need money (now|fast|today)|need help (now|fast))\b)/gi },
     { id: 'delivery', label: 'Delivery or payment trouble', learn: 'attack-phishing',
       note: 'Go to the company’s own app or website by typing it yourself, not through this message.',
       re: /\b(set delivery preferences|(delivery )?address (need|needs|needed) to be (corrected|updated)|address[^.]{0,30}(not detailed|incorrect|incomplete)[^.]{0,40}(updated|corrected|fix)|(package|parcel)\b[^.]{0,100}\b(cannot be delivered|can'?t be delivered|incomplete address|incorrect (house|address)|wrong forwarding address|temporarily suspended|outstanding (tax|balance|fee)|pending (the )?(tax|fee|payment))|(confirm|fill in|update) (the |your )?(correct )?address[^.]{0,40}(deliver|package|parcel)|(package|parcel|delivery|shipment)\b[^.]{0,80}\b(could not|couldn'?t|unable to|failed|on hold|undeliverable|held)|(re-?delivery|customs|shipping) fee|update your (delivery )?address|small (re-?delivery |shipping )?fee)\b/gi },
@@ -182,13 +182,16 @@
       cat.re.lastIndex = 0;
       for (const m of [...text.matchAll(cat.re), ...(EXTRA[cat.id] ? text.matchAll(EXTRA[cat.id]) : [])]) {
         if (phrases.length >= 5) break;
-        const t = m[0].replace(/\s+$/, ''); phrases.push({ text: t, start: m.index, end: m.index + t.length });
+        const t = m[0].replace(/\s+$/, '');
+        const end = m.index + t.length;
+        if (phrases.some(p => (p.start === m.index && p.end === end) || p.text.toLowerCase() === t.toLowerCase())) continue;
+        phrases.push({ text: t, start: m.index, end });
       }
       if (phrases.length) result.matches.push({ id: cat.id, label: cat.label, note: cat.note, learn: cat.learn, phrases });
     }
 
     // Trouble told in the first person ("stuck abroad", "lost my wallet") or "don't tell mom" only counts when money comes into it too.
-    const moneyTalk = result.matches.some(m => m.id === 'money' || m.id === 'pay') || /\b(money|cash|funds|bail|western union|gift ?cards?)\b|[$£€]\s?\d/i.test(text);
+    const moneyTalk = result.matches.some(m => m.id === 'money' || m.id === 'pay') || /\b(money|cash|funds|bail|western union|gift ?cards?|zelle|venmo|cash ?app)\b|[$£€]\s?\d/i.test(text);
     const add = (id, re) => {
       if (result.matches.some(m => m.id === id)) return;
       const phrases = [...text.matchAll(re)].slice(0, 5).map(m => ({ text: m[0], start: m.index, end: m.index + m[0].length }));
@@ -228,7 +231,7 @@
       }
     }
 
-    if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(text)) result.general.push('It contains invisible or control characters, which can make it read differently from how it looks.');
+    if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(text) || /[a-z0-9]\u200d[a-z0-9]/i.test(text)) result.general.push('It contains invisible or control characters, which can make it read differently from how it looks.');
     else if (/[^\x00-\x7f]/.test(text) && /\b[a-z]*[Ѐ-ӿͰ-Ͽ][a-z]*\b/i.test(text)) result.general.push('Some letters are from other alphabets that look like ordinary ones. That can be used to imitate a name.');
     result.pattern = guess(result);
     if (result.truncated) result.general.push('Only the first ' + LIMIT + ' characters were read. The rest was not checked.');

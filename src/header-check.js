@@ -45,17 +45,23 @@
     const note = (s, flag) => { out.notes.push(s); if (flag) out.flagged++; };
 
     if (fd && rpd && fd !== rpd && !rpd.endsWith('.' + fd) && !fd.endsWith('.' + rpd)) note('Replies would go to a different address (' + rp + ') than the one it came from (' + fa + '). Some real services do this, and it is also a way to collect replies somewhere else.', true);
-    if (fn && /[\w-]+\.[a-z]{2,}|@/i.test(fn)) { const shown = (/[\w.+-]+@[\w.-]+|[\w-]+(?:\.[\w-]+)+/.exec(fn) || [''])[0].toLowerCase(); if (shown && fd && !shown.includes(fd) && !fd.endsWith(shown.replace(/^.*@/, ''))) note('The name shown (“' + clip(fn, 60) + '”) looks like an address or website, but the message was sent from ' + fd + '.', true); }
+    if (fn && /[\w-]+\.[a-z]{2,}|@/i.test(fn)) {
+      const shown = (/[\w.+-]+@[\w.-]+|[\w-]+(?:\.[\w-]+)+/.exec(fn) || [''])[0].toLowerCase();
+      const shownDom = shown.replace(/^.*@/, '');
+      const sameDom = fd === shownDom || fd.endsWith('.' + shownDom) || shownDom.endsWith('.' + fd);
+      if (shownDom && fd && !sameDom) note('The name shown (“' + clip(fn, 60) + '”) looks like an address or website, but the message was sent from ' + fd + '.', true);
+    }
     if (fd && rd && fd !== rd && !rd.endsWith('.' + fd) && !fd.endsWith('.' + rd)) note('The technical sending address (' + rd + ') is a different domain from the visible one (' + fd + '). This is common for newsletters and sending services, so on its own it means little.', false);
     const auth = (h['authentication-results'] || []).join(' ') + ' ' + (first('received-spf'));
+    const recSpf = /^\s*(pass|fail|softfail|neutral|none|permerror|temperror)\b/i.exec(first('received-spf'));
     for (const [k, label, bad] of [['spf', 'SPF (is the sending server allowed to send for this domain?)', 'The server that sent this is not one the domain lists as allowed.'], ['dkim', 'DKIM (is the message signed and unchanged?)', 'The message’s signature is missing or did not match.'], ['dmarc', 'DMARC (does the domain’s own policy agree?)', 'The domain’s own policy was not met.']]) {
-      const r = resultOf(auth, k); if (!r) continue;
+      const r = resultOf(auth, k) || (k === 'spf' && recSpf ? recSpf[1].toLowerCase() : ''); if (!r) continue;
       out.facts.push([k.toUpperCase(), r]);
       if (['fail', 'softfail', 'permerror', 'temperror'].includes(r)) note(label + ': ' + r + '. ' + bad, true);
       else if (['none', 'neutral'].includes(r)) note(label + ': ' + r + '. There was nothing to check against.', false);
     }
-    if (!/\b(spf|dkim|dmarc)=/i.test(auth)) note('No results from the sender checks (SPF, DKIM, DMARC) were found in these details. They may have been left out when copying.', false);
-    else if (!out.notes.some(n => /: (fail|softfail|none|neutral)/.test(n))) note('The sender checks passed. That only shows the message was not forged to look like it came from that domain.', false);
+    if (!/\b(spf|dkim|dmarc)=/i.test(auth) && !recSpf) note('No results from the sender checks (SPF, DKIM, DMARC) were found in these details. They may have been left out when copying.', false);
+    else if (!out.notes.some(n => /: (fail|softfail|permerror|temperror|none|neutral)\b/.test(n))) note('The sender checks passed. That only shows the message was not forged to look like it came from that domain.', false);
     if (fd && typeof lookalike === 'function') { try { const l = lookalike(fd); if (l && l.flagged) note('The sending domain ' + (l.site ? '(really ' + l.site + ') ' : '') + 'is worth a second look: ' + l.notes.join(' '), true); } catch (e) {} }
     return out;
   }
