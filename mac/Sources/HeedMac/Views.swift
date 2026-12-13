@@ -69,7 +69,7 @@ struct ContentView: View {
                     .padding(.top, -1)
                 }
             }
-            .padding(.horizontal, inPopover ? 14 : 18).padding(.top, inPopover ? 10 : 32).padding(.bottom, inPopover ? 10 : 12)
+            .padding(.horizontal, inPopover ? 14 : 18).padding(.top, inPopover ? 10 : 28).padding(.bottom, inPopover ? 10 : 12)
         }
         .frame(minWidth: 400, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 640, maxHeight: .infinity)
         .overlay(alignment: .bottomTrailing) { if inPopover { resizeGrip } }
@@ -108,12 +108,12 @@ struct ContentView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Image(nsImage: HeedMark.tile(pixels: 160, fullBleed: true)).resizable().interpolation(.high)
-                .frame(width: 34, height: 34).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1.5) {
-                Text("Heed").font(.system(size: 16.5, weight: .semibold)).tracking(0.3).foregroundColor(Look.ink)
-                Text("Pause. Look closer — by StillSentry").font(.system(size: 11.5)).foregroundColor(Look.muted).lineLimit(1).minimumScaleFactor(0.85)
+        HStack(alignment: .center, spacing: 12) {
+            Image(nsImage: HeedMark.tile(pixels: 192, fullBleed: true)).resizable().interpolation(.high)
+                .frame(width: inPopover ? 40 : 46, height: inPopover ? 40 : 46).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Heed").font(.system(size: inPopover ? 18 : 21, weight: .bold)).tracking(0.2).foregroundColor(Look.ink)
+                Text("Pause. Look closer — by StillSentry").font(.system(size: inPopover ? 11.5 : 12.5)).foregroundColor(Look.muted).lineLimit(1).minimumScaleFactor(0.85)
             }
             Spacer(minLength: 6)
             if canClear && !model.showSetup {
@@ -345,8 +345,8 @@ struct ContentView: View {
 
     private var dropCard: some View {
         Button(action: { showPick = true }) {
-            HStack(spacing: 12) {
-                BobbingIcon(name: "arrow.down.doc.fill", size: 18, reduceMotion: reduceMotion)
+            HStack(spacing: 11) {
+                BobbingIcon(name: "arrow.down.doc.fill", size: 14, reduceMotion: reduceMotion)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Got something that feels off?").font(.system(size: 13.5, weight: .semibold))
                     Text("Drop a screenshot, PDF, email, voice note or download — or click here. Never opened or sent.").font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
@@ -783,9 +783,9 @@ struct ContentView: View {
     private var setupView: some View {
         let extrasOnCount = (model.callAudioOn ? 1 : 0) + (model.nudgeOn ? 1 : 0) + (model.watchDownloadsOn ? 1 : 0) + (model.redirectsOn ? 1 : 0) + (model.domainAgeOn ? 1 : 0)
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                Image(nsImage: HeedMark.tile(pixels: 120, fullBleed: true)).resizable().interpolation(.high).frame(width: 24, height: 24).accessibilityHidden(true)
-                Text(settingsOnly ? "Settings" : "Optional setup").font(.system(size: 16, weight: .semibold)).foregroundColor(Look.ink).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 11) {
+                Image(nsImage: HeedMark.tile(pixels: 128, fullBleed: true)).resizable().interpolation(.high).frame(width: 32, height: 32).accessibilityHidden(true)
+                Text(settingsOnly ? "Settings" : "Optional setup").font(.system(size: 18, weight: .bold)).foregroundColor(Look.ink).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 4)
             }
             if settingsOnly {
