@@ -441,7 +441,9 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLi
     if CommandLine.arguments.contains("--setup") { model.showSetup = true }
     if CommandLine.arguments.contains("--privacy") { model.showPrivacy = true }
     if CommandLine.arguments.contains("--listening") { model.listening = true; model.micLevel = 0.72 }
-    let root: AnyView = CommandLine.arguments.contains("--why") ? AnyView(WhyView()) : CommandLine.arguments.contains("--about") ? AnyView(AboutView()) : AnyView(ContentView(model: model, settingsOnly: CommandLine.arguments.contains("--settings"), inPopover: CommandLine.arguments.contains("--panel")))
+    let isSettings = CommandLine.arguments.contains("--settings") || CommandLine.arguments.contains("--settings-extras")
+    let initTab = CommandLine.arguments.contains("--settings-extras") ? 1 : 0
+    let root: AnyView = CommandLine.arguments.contains("--why") ? AnyView(WhyView()) : CommandLine.arguments.contains("--about") ? AnyView(AboutView()) : AnyView(ContentView(model: model, settingsOnly: isSettings, initialSettingsTab: initTab, inPopover: CommandLine.arguments.contains("--panel")))
     let host = NSHostingView(rootView: root)
     host.appearance = NSAppearance(named: .darkAqua)
     var size = NSSize(width: 500, height: 760)

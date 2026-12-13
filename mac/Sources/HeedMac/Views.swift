@@ -5,12 +5,18 @@ import AVFoundation
 struct ContentView: View {
     @AppStorage("screenAsked") private var screenAsked = false
     @State private var dropping = false
-    @State private var showExtras = false
+    @State private var settingsTab = 0
     @ObservedObject var model: Model
     /// True in the Settings window, which shows only the setup rows.
     var settingsOnly = false
     /// True in the small panel under the menu bar icon, which gets an "open in a window" button.
     var inPopover = false
+    init(model: Model, settingsOnly: Bool = false, initialSettingsTab: Int = 0, inPopover: Bool = false) {
+        self.model = model
+        self.settingsOnly = settingsOnly
+        self.inPopover = inPopover
+        self._settingsTab = State(initialValue: initialSettingsTab)
+    }
     @State private var draft = ""
     @State private var pending = ""      // just sent, while the three dots show
     @State private var showWhy = false
@@ -54,12 +60,18 @@ struct ContentView: View {
                     if model.showSetup { setupView } else if model.showAfter { afterView } else { privacyView }
                 } else {
                     conversation
-                    HStack(spacing: 8) { PauseButton(); TrainingPill() }.frame(maxWidth: .infinity)
                     chips
                     composer
+                    HStack(spacing: 6) {
+                        PauseButton()
+                        Text("·").font(.system(size: 11)).foregroundColor(Look.muted.opacity(0.5)).accessibilityHidden(true)
+                        TrainingPill()
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, -2)
                 }
             }
-            .padding(.horizontal, inPopover ? 14 : 16).padding(.top, inPopover ? 10 : 34).padding(.bottom, inPopover ? 12 : 16)
+            .padding(.horizontal, inPopover ? 14 : 16).padding(.top, inPopover ? 10 : 34).padding(.bottom, inPopover ? 10 : 12)
         }
         .frame(minWidth: 400, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 760, maxHeight: .infinity)
         .overlay(alignment: .bottomTrailing) { if inPopover { resizeGrip } }
@@ -294,17 +306,17 @@ struct ContentView: View {
 
     private var dropCard: some View {
         Button(action: { showPick = true }) {
-            HStack(spacing: 14) {
-                BobbingIcon(name: "arrow.down.doc.fill", size: 20, reduceMotion: reduceMotion)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Drop a picture, PDF, voice note or download").font(.system(size: 13, weight: .semibold))
-                    Text("Or click for more ways. It is never opened or run.").font(.system(size: 11.5)).foregroundColor(Look.muted)
+            HStack(spacing: 13) {
+                BobbingIcon(name: "arrow.down.doc.fill", size: 19, reduceMotion: reduceMotion)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Got something that feels off?").font(.system(size: 13.5, weight: .semibold))
+                    Text("Drop a picture, PDF, email, voice note or download — or click for more ways. Never opened or sent.").font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(12).contentShape(Rectangle())
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.02)))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [6, 5])))
+            .padding(13).contentShape(Rectangle())
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.03)))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [6, 5])))
         }
         .buttonStyle(.plain).disabled(model.busy).accessibilityLabel("Drop a file here, or click for ways to add one")
         .popover(isPresented: $showPick, arrowEdge: .bottom) { pickView }
@@ -460,14 +472,8 @@ struct ContentView: View {
     }
 
     @ViewBuilder private var welcome: some View {
-        bubble {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Got something that feels off?").font(.system(size: 14, weight: .semibold))
-                Text("Type or paste it below, or drop a file anywhere. I’ll point out what to notice.").font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-            }
-        }
         dropCard
-        Text("TRY ONE").font(.system(size: 11, weight: .semibold)).tracking(1.4).foregroundColor(Look.accent).padding(.top, 2)
+        Text("TRY ONE").font(.system(size: 11, weight: .semibold)).tracking(1.4).foregroundColor(Look.accent).padding(.top, 4)
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
             ForEach(Array(HeedExamples.all.enumerated()), id: \.offset) { n, ex in
                 ExampleCard(icon: ["building.columns", "shippingbox", "person.wave.2"][n % 3], title: ex.title, detail: "Made-up message") { model.note = ""; model.showHelp = false; model.text = ex.text; model.check() }
@@ -580,114 +586,115 @@ struct ContentView: View {
     }
 
     private var setupView: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let extrasOnCount = (model.callAudioOn ? 1 : 0) + (model.nudgeOn ? 1 : 0) + (model.watchDownloadsOn ? 1 : 0) + (model.redirectsOn ? 1 : 0) + (model.domainAgeOn ? 1 : 0)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 9) {
+                Image(nsImage: HeedMark.tile(pixels: 96)).resizable().interpolation(.high).frame(width: 24, height: 24).accessibilityHidden(true)
+                Text(settingsOnly ? "Settings" : "Optional setup").font(.system(size: 16, weight: .semibold)).foregroundColor(Look.ink).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 4)
+            }
+            if settingsOnly {
+                Picker("Settings section", selection: $settingsTab) {
+                    Text("General").tag(0)
+                    Text(extrasOnCount > 0 ? "Privacy & Extras (\(extrasOnCount) on)" : "Privacy & Extras").tag(1)
+                }
+                .pickerStyle(.segmented).labelsHidden()
+            } else {
+                Text("Heed works without any of these. Turn on only what you want. Everything stays on this Mac.")
+                    .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+            }
             MoreBelow {
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 9) {
-                        Image(nsImage: HeedMark.tile(pixels: 96)).resizable().interpolation(.high).frame(width: 24, height: 24).accessibilityHidden(true)
-                        Text(settingsOnly ? "Settings" : "Optional setup").font(.system(size: 16, weight: .semibold)).foregroundColor(Look.ink).accessibilityAddTraits(.isHeader)
-                    }
-                    Text("Heed works without any of these. Turn on only what you want. Everything stays on this Mac, and you can switch each one off again in System Settings.")
-                        .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-
-                    sectionLabel("Permissions & speech")
-                    setupRow("magnifyingglass", "Look at part of my screen", "Lets Heed read a box you draw on the screen, once, and keep nothing.", ok: model.screenOK, action: "Turn on") {
-                        screenAsked = true
-                        if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
-                    }
-                    if !model.screenOK && screenAsked {
-                        HStack(spacing: 10) {
-                            Text("Switched it on in System Settings? Heed needs to restart once.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 8)
-                            Button("Restart Heed") { Access.restart() }.buttonStyle(HeedButton(compact: true))
+                    if !settingsOnly || settingsTab == 0 {
+                        sectionLabel("Permissions & speech")
+                        setupRow("magnifyingglass", "Look at part of my screen", "Lets Heed read a box you draw on the screen, once, and keep nothing.", ok: model.screenOK, action: "Turn on") {
+                            screenAsked = true
+                            if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
                         }
-                        .padding(.horizontal, 13).padding(.top, -4)
-                    }
-                    if SpeechEngine.supportsOnDevice {
-                        setupRow("mic", "Listen live", "Lets Heed hear a call or voicemail through the microphone and write it down. Nothing is saved.", ok: model.micOK, action: Access.microphoneAsked ? "Open Settings" : "Turn on") {
-                            if Access.microphoneAsked { Access.openMicrophoneSettings() }
-                            else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
-                        }
-                        HStack(alignment: .center, spacing: 12) {
-                            Image(systemName: "globe").font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("Listen live language").font(.system(size: 13.5, weight: .semibold))
-                                Text("On-device speech language for calls and voice notes.").font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                        if !model.screenOK && screenAsked {
+                            HStack(spacing: 10) {
+                                Text("Switched it on in System Settings? Heed needs to restart once.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 8)
+                                Button("Restart Heed") { Access.restart() }.buttonStyle(HeedButton(compact: true))
                             }
-                            Spacer(minLength: 8)
-                            Picker("Speech language", selection: $model.speechLocaleId) {
-                                ForEach(SpeechEngine.localeOptions, id: \.id) { opt in
-                                    Text(opt.name).tag(opt.id)
+                            .padding(.horizontal, 13).padding(.top, -4)
+                        }
+                        if SpeechEngine.supportsOnDevice {
+                            setupRow("mic", "Listen live", "Lets Heed hear a call or voicemail through the microphone and write it down. Nothing is saved.", ok: model.micOK, action: Access.microphoneAsked ? "Open Settings" : "Turn on") {
+                                if Access.microphoneAsked { Access.openMicrophoneSettings() }
+                                else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
+                            }
+                            HStack(alignment: .center, spacing: 12) {
+                                Image(systemName: "globe").font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Listen live language").font(.system(size: 13.5, weight: .semibold))
+                                    Text("On-device speech language for calls and voice notes.").font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                                 }
+                                Spacer(minLength: 8)
+                                Picker("Speech language", selection: $model.speechLocaleId) {
+                                    ForEach(SpeechEngine.localeOptions, id: \.id) { opt in
+                                        Text(opt.name).tag(opt.id)
+                                    }
+                                }
+                                .labelsHidden().frame(width: 148)
                             }
-                            .labelsHidden().frame(width: 148)
+                            .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
+                            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
+                        } else {
+                            setupRow("mic", "Listen live", "On-device speech recognition isn’t available on this Mac. Enable Dictation in System Settings, Keyboard, or use the rest of Heed.", ok: false, action: "Unavailable") {}
+                                .disabled(true)
+                        }
+
+                        sectionLabel("Window & display")
+                        sizePicker
+                        toggleRow("textformat.size", "Easy reading", "Bigger words, and only the first three things.", $model.easyOn)
+                        if settingsOnly {
+                            toggleRow("pin", "Keep window on top", "Floats the Heed window above Mail or your browser while checking messages.", $model.keepOnTop)
+                            toggleRow("dock.rectangle", "Show Heed in the Dock", "Keep it in the Dock even when the window is closed.", $model.dockOn)
+                            toggleRow("menubar.rectangle", "Start quietly in menu bar", "Launch in the menu bar without popping open the full window until you click Heed.", $model.startQuietly)
+                            toggleRow("power", "Open Heed when I log in", "So it is already there when something feels off.", $model.loginOn)
+                        }
+                    }
+
+                    if settingsOnly && settingsTab == 1 {
+                        sectionLabel("Privacy")
+                        HStack(alignment: .center, spacing: 12) {
+                            Image(systemName: "timer").font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Auto-clear when idle").font(.system(size: 13.5, weight: .semibold))
+                                Text("Wipes checked text and results automatically after inactivity so sensitive messages don’t stay on screen.").font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 8)
+                            Picker("Auto-clear when idle", selection: $model.autoClearMinutes) {
+                                Text("Off").tag(0)
+                                Text("5 min").tag(5)
+                                Text("10 min").tag(10)
+                                Text("30 min").tag(30)
+                            }
+                            .labelsHidden().frame(width: 96)
                         }
                         .padding(13).frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
                         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
-                    } else {
-                        setupRow("mic", "Listen live", "On-device speech recognition isn’t available on this Mac. Enable Dictation in System Settings, Keyboard, or use the rest of Heed.", ok: false, action: "Unavailable") {}
-                            .disabled(true)
-                    }
 
-                    sectionLabel("Window & display")
-                    sizePicker
-                    toggleRow("textformat.size", "Easy reading", "Bigger words, and only the first three things.", $model.easyOn)
-                    toggleRow("pin", "Keep window on top", "Floats the Heed window above Mail or your browser while checking messages.", $model.keepOnTop)
-                    toggleRow("dock.rectangle", "Show Heed in the Dock", "Keep it in the Dock even when the window is closed.", $model.dockOn)
-                    toggleRow("menubar.rectangle", "Start quietly in menu bar", "Launch in the menu bar without popping open the full window until you click Heed.", $model.startQuietly)
-                    toggleRow("power", "Open Heed when I log in", "So it is already there when something feels off.", $model.loginOn)
+                        sectionLabel("Optional helpers (off by default)")
+                        toggleRow("arrow.down.circle", "Watch Downloads for new files", "Notifies you with a blue dot when a new installer, zip, PDF, Office doc, or script lands in Downloads. Click to check it without opening it. Existing files are ignored. If StillSentry’s new-download check is already on, you only need one.", $model.watchDownloadsOn)
+                        toggleRow("phone.arrow.down.left", "Listen to a call (the other side)", SpeechEngine.supportsOnDevice ? "Writes down the sound playing on this Mac, like the other person on a call. Needs Screen Recording. Nothing is saved or sent. Some places have rules about recording calls, so tell the people you talk to." : "On-device speech recognition isn’t available on this Mac.", $model.callAudioOn)
+                            .disabled(!SpeechEngine.supportsOnDevice)
+                        toggleRow("doc.on.clipboard", "Nudge me about copied text", "While this is on, Heed looks at text you copy, on this Mac, and tells you with a notification and a blue dot on its menu bar icon when it mentions money, codes or a look-alike link. Nothing is saved or sent. If macOS keeps asking about it, turn this off.", $model.nudgeOn)
+                        toggleRow("arrow.triangle.turn.up.right.diamond", "Show where a link goes", "A button that follows a link's redirects and shows each stop, without opening the page. It does contact the site, only when you press it.", $model.redirectsOn)
+                        toggleRow("calendar.badge.clock", "Check how old a site is (RDAP)", "Adds a button on links to look up public domain registration age via rdap.org. Contacts the registry only when you press it, and never sends your message.", $model.domainAgeOn)
 
-                    sectionLabel("Privacy & shortcuts")
-                    HStack(alignment: .center, spacing: 12) {
-                        Image(systemName: "timer").font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Auto-clear when idle").font(.system(size: 13.5, weight: .semibold))
-                            Text("Wipes checked text and results automatically after inactivity so sensitive messages don’t stay on screen.").font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 8)
-                        Picker("Auto-clear when idle", selection: $model.autoClearMinutes) {
-                            Text("Off").tag(0)
-                            Text("5 min").tag(5)
-                            Text("10 min").tag(10)
-                            Text("30 min").tag(30)
-                        }
-                        .labelsHidden().frame(width: 96)
-                    }
-                    .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
-                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
-                    shortcutsCard
-                    let extrasOnCount = (model.callAudioOn ? 1 : 0) + (model.nudgeOn ? 1 : 0) + (model.watchDownloadsOn ? 1 : 0) + (model.redirectsOn ? 1 : 0) + (model.domainAgeOn ? 1 : 0)
-                    DisclosureGroup(isExpanded: $showExtras) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            toggleRow("arrow.down.circle", "Watch Downloads for new files", "Notifies you with a blue dot when a new installer, zip, PDF, Office doc, or script lands in Downloads. Click to check it without opening it. Existing files are ignored. If StillSentry’s new-download check is already on, you only need one.", $model.watchDownloadsOn)
-                            toggleRow("phone.arrow.down.left", "Listen to a call (the other side)", SpeechEngine.supportsOnDevice ? "Writes down the sound playing on this Mac, like the other person on a call. Needs Screen Recording. Nothing is saved or sent. Some places have rules about recording calls, so tell the people you talk to." : "On-device speech recognition isn’t available on this Mac.", $model.callAudioOn)
-                                .disabled(!SpeechEngine.supportsOnDevice)
-                            toggleRow("doc.on.clipboard", "Nudge me about copied text", "While this is on, Heed looks at text you copy, on this Mac, and tells you with a notification and a blue dot on its menu bar icon when it mentions money, codes or a look-alike link. Nothing is saved or sent. If macOS keeps asking about it, turn this off.", $model.nudgeOn)
-                            toggleRow("arrow.triangle.turn.up.right.diamond", "Show where a link goes", "A button that follows a link's redirects and shows each stop, without opening the page. It does contact the site, only when you press it.", $model.redirectsOn)
-                            toggleRow("calendar.badge.clock", "Check how old a site is (RDAP)", "Adds a button on links to look up public domain registration age via rdap.org. Contacts the registry only when you press it, and never sends your message.", $model.domainAgeOn)
-                        }.padding(.top, 10)
-                    } label: {
-                        HStack(spacing: 8) {
-                            Text("Extras (off unless you turn them on)").font(.system(size: 13, weight: .semibold)).foregroundColor(Look.accent)
-                            if extrasOnCount > 0 {
-                                Text("\(extrasOnCount) on")
-                                    .font(.system(size: 10.5, weight: .semibold))
-                                    .foregroundColor(Color(red: 0.42, green: 0.58, blue: 1))
-                                    .padding(.horizontal, 7).padding(.vertical, 2)
-                                    .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.20)))
-                            }
-                        }
-                    }
-                    .tint(Look.accent)
-                    if settingsOnly {
+                        sectionLabel("Shortcuts & reset")
+                        shortcutsCard
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Clear or remove").font(.system(size: 13, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
                             Text("Heed keeps no history of what you check. These clear its settings and cache.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                             HStack(spacing: 8) {
                                 Button("Reset Heed…") { Cleanup.askReset() }.buttonStyle(HeedButton(compact: true))
                                 Button("Uninstall Heed…") { Cleanup.askUninstall() }.buttonStyle(HeedButton(compact: true))
+                                Spacer()
+                                Button("About Heed") { NotificationCenter.default.post(name: .heedAbout, object: nil) }.buttonStyle(HeedButton(compact: true))
                             }
                         }
                     }
@@ -696,6 +703,9 @@ struct ContentView: View {
             .frame(maxHeight: .infinity)
             Rectangle().fill(Look.line).frame(height: 1)
             HStack {
+                if settingsOnly {
+                    Text("Everything stays on this Mac.").font(.system(size: 11.5)).foregroundColor(Look.muted)
+                }
                 Spacer()
                 Button(settingsOnly ? "Done" : "Continue to Heed") {
                     UserDefaults.standard.set(true, forKey: "heed-setup-seen")
@@ -709,7 +719,6 @@ struct ContentView: View {
         .onAppear {
             model.refreshAccess()
             if model.screenOK { screenAsked = false }
-            if model.callAudioOn || model.nudgeOn || model.watchDownloadsOn || model.redirectsOn || model.domainAgeOn { showExtras = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refreshAccess()
@@ -841,7 +850,7 @@ struct ContentView: View {
         .frame(maxHeight: .infinity)
     }
 
-    /// Everything is in plain sight: one row of small labeled buttons, no menu to open.
+    /// Everything is in plain sight: 6 roomy labeled buttons, no crowding. (About stays in the Heed menu & Settings.)
     private var footer: some View {
         HStack(spacing: 0) {
             FootButton(icon: model.askCopied ? "checkmark" : "person.2", title: model.askCopied ? "Copied" : "Ask a friend", help: "Copy a note for someone you trust") { model.copyAskNote() }
@@ -853,7 +862,6 @@ struct ContentView: View {
                 .popover(isPresented: $showWhy, arrowEdge: .bottom) { WhyView() }
             FootButton(icon: "gearshape", title: "Settings", help: "Settings (Command-comma)") { NotificationCenter.default.post(name: .heedOpenSettings, object: nil) }
                 .disabled(model.showSetup)
-            FootButton(icon: "info.circle", title: "About", help: "About Heed") { NotificationCenter.default.post(name: .heedAbout, object: nil) }
         }
     }
 }

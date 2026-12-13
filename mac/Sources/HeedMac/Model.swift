@@ -788,6 +788,7 @@ final class Model: ObservableObject {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(note, forType: .string)
         askCopied = true
+        if self.note.isEmpty { self.note = "Copied a note for someone you trust — paste it into Messages, Mail, or chat." }
         askGen += 1; let gen = askGen
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if self.askGen == gen { self.askCopied = false } }
         announce("Note copied. Send it to someone you trust.")
