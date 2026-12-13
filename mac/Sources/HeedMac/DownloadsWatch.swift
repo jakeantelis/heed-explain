@@ -6,7 +6,7 @@ final class DownloadsWatch {
     static let watchedExtensions: Set<String> = [
         "dmg", "pkg", "mpkg", "app", "zip",
         "docm", "xlsm", "pptm", "docx", "xlsx", "pptx",
-        "pdf", "webloc", "url", "html", "htm", "ics",
+        "pdf", "rtf", "webloc", "url", "html", "htm", "svg", "ics",
         "command", "sh", "zsh", "scpt", "applescript", "mobileconfig"
     ]
     private static let tempExtensions: Set<String> = ["download", "crdownload", "part", "tmp", "opdownload"]
@@ -19,7 +19,7 @@ final class DownloadsWatch {
     private let queue = DispatchQueue(label: "heed.downloads-watch")
 
     init(folder: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads"), onNewFile: @escaping (URL) -> Void) {
-        self.folder = folder
+        self.folder = folder.resolvingSymlinksInPath().standardizedFileURL
         self.onNewFile = onNewFile
     }
 
@@ -55,6 +55,9 @@ final class DownloadsWatch {
         known = current
         for name in added where Self.shouldAlert(name: name) {
             let url = folder.appendingPathComponent(name)
+            // Keep symlinks visible to FileInspector (never follow outside ~/Downloads automatically)
+            let parentResolved = url.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL
+            guard parentResolved.path == folder.path else { continue }
             DispatchQueue.main.async { self.onNewFile(url) }
             break // one calm alert at a time
         }

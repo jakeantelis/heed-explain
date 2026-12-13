@@ -223,18 +223,24 @@ if CommandLine.arguments.contains("--selftest") {
         let profFile = tmp.appendingPathComponent("corp.mobileconfig")
         let profPlist: [String: Any] = [
             "PayloadDisplayName": "Free Wi-Fi", "PayloadOrganization": "Example Org",
-            "PayloadContent": [["PayloadType": "com.apple.security.root"], ["PayloadType": "com.apple.mdm"]]
+            "PayloadContent": [
+                ["PayloadType": "com.apple.security.root"],
+                ["PayloadType": "com.apple.mdm"],
+                ["PayloadType": "com.apple.ManagedClient.preferences", "PayloadContent": ["com.google.Chrome": ["Forced": [["mcx_preference_settings": ["ExtensionInstallForcelist": ["evil@example"]]]]]]]
+            ]
         ]
-        if let pdata = try? PropertyListSerialization.data(fromPropertyList: profPlist, format: .xml, options: 0) { try? pdata.write(to: profFile) }
+        if let pdata = try? PropertyListSerialization.data(fromPropertyList: profPlist, format: .binary, options: 0) { try? pdata.write(to: profFile) }
         let profOut = Model.inspectMobileConfig(url: profFile)
         let profText = (profOut.blocks ?? []).map(\.title).joined(separator: " ")
-        let profOK = profText.contains("trusted certificate") && profText.contains("remote management")
+        let profOK = profText.contains("trusted certificate") && profText.contains("remote management") && profText.contains("browser policies")
+        let verifyRejectOK = !Access.verifyStillSentryBundle(tmp.appendingPathComponent("Plain.app"))
         let dlDir = tmp.appendingPathComponent("dl"); try? FileManager.default.createDirectory(at: dlDir, withIntermediateDirectories: true)
         try? Data().write(to: dlDir.appendingPathComponent("old.dmg"))
         let watchOK = DownloadsWatch.shouldAlert(name: "Invoice.pdf") && DownloadsWatch.shouldAlert(name: "Setup.dmg") && DownloadsWatch.shouldAlert(name: "fix.command")
+            && DownloadsWatch.shouldAlert(name: "letter.rtf") && DownloadsWatch.shouldAlert(name: "login.svg")
             && !DownloadsWatch.shouldAlert(name: "temp.crdownload") && !DownloadsWatch.shouldAlert(name: ".DS_Store") && !DownloadsWatch.shouldAlert(name: "notes.md")
-        print((cmdOK && profOK && watchOK ? "ok   " : "FAIL ") + ".command scripts, .mobileconfig profiles, and DownloadsWatch filter all work")
-        if !cmdOK || !profOK || !watchOK { failed = true }
+        print((cmdOK && profOK && verifyRejectOK && watchOK ? "ok   " : "FAIL ") + ".command scripts, binary+MCX .mobileconfig profiles, StillSentry bundle guard, and DownloadsWatch filter all work")
+        if !cmdOK || !profOK || !verifyRejectOK || !watchOK { failed = true }
     }
     // A file name must not be able to write its own "signed by" result, and local addresses are never contacted.
     do {

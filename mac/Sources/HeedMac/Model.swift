@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import AVFoundation
+import Security
 import ServiceManagement
 
 extension Notification.Name {
@@ -31,15 +32,32 @@ enum Access {
     static var microphoneAsked: Bool { AVCaptureDevice.authorizationStatus(for: .audio) != .notDetermined }
     static func openScreenSettings() { DragHelper.show(pane: "Privacy_ScreenCapture", label: "Screen Recording") }
     static func openMicrophoneSettings() { DragHelper.show(pane: "Privacy_Microphone", label: "Microphone") }
-    /// StillSentry (Heed's sibling Mac guard) if installed locally. Read-only check; never opens unless clicked.
+    /// Verifies a candidate StillSentry bundle is a real directory (not a symlink) signed by Antelis Labs LLC (6G8C59T679).
+    static func verifyStillSentryBundle(_ url: URL) -> Bool {
+        var st = stat()
+        guard lstat(url.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFDIR else { return false }
+        var code: SecStaticCode?
+        var req: SecRequirement?
+        let rule = #"anchor apple generic and identifier "com.antelislabs.stillsentry" and certificate leaf[subject.OU] = "6G8C59T679""# as CFString
+        guard SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess, let staticCode = code,
+              SecRequirementCreateWithString(rule, [], &req) == errSecSuccess, let requirement = req else { return false }
+        return SecStaticCodeCheckValidity(staticCode, SecCSFlags(rawValue: kSecCSDoNotValidateResources), requirement) == errSecSuccess
+    }
+    /// StillSentry (Heed's sibling Mac guard) if installed and verified locally. Read-only check; never opens unless clicked.
     static var stillSentryAppURL: URL? {
-        if let u = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.antelislabs.stillsentry") { return u }
-        let fallback = URL(fileURLWithPath: "/Applications/StillSentry.app")
-        return FileManager.default.fileExists(atPath: fallback.path) ? fallback : nil
+        var candidates: [URL] = [URL(fileURLWithPath: "/Applications/StillSentry.app")]
+        if let u = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.antelislabs.stillsentry"), !candidates.contains(u) {
+            candidates.append(u)
+        }
+        return candidates.first(where: verifyStillSentryBundle)
     }
     static func openStillSentry() {
         guard let url = stillSentryAppURL else { return }
-        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        if let deepLink = URL(string: "stillsentry://open/wiretaps") {
+            NSWorkspace.shared.open([deepLink], withApplicationAt: url, configuration: NSWorkspace.OpenConfiguration())
+        } else {
+            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        }
     }
     /// Starts a fresh copy of Heed so a new Screen Recording permission takes effect, then quits this one.
     static func restart() {
@@ -432,9 +450,25 @@ final class Model: ObservableObject {
             return Outcome(empty: false, mode: "file", headline: "Heed could not read this configuration profile.", blocks: [Block(title: "Unreadable profile", body: "The file may be damaged or empty.")], limits: limits, summary: nil)
         }
         try? handle.close()
-        // Signed .mobileconfig files wrap the XML plist in CMS bytes; slice directly on Data to preserve UTF-8.
+        // Signed .mobileconfig files may wrap XML or binary plist bytes inside CMS/DER. Unwrap with Apple's CMSDecoder first.
         var plistData = data
-        if let start = data.range(of: Data("<?xml".utf8)) ?? data.range(of: Data("<plist".utf8)),
+        var decoder: CMSDecoder?
+        if CMSDecoderCreate(&decoder) == errSecSuccess, let dec = decoder {
+            let status = data.withUnsafeBytes { buf -> OSStatus in
+                guard let base = buf.baseAddress else { return errSecParam }
+                let s1 = CMSDecoderUpdateMessage(dec, base, buf.count)
+                return s1 == errSecSuccess ? CMSDecoderFinalizeMessage(dec) : s1
+            }
+            if status == errSecSuccess {
+                var unwrapped: CFData?
+                if CMSDecoderCopyContent(dec, &unwrapped) == errSecSuccess, let cf = unwrapped {
+                    let content = cf as Data
+                    if !content.isEmpty { plistData = content }
+                }
+            }
+        }
+        if plistData == data,
+           let start = data.range(of: Data("<?xml".utf8)) ?? data.range(of: Data("<plist".utf8)),
            let end = data.range(of: Data("</plist>".utf8), options: .backwards),
            start.lowerBound < end.upperBound {
             plistData = data.subdata(in: start.lowerBound..<end.upperBound)
@@ -461,6 +495,26 @@ final class Model: ObservableObject {
         }
         if types.contains(where: { $0.contains("dns") || $0.contains("proxy") || $0.contains("vpn") || $0.contains("webcontent-filter") }) {
             blocks.append(Block(title: "Changes your network, DNS, proxy, or VPN", body: "This profile can route your internet traffic through another server. Do not install unless you expect it from a trusted provider.")); flagged += 1
+        }
+        func hasMCXBrowserForce(_ obj: Any, depth: Int = 0) -> Bool {
+            guard depth < 8 else { return false }
+            if let d = obj as? [String: Any] {
+                for (k, v) in d {
+                    let lk = k.lowercased()
+                    if lk == "extensioninstallforcelist" || lk == "extensionsettings" || lk == "com.google.chrome" || lk == "com.brave.browser" || lk == "com.microsoft.edge" || lk == "com.apple.safari" {
+                        return true
+                    }
+                    if hasMCXBrowserForce(v, depth: depth + 1) { return true }
+                }
+            } else if let arr = obj as? [Any] {
+                return arr.contains { hasMCXBrowserForce($0, depth: depth + 1) }
+            }
+            return false
+        }
+        let hasBrowserPolicy = types.contains(where: { $0.contains("managedclient.preferences") || $0.contains("google.chrome") || $0.contains("microsoft.edge") || $0.contains("brave.browser") })
+            || payloads.contains { hasMCXBrowserForce($0) }
+        if hasBrowserPolicy {
+            blocks.append(Block(title: "Changes browser policies or forces extensions", body: "This profile modifies browser management settings (such as forced extensions or locked search/homepage settings). Malicious profiles often use this to hijack Chrome, Safari, or Edge.")); flagged += 1
         }
         if flagged == 0 {
             blocks.append(Block(title: "Changes Mac settings if installed", body: "Configuration profiles change system settings in System Settings. Only install profiles from someone you trust.")); flagged = 1
