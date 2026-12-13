@@ -1,0 +1,34 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: Engine, web & MCP tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+  mac:
+    name: Mac app build & selftest
+    # Runs on manual trigger while private (macOS runners use 10x private minutes);
+    # switch to always-on once the repository is public.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Heed.app and run selftest
+        run: |
+          cd mac
+          ./make-app.sh
+          dist/Heed.app/Contents/MacOS/Heed --selftest

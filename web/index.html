@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Heed: Pause. Look closer.</title>
-<meta name="description" content="Paste a message, link or Terminal command, or drop a photo, voice note or zip, and Heed points out what to notice, in plain words. It reads on your device. Nothing is run, sent or saved.">
+<meta name="description" content="Paste a message, link or Terminal command, or drop a photo, email, Office doc, shortcut, HTML page, calendar invite, voice note or zip. Heed reads it on your device and points out what to notice, in plain words. Nothing is run, sent or saved.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; font-src 'self'; worker-src 'self' blob:; manifest-src 'self'; connect-src 'self' https://packs.stillsentry.com; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -34,11 +34,11 @@
     <div class="card input-card" id="dropzone">
       <label for="cmd" class="sr" id="label">Paste a message, link or command</label>
       <textarea id="cmd" spellcheck="false" autocomplete="off" autocapitalize="off" rows="4" placeholder="Paste a message, link or Terminal command…"></textarea>
-      <div class="drop-hint" aria-hidden="true">Drop a photo, voice note or zip here</div>
+      <div class="drop-hint" aria-hidden="true">Drop a photo, email (.eml), Office doc, voice note, shortcut, HTML, calendar invite or zip here</div>
       <div class="actions">
-        <button id="pick" class="btn primary" type="button">Choose a photo, voice note or zip</button>
+        <button id="pick" class="btn primary" type="button">Choose a file (photo, email, doc, zip…)</button>
         <button id="mic" class="btn quiet" type="button">Listen with the microphone</button>
-        <input id="file" type="file" accept="image/*,audio/*,.m4a,.mp3,.wav,.heic,.zip,application/zip" hidden>
+        <input id="file" type="file" accept="image/*,audio/*,.m4a,.mp3,.wav,.heic,.zip,application/zip,.docx,.docm,.xlsx,.xlsm,.pptx,.pptm,.odt,.eml,.txt,.webloc,.url,.html,.htm,.ics" hidden>
         <button id="clear" class="btn quiet" type="button">Clear</button>
         <span id="mic-note" class="mic-note" role="status" aria-live="polite"></span>
         <span class="spacer"></span>
@@ -115,11 +115,11 @@
     </section>
   </section>
 
-  <section class="bigger" aria-label="The StillSentry Mac app">
+  <section class="bigger" aria-label="The Mac apps">
     <div>
-      <p class="kicker">Heed checks something you were sent.</p>
+      <p class="kicker">Heed checks something you were sent — on the web or in the free Mac app.</p>
       <h2>Want help keeping watch on your whole Mac?</h2>
-      <p>The StillSentry Mac app is the bigger tool: it shows what’s on your computer and what has access to it. It’s free and coming soon.</p>
+      <p>The Heed Mac app adds PDF reading, live calls, download signatures and <strong>Control-Option-H</strong> from any app. And the sibling <strong>StillSentry</strong> Mac app watches what’s already on your computer and what has access to your mic, camera and screen.</p>
     </div>
     <a class="btn primary" href="https://stillsentry.com">See StillSentry <span aria-hidden="true">→</span></a>
   </section>

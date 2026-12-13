@@ -363,8 +363,93 @@
     finish(limits, TITLES[mode]);
   }
 
+  function readWebShortcut(text, ext) {
+    if (ext === 'webloc') {
+      const m = /<key>\s*URL\s*<\/key>\s*<string>([^<]{1,4000})<\/string>/i.exec(text);
+      if (m) return m[1].trim();
+    }
+    for (const line of text.replace(/\r/g, '').split('\n')) {
+      const t = line.trim();
+      if (/^url=/i.test(t) && t.length > 4) return t.slice(4).trim().slice(0, 4000);
+    }
+    return '';
+  }
+
+  function readCalendarText(text) {
+    const unfolded = text.replace(/\r\n/g, '\n').replace(/\n[ \t]/g, '');
+    const parts = [];
+    for (const line of unfolded.split('\n')) {
+      const i = line.indexOf(':'); if (i < 0) continue;
+      const key = line.slice(0, i).split(';')[0].toUpperCase();
+      if (!['SUMMARY', 'DESCRIPTION', 'LOCATION', 'URL', 'ORGANIZER'].includes(key)) continue;
+      let val = line.slice(i + 1).trim().replace(/\\n/g, '\n').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\');
+      if (key === 'ORGANIZER') val = val.replace(/^mailto:/i, '');
+      if (val) parts.push(val);
+    }
+    return parts.join('\n').trim().slice(0, 5000);
+  }
+
+  function readHtmlAttachment(raw) {
+    const sample = raw.slice(0, 60000);
+    const hasPassword = /<input\b[^>]{0,300}\btype\s*=\s*["']?password\b/i.test(sample);
+    const hasScript = /<script\b/i.test(sample);
+    const actions = [];
+    for (const m of sample.matchAll(/<form\b[^>]{0,400}\baction\s*=\s*["']([^"']{1,500})["']/gi)) {
+      const a = m[1].trim();
+      if (/^https?:\/\//i.test(a) && !actions.includes(a)) actions.push(a);
+    }
+    let text = sample
+      .replace(/<style\b[\s\S]{0,12000}?<\/style>/gi, ' ')
+      .replace(/<script\b[\s\S]{0,20000}?<\/script>/gi, ' ')
+      .replace(/<a\b[^>]{0,400}\bhref\s*=\s*["']([^"']{1,500})["'][^>]{0,400}>/gi, ' $1 ')
+      .replace(/<[^>]{1,400}>/g, ' ')
+      .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#39;/gi, "'")
+      .replace(/[ \t]{2,}/g, ' ').trim();
+    const extra = actions.filter(a => !text.includes(a));
+    if (extra.length) text = (text ? text + '\n' : '') + extra.join('\n');
+    return { text: text.slice(0, 5000), hasPassword, hasScript, actions };
+  }
+
   async function showFile(file) {
     if (!file) return;
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (['eml', 'txt', 'webloc', 'url', 'ics', 'html', 'htm'].includes(ext)) {
+      reset();
+      const seq = ++fileSeq;
+      let raw = '';
+      try { raw = await file.slice(0, 200000).text(); } catch (e) { raw = ''; }
+      if (seq !== fileSeq) return;
+      if (ext === 'webloc' || ext === 'url') {
+        const target = readWebShortcut(raw, ext);
+        if (target) {
+          manual = false; input.value = target; showText();
+          warnings.insertBefore(make('li', 'This shortcut file (' + file.name + ') points to this address. Heed read it locally and opened nothing.'), warnings.firstChild);
+          result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+          return;
+        }
+      } else if (ext === 'ics') {
+        const cal = readCalendarText(raw);
+        if (cal) {
+          manual = false; input.value = cal; showText();
+          warnings.insertBefore(make('li', 'Read calendar invite ' + file.name + ' on this device. Nothing was added to your calendar.'), warnings.firstChild);
+          result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+          return;
+        }
+      } else if (ext === 'html' || ext === 'htm') {
+        const h = readHtmlAttachment(raw);
+        manual = false; input.value = h.text || file.name; showText();
+        if (h.hasScript) warnings.insertBefore(make('li', 'This HTML file contains embedded scripts. Opening an attached HTML file in a browser lets its scripts run automatically.'), warnings.firstChild);
+        if (h.hasPassword) warnings.insertBefore(make('li', 'This attached HTML file contains a password box' + (h.actions[0] ? ' whose form sends data to ' + h.actions[0] : '') + '. Real sign-in pages live on the company’s own website, not inside a file sent to you.'), warnings.firstChild);
+        if (h.hasPassword || h.hasScript) $('headline').textContent = 'Worth a second look — saved web page with active form or script';
+        result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+        return;
+      } else if (raw.trim()) {
+        manual = false; input.value = raw.trim(); showText();
+        warnings.insertBefore(make('li', 'Read ' + file.name + ' on this device. Nothing was opened or run.'), warnings.firstChild);
+        result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+        return;
+      }
+    }
     reset(); input.value = '';
     for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-pressed', 'false');
     let found, bytes; const seq = ++fileSeq;
