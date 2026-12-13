@@ -29,7 +29,7 @@ struct ContentView: View {
     private var settingsBody: some View {
         ZStack {
             Look.canvas
-            setupView.padding(24)
+            setupView.padding(.horizontal, 22).padding(.top, 34).padding(.bottom, 20)
         }
         .frame(minWidth: 440, idealWidth: 460, minHeight: 520, idealHeight: 640)
         .foregroundColor(Look.ink)
@@ -58,7 +58,7 @@ struct ContentView: View {
                     composer
                 }
             }
-            .padding(.horizontal, inPopover ? 14 : 16).padding(.top, inPopover ? 10 : 14).padding(.bottom, inPopover ? 12 : 16)
+            .padding(.horizontal, inPopover ? 14 : 16).padding(.top, inPopover ? 10 : 34).padding(.bottom, inPopover ? 12 : 16)
         }
         .frame(minWidth: 400, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 760, maxHeight: .infinity)
         .overlay(alignment: .bottomTrailing) { if inPopover { resizeGrip } }
@@ -93,11 +93,11 @@ struct ContentView: View {
     }
 
     private var canClear: Bool {
-        !model.text.isEmpty || !pending.isEmpty || model.outcome != nil || !model.note.isEmpty || model.answer != nil || model.showHelp || model.listening || panelOpen
+        !model.text.isEmpty || !pending.isEmpty || model.outcome != nil || !model.note.isEmpty || model.answer != nil || model.showHelp || model.listening || model.showAfter || model.showPrivacy
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .center, spacing: 10) {
             Image(nsImage: HeedMark.tile(pixels: 160)).resizable().interpolation(.high)
             .frame(width: 32, height: 32).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
@@ -105,14 +105,22 @@ struct ContentView: View {
                 Text("Pause. Look closer. · by StillSentry").font(.system(size: 12)).foregroundColor(Look.muted).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 6)
-            if inPopover {
-                Button { NotificationCenter.default.post(name: .heedPopOut, object: nil) } label: { Image(systemName: "macwindow.on.rectangle") }
-                    .buttonStyle(.plain).foregroundColor(Look.muted).padding(.trailing, 8).help("Open in a window you can move and resize").accessibilityLabel("Open in a window")
+            if !model.showSetup {
+                Button("Clear") { pending = ""; model.clear() }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(canClear ? Look.ink : Look.muted)
+                    .padding(.horizontal, 9).padding(.vertical, 4)
+                    .background(Capsule().fill(Color.white.opacity(canClear ? 0.07 : 0.02)))
+                    .overlay(Capsule().stroke(Look.line.opacity(canClear ? 1 : 0.5), lineWidth: 1))
+                    .opacity(canClear ? 1 : 0.45).disabled(!canClear)
+                    .accessibilityLabel("Clear everything").keyboardShortcut("k", modifiers: .command)
             }
-            Button("Clear") { pending = ""; model.clear() }.buttonStyle(.plain).foregroundColor(Look.muted).font(.system(size: 13))
-                .opacity(canClear ? 1 : 0.3).disabled(!canClear)
-                .accessibilityLabel("Clear everything").keyboardShortcut("k", modifiers: .command)
             if inPopover {
+                Button { NotificationCenter.default.post(name: .heedPopOut, object: nil) } label: {
+                    Image(systemName: "macwindow.on.rectangle").font(.system(size: 11, weight: .medium)).foregroundColor(Look.muted).frame(width: 24, height: 24).background(Circle().fill(Look.fill))
+                }
+                .buttonStyle(.plain).help("Open in a window you can move and resize").accessibilityLabel("Open in a window")
                 Button(action: { NotificationCenter.default.post(name: .heedClosePanel, object: nil) }) {
                     Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundColor(Look.muted).frame(width: 24, height: 24).background(Circle().fill(Look.fill))
                 }.buttonStyle(.plain).help("Close (Command-W)").accessibilityLabel("Close Heed").keyboardShortcut("w", modifiers: .command)

@@ -262,24 +262,33 @@ struct MoreBelow<Content: View>: View {
     var body: some View {
         GeometryReader { box in
             ScrollViewReader { proxy in
+                let hasMore = end > box.size.height + 12
                 VStack(spacing: 0) {
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            content
-                            Color.clear.frame(height: 1).id("end")
-                                .background(GeometryReader { g in Color.clear.preference(key: ContentEndKey.self, value: g.frame(in: .named("more")).maxY) })
+                    ZStack(alignment: .bottom) {
+                        ScrollView {
+                            VStack(spacing: 0) {
+                                content
+                                Color.clear.frame(height: 1).id("end")
+                                    .background(GeometryReader { g in Color.clear.preference(key: ContentEndKey.self, value: g.frame(in: .named("more")).maxY) })
+                            }
+                            .padding(.bottom, hasMore ? 12 : 0)
+                        }
+                        .coordinateSpace(name: "more")
+                        .onPreferenceChange(ContentEndKey.self) { end = $0 }
+                        if hasMore {
+                            LinearGradient(colors: [Look.canvas.opacity(0), Look.canvas], startPoint: .top, endPoint: .bottom)
+                                .frame(height: 28)
+                                .allowsHitTesting(false)
                         }
                     }
-                    .coordinateSpace(name: "more")
-                    .onPreferenceChange(ContentEndKey.self) { end = $0 }
-                    if end > box.size.height + 12 {
+                    if hasMore {
                         Button { withAnimation { proxy.scrollTo("end", anchor: .bottom) } } label: {
                             Label("More below", systemImage: "chevron.down").font(.system(size: 11.5, weight: .semibold)).foregroundColor(Look.ink)
                                 .padding(.horizontal, 12).padding(.vertical, 5)
                                 .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.20)))
                                 .overlay(Capsule().stroke(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.50), lineWidth: 1))
                         }
-                        .buttonStyle(.plain).padding(.top, 6).padding(.bottom, 2).accessibilityLabel("More below. Scroll down")
+                        .buttonStyle(.plain).padding(.top, 4).padding(.bottom, 2).accessibilityLabel("More below. Scroll down")
                     }
                 }
             }

@@ -47,27 +47,32 @@ struct WhyView: View {
 /// The reminder, as a button: slow down, this is not a verdict, check at the source.
 struct PauseButton: View {
     @State private var open = false
+    @State private var over = false
     var body: some View {
         Button { open.toggle() } label: {
             Label("Slow down. Go to the source.", systemImage: "pause.circle.fill")
-                .font(.system(size: 11.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                .foregroundColor(Look.ink).padding(.horizontal, 14).padding(.vertical, 6)
-                .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.22)))
+                .font(.system(size: 11.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                .foregroundColor(Look.ink).padding(.horizontal, 13).padding(.vertical, 6)
+                .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(over ? 0.26 : 0.16)))
+                .overlay(Capsule().stroke(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.38), lineWidth: 1))
         }
-        .buttonStyle(.plain).help("Not a verdict. How to check before you act")
+        .buttonStyle(.plain).onHover { over = $0 }.help("Not a verdict. How to check before you act")
         .popover(isPresented: $open, arrowEdge: .top) { PauseView() }
     }
 }
 
 /// Always in sight: the free StillSentry training.
 struct TrainingPill: View {
+    @State private var over = false
     var body: some View {
         Link(destination: URL(string: "https://stillsentry.com/training/")!) {
             Label("Free training", systemImage: "graduationcap.fill")
-                .font(.system(size: 11.5, weight: .semibold)).lineLimit(1).foregroundColor(.white)
-                .padding(.horizontal, 14).padding(.vertical, 6)
-                .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961)))
+                .font(.system(size: 11.5, weight: .medium)).lineLimit(1).foregroundColor(Look.ink)
+                .padding(.horizontal, 13).padding(.vertical, 6)
+                .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(over ? 0.34 : 0.22)))
+                .overlay(Capsule().stroke(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.55), lineWidth: 1))
         }
+        .onHover { over = $0 }
         .help("Free scam-spotting training at stillsentry.com").accessibilityLabel("Free training at stillsentry.com")
     }
 }

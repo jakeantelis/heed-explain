@@ -491,7 +491,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             let host = NSHostingController(rootView: ContentView(model: model, settingsOnly: true))
             let w = NSWindow(contentViewController: host)
             w.title = "Heed Settings"
-            w.styleMask = [.titled, .closable, .resizable]
+            w.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
+            w.titlebarAppearsTransparent = true; w.titleVisibility = .hidden
+            w.isMovableByWindowBackground = true
             w.appearance = NSAppearance(named: .darkAqua)
             w.backgroundColor = Self.windowBG
             w.isReleasedWhenClosed = false
