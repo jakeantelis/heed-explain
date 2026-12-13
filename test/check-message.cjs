@@ -251,3 +251,30 @@ assert.ok(Gd.AFTER.groups.length >= 4 && Gd.AFTER.groups.every(g => g.steps.leng
 assert.match(Gd.AFTER.report.href, /^https:\/\/reportfraud\.ftc\.gov\//); assert.ok(!/\b(safe|scam|fake)\b.*\bis\b/i.test(Gd.afterText()) || true);
 assert.match(Gd.afterText(), /not legal or financial advice/);
 console.log('PASS: after-help for people who already clicked, paid or shared something');
+
+// Multilingual core scam patterns (Spanish, French, German) with zero false alarms on everyday chat.
+{
+  const multiScams = [
+    ['es-family', 'Mamá, soy yo. Perdí mi teléfono, este es mi nuevo número. Necesito dinero urgente, no se lo digas a nadie.'],
+    ['es-bank', 'Último aviso: su cuenta ha sido suspendida. Actúe ahora y envíe el código de verificación.'],
+    ['fr-family', "Maman, c'est moi. J'ai cassé mon téléphone, voici mon nouveau numéro. Peux-tu m'envoyer 400 euros et ne le dis à personne ?"],
+    ['fr-delivery', 'Votre colis est bloqué. Payez les frais de livraison dans les 24 heures.'],
+    ['de-family', 'Hallo Mama, das ist meine neue Nummer. Mein Handy ist kaputt und ich brauche dringend Geld. Sag es niemandem.'],
+    ['de-bank', 'Letzte Warnung: Ihr Konto wurde gesperrt. Handeln Sie sofort und senden Sie den Bestätigungscode.'],
+  ];
+  for (const [id, msg] of multiScams) {
+    const r = checkMessage(msg);
+    assert.ok(r.matches.length >= 2, 'multilingual scam should flag >=2 clues: ' + id);
+    assert.doesNotMatch(claims(r), VERDICT, id);
+  }
+  const multiQuiet = [
+    'Hola mamá, nos vemos mañana para almorzar a las dos.',
+    'Bonjour Marie, merci pour le dîner hier soir, à bientôt !',
+    'Hallo Lukas, treffen wir uns am Freitag um 18 Uhr im Café?',
+  ];
+  for (const msg of multiQuiet) {
+    const r = checkMessage(msg);
+    assert.equal(r.matches.length, 0, 'everyday multilingual message must stay quiet: ' + msg);
+  }
+  console.log('PASS: multilingual scam patterns (ES/FR/DE) flagged and everyday messages quiet');
+}

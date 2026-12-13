@@ -22,13 +22,22 @@ enum SpeechError: Error {
 }
 
 enum SpeechEngine {
+    static let localeOptions: [(id: String, name: String)] = [
+        ("en-US", "English (US)"),
+        ("en-GB", "English (UK)"),
+        ("es-ES", "Spanish (Spain)"),
+        ("es-MX", "Spanish (Mexico)"),
+        ("fr-FR", "French"),
+        ("de-DE", "German")
+    ]
     static var supportsOnDevice: Bool {
         if #available(macOS 26.0, *) { return true }
         return SFSpeechRecognizer(locale: Locale(identifier: "en-US"))?.supportsOnDeviceRecognition == true
     }
-    static func make() -> any SpeechListener {
-        if #available(macOS 26.0, *) { return LiveListener() }
-        return LegacyListener()
+    static func make(localeId: String = "en-US") -> any SpeechListener {
+        let loc = Locale(identifier: localeId.isEmpty ? "en-US" : localeId)
+        if #available(macOS 26.0, *) { return LiveListener(locale: loc) }
+        return LegacyListener(locale: loc)
     }
     /// Computes a normalized 0...1 perceptual audio level from an AVAudioPCMBuffer (for the live mic meter).
     static func audioLevel(from buffer: AVAudioPCMBuffer) -> Float {
@@ -67,6 +76,8 @@ enum SpeechEngine {
 /// It writes down WHAT IS SAID. It cannot tell whether a voice is real.
 @available(macOS 26.0, *)
 final class LiveListener: SpeechListener, @unchecked Sendable {
+    private let locale: Locale
+    init(locale: Locale = Locale(identifier: "en-US")) { self.locale = locale }
     /// Called on the main thread with everything heard so far.
     var onText: ((String) -> Void)?
     /// Called on the main thread (~20 Hz) with normalized 0...1 live audio level.
@@ -113,7 +124,7 @@ final class LiveListener: SpeechListener, @unchecked Sendable {
     /// Gets Apple's engine ready (the first time, macOS may fetch its English speech data).
     private func prepare() async throws {
         if isCancelled() { throw CancellationError() }
-        let transcriber = SpeechTranscriber(locale: Locale(identifier: "en-US"), transcriptionOptions: [], reportingOptions: [.volatileResults], attributeOptions: [])
+        let transcriber = SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [.volatileResults], attributeOptions: [])
         if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) { try await request.downloadAndInstall() }
         if isCancelled() { throw CancellationError() }
         let analyzer = SpeechAnalyzer(modules: [transcriber])
@@ -249,6 +260,8 @@ final class LiveListener: SpeechListener, @unchecked Sendable {
 /// On-device speech fallback for macOS 13–25 using Apple's SFSpeechRecognizer with requiresOnDeviceRecognition = true.
 /// Never sends audio off this Mac; if on-device recognition is unavailable, fails cleanly rather than using the cloud.
 final class LegacyListener: SpeechListener, @unchecked Sendable {
+    private let locale: Locale
+    init(locale: Locale = Locale(identifier: "en-US")) { self.locale = locale }
     var onText: ((String) -> Void)?
     var onLevel: ((Float) -> Void)?
     var onStopped: (() -> Void)?
@@ -293,7 +306,7 @@ final class LegacyListener: SpeechListener, @unchecked Sendable {
         if isCancelled() { throw CancellationError() }
         guard await Self.authorizeSpeech() else { throw SpeechError.permissionDenied }
         if isCancelled() { throw CancellationError() }
-        guard let rec = SFSpeechRecognizer(locale: Locale(identifier: "en-US")), rec.supportsOnDeviceRecognition else {
+        guard let rec = SFSpeechRecognizer(locale: locale) ?? SFSpeechRecognizer(locale: Locale(identifier: "en-US")), rec.supportsOnDeviceRecognition else {
             throw SpeechError.onDeviceUnavailable
         }
         let req = SFSpeechAudioBufferRecognitionRequest()

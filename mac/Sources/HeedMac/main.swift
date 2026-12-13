@@ -304,6 +304,27 @@ if CommandLine.arguments.contains("--selftest") {
         let okKeys = HeedHelp.answer("keyboard shortcuts")?.title == "Keyboard shortcuts"
         print((okKeys ? "ok   " : "FAIL ") + "HeedHelp keyboard shortcuts answer")
         if !okKeys { failed = true }
+        // RDAP domain age parser & local-host guard (100% offline)
+        let recentRDAP = Data(#"{"events":[{"eventAction":"registration","eventDate":"2026-12-10T00:00:00Z"}]}"#.utf8)
+        let oldRDAP = Data(#"{"events":[{"eventAction":"registration","eventDate":"2015-03-01T00:00:00Z"}]}"#.utf8)
+        let refNow = ISO8601DateFormatter().date(from: "2026-12-13T12:00:00Z") ?? Date()
+        let recentMsg = DomainAgeChecker.parseRDAP(data: recentRDAP, domain: "brandnew-login.example", now: refNow) ?? ""
+        let oldMsg = DomainAgeChecker.parseRDAP(data: oldRDAP, domain: "established.example", now: refNow) ?? ""
+        let okRDAP = recentMsg.contains("3 days ago") && oldMsg.contains("2015-03-01")
+            && DomainAgeChecker.publicDomain(from: URL(string: "http://localhost:8080/a")!) == nil
+            && DomainAgeChecker.publicDomain(from: URL(string: "https://shop.example.co.uk/x")!) == "example.co.uk"
+        print((okRDAP ? "ok   " : "FAIL ") + "RDAP domain-age parser and local-host guard")
+        if !okRDAP { failed = true }
+        // Printable Family Safety Card PDF renders a valid 1-page PDF
+        let cardPDF = FamilyCardPDF.render()
+        let okCard = cardPDF.flatMap { PDFDocument(data: $0) }.map { $0.pageCount == 1 && ($0.page(at: 0)?.string ?? "").contains("Family Safety Card") } ?? false
+        print((okCard ? "ok   " : "FAIL ") + "printable Family Safety Card PDF renders cleanly")
+        if !okCard { failed = true }
+        // Multilingual scam check (Spanish) via shared JS engine
+        let esOut = engine.run("Mamá, soy yo. Perdí mi teléfono, este es mi nuevo número. Necesito dinero urgente, no se lo digas a nadie.")
+        let okES = (esOut?.headline ?? "").contains("things worth a second look")
+        print((okES ? "ok   " : "FAIL ") + "multilingual Spanish scam detection in Mac engine")
+        if !okES { failed = true }
     }
     // Reset and uninstall must only remove Heed's own items: tried here in a made-up home folder, with neighbors that have to survive.
     do {
@@ -320,7 +341,17 @@ if CommandLine.arguments.contains("--selftest") {
     exit(failed ? 1 : 0)
 }
 
-// `HeedMac --inspect <file>` prints what Heed would say about a download, picture or app. Nothing is opened or run.
+    // `Heed --check <text>` runs the local engine on text from Shortcuts or Terminal and prints plain clues.
+    if let i = CommandLine.arguments.firstIndex(of: "--check"), i + 1 < CommandLine.arguments.count {
+        let input = CommandLine.arguments[(i + 1)...].joined(separator: " ")
+        guard let engine = Engine(), let out = engine.run(input) else { print("Nothing to check."); exit(0) }
+        print(out.headline ?? "Nothing stood out.")
+        for b in out.blocks ?? [] { print("- " + b.title + ": " + b.body) }
+        if let lim = out.limits { print("\n" + lim) }
+        exit(0)
+    }
+
+    // `HeedMac --inspect <file>` prints what Heed would say about a download, picture or app. Nothing is opened or run.
 if let i = CommandLine.arguments.firstIndex(of: "--inspect"), i + 1 < CommandLine.arguments.count {
     let url = URL(fileURLWithPath: CommandLine.arguments[i + 1])
     let engine = Engine()
@@ -596,9 +627,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         showWindow(); return true
     }
 
-    /// Dragging a file onto Heed's Dock icon or choosing Open With -> Heed checks it on this Mac without opening or running it.
+    /// Dragging a file onto Heed's Dock icon, choosing Open With -> Heed, or opening a heed://check?text=... URL from Shortcuts or StillSentry.
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let first = urls.first else { return }
+        if first.scheme?.lowercased() == "heed" {
+            let comps = URLComponents(url: first, resolvingAgainstBaseURL: false)
+            if let val = comps?.queryItems?.first(where: { $0.name == "text" || $0.name == "url" })?.value,
+               !val.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                model.note = ""; model.showingFile = false; model.text = val; model.check(); showWindow()
+                return
+            }
+            if let file = comps?.queryItems?.first(where: { $0.name == "file" })?.value, !file.isEmpty {
+                showWindow(); model.checkAnything(url: URL(fileURLWithPath: file))
+                return
+            }
+            showWindow(); return
+        }
         showWindow(); model.checkAnything(url: first)
     }
 
@@ -729,6 +773,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     @objc func lookAtWindow() { showWindow(); model.lookAtScreen(.window) }
     @objc func lookAtWholeScreen() { showWindow(); model.lookAtScreen(.whole) }
     @objc func listenLive() { showWindow(); model.toggleListening() }
+    @objc func saveFamilyCard() { showWindow(); model.saveFamilyCardPDF() }
     @objc func openPrivacy() { showWindow(); model.showPrivacy = true; model.showAfter = false; model.showSetup = false }
     @objc func openLearn() { NSWorkspace.shared.open(URL(string: "https://stillsentry.com/learn/")!) }
     @objc func openTraining() { NSWorkspace.shared.open(URL(string: "https://stillsentry.com/training/")!) }
@@ -748,6 +793,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                      ("-", #selector(AppDelegate.showAbout), ""),
                      ("Look at Screen Area", #selector(AppDelegate.lookAtArea), "S"), ("Look at a Window", #selector(AppDelegate.lookAtWindow), ""), ("Look at Whole Screen", #selector(AppDelegate.lookAtWholeScreen), ""),
                      ("Listen Live", #selector(AppDelegate.listenLive), "l"),
+                     ("Save Family Safety Card (PDF)…", #selector(AppDelegate.saveFamilyCard), ""),
                      ("-", #selector(AppDelegate.showAbout), ""), ("Who Can See or Hear This Mac?", #selector(AppDelegate.openPrivacy), ""), ("Close Window", #selector(NSWindow.performClose(_:)), "w")])
         add("Edit", [("Undo", Selector(("undo:")), "z"), ("Redo", Selector(("redo:")), "Z"), ("Cut", #selector(NSText.cut(_:)), "x"),
                      ("Copy", #selector(NSText.copy(_:)), "c"), ("Paste", #selector(NSText.paste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")])
@@ -756,10 +802,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         NSApp.mainMenu = main
     }
 
-    /// Services menu entry for selected text. Reads only what you selected, only when you choose it.
+    /// Services menu entry for selected text or URLs. Reads only what you selected, only when you choose it.
     @objc func checkTextWithHeed(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
-        guard let s = pboard.string(forType: .string), !s.isEmpty else { return }
-        model.note = ""; model.showingFile = false; model.text = s; model.check(); showWindow()
+        if let s = pboard.string(forType: .string), !s.isEmpty {
+            model.note = ""; model.showingFile = false; model.text = s; model.check(); showWindow(); return
+        }
+        if let u = pboard.string(forType: .URL), !u.isEmpty {
+            model.note = ""; model.showingFile = false; model.text = u; model.check(); showWindow()
+        }
+    }
+
+    /// Services menu entry for an image copied/selected in Mail, Messages, or Preview.
+    @objc func checkImageWithHeed(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
+        guard let img = NSImage(pasteboard: pboard) else { return }
+        showWindow(); model.checkPicture(img)
     }
 
     /// Services menu entry for a file chosen in Finder.

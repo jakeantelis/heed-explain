@@ -33,13 +33,26 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>NSHumanReadableCopyright</key><string>Made by StillSentry. © 2026 Antelis Labs LLC. MIT license.</string>
   <key>NSMicrophoneUsageDescription</key><string>Heed listens only when you press Listen live. It writes down what is said on this Mac so it can point out things to notice. Nothing is recorded or sent anywhere.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Heed uses Apple's on-device speech recognition to write down what you ask it to listen to. Nothing leaves this Mac.</string>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>com.stillsentry.heed.url</string>
+      <key>CFBundleURLSchemes</key><array><string>heed</string></array>
+    </dict>
+  </array>
   <key>NSServices</key>
   <array>
     <dict>
       <key>NSMenuItem</key><dict><key>default</key><string>Check with Heed</string></dict>
       <key>NSMessage</key><string>checkTextWithHeed</string>
       <key>NSPortName</key><string>Heed</string>
-      <key>NSSendTypes</key><array><string>NSStringPboardType</string></array>
+      <key>NSSendTypes</key><array><string>NSStringPboardType</string><string>NSURLPboardType</string></array>
+    </dict>
+    <dict>
+      <key>NSMenuItem</key><dict><key>default</key><string>Check image with Heed</string></dict>
+      <key>NSMessage</key><string>checkImageWithHeed</string>
+      <key>NSPortName</key><string>Heed</string>
+      <key>NSSendTypes</key><array><string>NSTIFFPboardType</string><string>public.png</string><string>public.jpeg</string></array>
     </dict>
     <dict>
       <key>NSMenuItem</key><dict><key>default</key><string>Check with Heed</string></dict>

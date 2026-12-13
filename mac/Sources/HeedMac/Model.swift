@@ -172,7 +172,7 @@ final class Model: ObservableObject {
     }
 
     private func beginListening(call: Bool = false) {
-        let live = SpeechEngine.make()
+        let live = SpeechEngine.make(localeId: speechLocaleId)
         live.onText = { [weak self] words in
             guard let self = self, self.listening else { return }
             self.showingFile = false; self.text = words; self.check()
@@ -572,7 +572,7 @@ final class Model: ObservableObject {
         note = "Writing down " + url.lastPathComponent + " on this Mac… this can take a little while."
         Task {
             do {
-                let words = try await SpeechEngine.make().transcribe(file: url)
+                let words = try await SpeechEngine.make(localeId: speechLocaleId).transcribe(file: url)
                 await MainActor.run {
                     guard self.operationToken == op else { return }
                     self.busy = false
@@ -689,6 +689,35 @@ final class Model: ObservableObject {
     }
     @Published var redirectsOn = UserDefaults.standard.bool(forKey: "heed-redirects-on") { didSet { UserDefaults.standard.set(redirectsOn, forKey: "heed-redirects-on") } }
     @Published var tracing = false
+    @Published var domainAgeOn = UserDefaults.standard.bool(forKey: "heed-domain-age-on") { didSet { UserDefaults.standard.set(domainAgeOn, forKey: "heed-domain-age-on") } }
+    @Published var checkingAge = false
+    @Published var speechLocaleId = UserDefaults.standard.string(forKey: "heed-speech-locale") ?? "en-US" { didSet { UserDefaults.standard.set(speechLocaleId, forKey: "heed-speech-locale") } }
+
+    /// Only when you press "How old is this site?" and have switched on RDAP domain-age lookup in Settings -> Extras.
+    func checkDomainAge() {
+        guard let url = firstLink, !checkingAge else { return }
+        operationToken += 1; let op = operationToken
+        checkingAge = true; note = "Checking public registration age (RDAP)…"
+        Task {
+            let summary = await DomainAgeChecker().lookup(url: url)
+            await MainActor.run {
+                guard self.operationToken == op else { return }
+                self.checkingAge = false
+                self.note = summary
+                self.announce(summary)
+            }
+        }
+    }
+
+    func saveFamilyCardPDF() {
+        pickerOpen = true
+        FamilyCardPDF.saveWithPanel { [weak self] msg in
+            guard let self = self else { return }
+            self.pickerOpen = false
+            NotificationCenter.default.post(name: .heedPickerDone, object: nil)
+            if let msg = msg { self.note = msg; self.announce(msg) }
+        }
+    }
 
     /// The first web link in what you gave Heed, if any.
     var firstLink: URL? {
@@ -764,5 +793,5 @@ final class Model: ObservableObject {
     @Published var answer: HeedAnswer?  // a built-in reply about Heed; Clear and New Check drop it too
     @Published var showHelp = false     // quick-tour help card; Clear and New Check drop it too
     @Published var clearToken = 0
-    func clear() { operationToken += 1; if listening { stopListening(quiet: true) }; busy = false; tracing = false; showAfter = false; showPrivacy = false; showSetup = false; showHelp = false; showingFile = false; lastCheckedText = nil; text = ""; outcome = nil; copied = false; planCopied = false; note = ""; answer = nil; clearToken += 1 }
+    func clear() { operationToken += 1; if listening { stopListening(quiet: true) }; busy = false; tracing = false; checkingAge = false; showAfter = false; showPrivacy = false; showSetup = false; showHelp = false; showingFile = false; lastCheckedText = nil; text = ""; outcome = nil; copied = false; planCopied = false; note = ""; answer = nil; clearToken += 1 }
 }

@@ -14,6 +14,7 @@ struct ContentView: View {
     @State private var draft = ""
     @State private var pending = ""      // just sent, while the three dots show
     @State private var showWhy = false
+    @State private var showCodeWord = false
     @State private var showPick = false
     @State private var showIntro = false
     @State private var expandedText = false
@@ -338,6 +339,34 @@ struct ContentView: View {
         .padding(14).frame(width: 290).foregroundColor(Look.ink).background(Look.canvas).preferredColorScheme(.dark)
     }
 
+    private var codeWordView: some View {
+        func row(_ icon: String, _ title: String, _ detail: String, _ run: @escaping () -> Void) -> some View {
+            Button {
+                showCodeWord = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { run() }
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: icon).font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 24).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(.system(size: 13, weight: .semibold))
+                        Text(detail).font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 9).contentShape(Rectangle())
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.surface))
+            }
+            .buttonStyle(.plain)
+        }
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("Family code word & card").font(.system(size: 13, weight: .semibold))
+            row("doc.on.doc", "Copy code word tips", "Short plain-text steps to agree in person") { model.copyFamilyPlan() }
+            row("printer", "Save printable Family Safety Card (PDF)", "1-page fridge/wallet card with blank lines for your code word & callback numbers") { model.saveFamilyCardPDF() }
+            Text("Heed never stores anything you write on the card.").font(.system(size: 11)).foregroundColor(Look.muted)
+        }
+        .padding(14).frame(width: 310).foregroundColor(Look.ink).background(Look.canvas).preferredColorScheme(.dark)
+    }
+
     @State private var dragStart: (size: NSSize, mouse: NSPoint)?
 
     private var resizeGrip: some View {
@@ -464,13 +493,25 @@ struct ContentView: View {
                     .accessibilityLabel("Copy a summary of what Heed noticed")
                 }
             }
-            if model.redirectsOn && model.firstLink != nil {
-                Button { model.traceLink() } label: {
-                    Label(model.tracing ? "Following redirects…" : "Where does this link go?", systemImage: "arrow.triangle.turn.up.right.diamond")
+            if (model.redirectsOn || model.domainAgeOn) && model.firstLink != nil {
+                HStack(spacing: 8) {
+                    if model.redirectsOn {
+                        Button { model.traceLink() } label: {
+                            Label(model.tracing ? "Following redirects…" : "Where does this link go?", systemImage: "arrow.triangle.turn.up.right.diamond")
+                        }
+                        .buttonStyle(HeedButton(compact: true))
+                        .disabled(model.tracing)
+                        .help("Follows the link's redirects without opening the page. Contacts the site only when you press this.")
+                    }
+                    if model.domainAgeOn {
+                        Button { model.checkDomainAge() } label: {
+                            Label(model.checkingAge ? "Checking age…" : "How old is this site?", systemImage: "calendar.badge.clock")
+                        }
+                        .buttonStyle(HeedButton(compact: true))
+                        .disabled(model.checkingAge)
+                        .help("Checks public RDAP registration records to see when this domain was created. Contacts rdap.org only when you press this.")
+                    }
                 }
-                .buttonStyle(HeedButton(compact: true))
-                .disabled(model.tracing)
-                .help("Follows the link's redirects without opening the page. Contacts the site only when you press this.")
             }
             MoreBelow {
                 VStack(alignment: .leading, spacing: 10) {
@@ -565,13 +606,32 @@ struct ContentView: View {
                     }
                     sectionLabel("Easier to use")
                     sizePicker
+                    if SpeechEngine.supportsOnDevice {
+                        HStack(alignment: .center, spacing: 12) {
+                            Image(systemName: "globe").font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Listen live language").font(.system(size: 13.5, weight: .semibold))
+                                Text("On-device speech language for calls and voice notes.").font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 8)
+                            Picker("Speech language", selection: $model.speechLocaleId) {
+                                ForEach(SpeechEngine.localeOptions, id: \.id) { opt in
+                                    Text(opt.name).tag(opt.id)
+                                }
+                            }
+                            .labelsHidden().frame(width: 148)
+                        }
+                        .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
+                        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
+                    }
                     toggleRow("textformat.size", "Easy reading", "Bigger words, and only the first three things.", $model.easyOn)
                     toggleRow("dock.rectangle", "Show Heed in the Dock", "Keep it in the Dock even when the window is closed.", $model.dockOn)
                     toggleRow("power", "Open Heed when I log in", "So it is already there when something feels off.", $model.loginOn)
                     toggleRow("timer", "Auto-clear when idle (10 min)", "Clears checked text and results after 10 minutes of inactivity so sensitive messages don’t stay on screen.", $model.autoClearOn)
                     setupRow("keyboard", "Check copied from anywhere", "Press Control-Option-H in any app to check what you just copied. No permission needed.", ok: true, action: "") {}
                     shortcutsCard
-                    let extrasOnCount = (model.callAudioOn ? 1 : 0) + (model.nudgeOn ? 1 : 0) + (model.watchDownloadsOn ? 1 : 0) + (model.redirectsOn ? 1 : 0)
+                    let extrasOnCount = (model.callAudioOn ? 1 : 0) + (model.nudgeOn ? 1 : 0) + (model.watchDownloadsOn ? 1 : 0) + (model.redirectsOn ? 1 : 0) + (model.domainAgeOn ? 1 : 0)
                     DisclosureGroup(isExpanded: $showExtras) {
                         VStack(alignment: .leading, spacing: 12) {
                             toggleRow("arrow.down.circle", "Watch Downloads for new files", "Notifies you with a blue dot when a new installer, zip, PDF, Office doc, or script lands in Downloads. Click to check it without opening it. Existing files are ignored.", $model.watchDownloadsOn)
@@ -579,6 +639,7 @@ struct ContentView: View {
                                 .disabled(!SpeechEngine.supportsOnDevice)
                             toggleRow("doc.on.clipboard", "Nudge me about copied text", "While this is on, Heed looks at text you copy, on this Mac, and tells you with a notification and a blue dot on its menu bar icon when it mentions money, codes or a look-alike link. Nothing is saved or sent. If macOS keeps asking about it, turn this off.", $model.nudgeOn)
                             toggleRow("arrow.triangle.turn.up.right.diamond", "Show where a link goes", "A button that follows a link's redirects and shows each stop, without opening the page. It does contact the site, only when you press it.", $model.redirectsOn)
+                            toggleRow("calendar.badge.clock", "Check how old a site is (RDAP)", "Adds a button on links to look up public domain registration age via rdap.org. Contacts the registry only when you press it, and never sends your message.", $model.domainAgeOn)
                         }.padding(.top, 10)
                     } label: {
                         HStack(spacing: 8) {
@@ -621,7 +682,7 @@ struct ContentView: View {
         .onAppear {
             model.refreshAccess()
             if model.screenOK { screenAsked = false }
-            if model.callAudioOn || model.nudgeOn || model.watchDownloadsOn || model.redirectsOn { showExtras = true }
+            if model.callAudioOn || model.nudgeOn || model.watchDownloadsOn || model.redirectsOn || model.domainAgeOn { showExtras = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refreshAccess()
@@ -754,7 +815,8 @@ struct ContentView: View {
             FootButton(icon: model.askCopied ? "checkmark" : "person.2", title: model.askCopied ? "Copied" : "Ask a friend", help: "Copy a note for someone you trust") { model.copyAskNote() }
             FootButton(icon: "exclamationmark.circle", title: "I clicked", help: "Already clicked or paid? What to do now", active: model.showAfter) { model.showAfter.toggle(); model.showPrivacy = false; model.showSetup = false }
             FootButton(icon: "eye", title: "Privacy", help: "Who can see or hear this Mac?", active: model.showPrivacy) { model.showPrivacy.toggle(); model.showAfter = false; model.showSetup = false }
-            FootButton(icon: model.planCopied ? "checkmark" : "key", title: model.planCopied ? "Copied" : "Code word", help: "Copy tips for agreeing a code word with your family") { model.copyFamilyPlan() }
+            FootButton(icon: model.planCopied ? "checkmark" : "key", title: model.planCopied ? "Copied" : "Code word", help: "Copy code word tips or save a printable Family Safety Card PDF", active: showCodeWord) { showCodeWord.toggle() }
+                .popover(isPresented: $showCodeWord, arrowEdge: .bottom) { codeWordView }
             FootButton(icon: "questionmark.circle", title: "Why", help: "Why Heed, and what it is for", active: showWhy) { showWhy.toggle() }
                 .popover(isPresented: $showWhy, arrowEdge: .bottom) { WhyView() }
             FootButton(icon: "gearshape", title: "Settings", help: "Settings (Command-comma)") { NotificationCenter.default.post(name: .heedOpenSettings, object: nil) }

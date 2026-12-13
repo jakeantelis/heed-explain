@@ -198,3 +198,20 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 @media (max-width:640px){.strip>div{width:calc(100% - 32px)}.ex-grid{grid-template-columns:1fr}.input-card{padding:16px}}
 /* Stillness wins over the delays above when motion is turned down */
 @media (prefers-reduced-motion:reduce){.notice li,.logo path{animation:none!important}}
+/* Printable Family Safety Card */
+.family-card-cta{margin-top:28px;padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--card);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.family-card-cta h2{margin:0 0 4px;font-size:17px}
+.family-card-cta p{margin:0;color:var(--muted);font-size:13.5px;max-width:58ch}
+.print-only{display:none}
+@media print{
+  body>*:not(main),main>*:not(#printable-card){display:none!important}
+  body{background:#fff!important;color:#111!important;margin:0;padding:0}
+  #printable-card{display:block!important;color:#111!important;font:12pt/1.45 -apple-system,system-ui,sans-serif;padding:10mm}
+  #printable-card h1{margin:0 0 4px;font-size:20pt}
+  #printable-card .print-sub{margin:0 0 14px;color:#444;font-size:10.5pt}
+  #printable-card .print-box{border:1px solid #bbb;border-radius:8px;padding:10px 14px;margin-bottom:12px;page-break-inside:avoid}
+  #printable-card h2{margin:0 0 6px;font-size:11.5pt;text-transform:uppercase;letter-spacing:.04em}
+  #printable-card .print-line{margin-top:14px;font-size:11pt}
+  #printable-card .print-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:8px;font-size:10.5pt}
+  #printable-card .print-foot{margin-top:12px;font-size:9pt;color:#555;text-align:center}
+}

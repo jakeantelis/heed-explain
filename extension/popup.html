@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heed — Pause. Look closer.</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img src="icons/icon-48.png" width="24" height="24" alt="">
+    <div>
+      <strong>HEED</strong>
+      <span>Pause. Look closer. · Local only</span>
+    </div>
+  </div>
+  <button id="clear" type="button" class="pill">Clear</button>
+</header>
+
+<main>
+  <textarea id="input" rows="4" spellcheck="false" autocomplete="off" placeholder="Paste a message, link, phone number, email headers, or Terminal command…"></textarea>
+  <div class="bar">
+    <button id="check" type="button" class="btn primary">Look closer</button>
+    <button id="copy" type="button" class="btn" hidden>Copy summary</button>
+    <button id="ask" type="button" class="btn" hidden>Ask a friend</button>
+  </div>
+
+  <section id="out" hidden aria-live="polite">
+    <h2 id="headline"></h2>
+    <div id="blocks" class="blocks"></div>
+    <p class="limits" id="limits"></p>
+  </section>
+
+  <p id="empty-tip" class="tip">Tip: right-click any link or highlighted text on a web page and choose <strong>Look closer with Heed</strong>. Nothing leaves your browser.</p>
+</main>
+
+<script src="engine/psl-data.js"></script>
+<script src="engine/psl.js"></script>
+<script src="engine/confusables-data.js"></script>
+<script src="engine/lookalike.js"></script>
+<script src="engine/link-check.js"></script>
+<script src="engine/message-check.js"></script>
+<script src="engine/summary.js"></script>
+<script src="engine/tldr-data.js"></script>
+<script src="engine/paste-check.js"></script>
+<script src="engine/libphonenumber.js"></script>
+<script src="engine/phone-check.js"></script>
+<script src="engine/guide.js"></script>
+<script src="engine/header-check.js"></script>
+<script src="engine/runner.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

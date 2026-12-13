@@ -170,6 +170,19 @@
     invest: /\b(made \d+ percent|same trade|trading program|join (her|his|my) fund)\b/gi,
   };
 
+  // Core multilingual scam phrase patterns (Spanish, French, German). High-precision multi-word phrases only to avoid false alarms.
+  const MULTILINGUAL = {
+    alarm: /(?:su cuenta ha sido (?:suspendida|bloqueada|restringida)|actividad sospechosa en su cuenta|acceso (?:bloqueado|suspendido)|votre compte a (?:été|ete) (?:suspendu|bloqué|bloque|restreint)|activit(?:é|e) suspecte sur votre compte|ihr konto wurde (?:gesperrt|eingeschränkt|eingeschraenkt)|ungew(?:ö|o)hnliche aktivit(?:ä|a)t auf ihrem konto|konto vor(?:ü|u)bergehend gesperrt)/gi,
+    hurry: /(?:act(?:ú|u)e (?:ahora|de inmediato)|(?:ú|u)ltimo aviso|en las pr(?:ó|o)ximas \d+ horas|vence hoy|agissez (?:maintenant|imm(?:é|e)diatement)|dernier avertissement|dans les \d+ heures|expire aujourd['’]hui|handeln sie (?:sofort|jetzt)|letzte (?:warnung|mahnung)|innerhalb von \d+ stunden)/gi,
+    secret: /(?:no (?:se )?lo digas a nadie|no le digas a nadie|mant(?:é|e)n esto en secreto|ne le dis (?:à|a) personne|n['’]en parle (?:à|a) personne|garde (?:ça|ca|ceci) secret|sag es niemandem|erz(?:ä|a)hl es niemandem|halte es geheim)/gi,
+    pay: /(?:tarjetas? de regalo|tarjeta prepago|transferencia bancaria urgente|criptomonedas?|cartes? cadeaux?|tickets? (?:pcs|transcash|neosurf)|virement bancaire urgent|geschenkkarten?|gutscheinkarten?|paysafecard)/gi,
+    code: /(?:(?:env(?:í|i)[ae]|compart[ae]|dime|confirm[ae]) (?:el |tu |su )?c(?:ó|o)digo de (?:verificaci(?:ó|o)n|seguridad)|(?:envoie|donne|partage|confirme) (?:le |ton |votre )?code de (?:v(?:é|e)rification|s(?:é|e)curit(?:é|e))|(?:senden sie|sende|nenne|gib|best(?:ä|a)tige) (?:den |deinen |ihren )?(?:best(?:ä|a)tigungs|sicherheits)code)/gi,
+    person: /(?:perd(?:í|i) mi tel(?:é|e)fono|se rompi(?:ó|o) mi tel(?:é|e)fono|este es mi nuevo n(?:ú|u)mero|mam(?:á|a),? soy yo|pap(?:á|a),? soy yo|j['’]ai (?:perdu|cass(?:é|e)) mon t(?:é|e)l(?:é|e)phone|(?:voici|c['’]est) mon nouveau num(?:é|e)ro|maman,? c['’]est moi|papa,? c['’]est moi|mein handy ist kaputt|ich habe mein handy verloren|das ist meine neue nummer|hallo (?:mama|papa),? das ist meine neue nummer)/gi,
+    delivery: /(?:su paquete (?:est(?:á|a) retenido|no pudo ser entregado)|tarifa de entrega|votre colis (?:est bloqu(?:é|e)|n['’]a pas pu (?:ê|e)tre livr(?:é|e))|frais de livraison|ihr paket (?:wurde zur(?:ü|u)ckgehalten|konnte nicht zugestellt werden)|zollgeb(?:ü|u)hr)/gi,
+    toll: /(?:peaje impago|multa pendiente|amende impay(?:é|e)e|p(?:é|e)age impay(?:é|e)|unbezahlte maut)/gi,
+    money: /(?:(?:env(?:í|i)ame|m(?:á|a)ndame|transfiere) dinero|necesito dinero urgente|necesito \d{2,}\s?(?:euros|d(?:ó|o)lares|\$|€)|(?:envoie-moi|transf(?:è|e)re) de l['’]argent|j['’]ai besoin d['’]argent|peux-tu m['’]envoyer \d{2,}\s?(?:euros|€)|(?:schick|überweis|ueberweis) mir (?:bitte )?geld|ich brauche dringend geld|kannst du mir \d{2,}\s?(?:euro|€))/gi,
+  };
+
   function checkMessage(input) {
     const result = { empty: false, truncated: false, matches: [], links: [], general: [], limits: LIMITS };
     let text = String(input == null ? '' : input);
@@ -180,7 +193,7 @@
     for (const cat of CATEGORIES) {
       const phrases = [];
       cat.re.lastIndex = 0;
-      for (const m of [...text.matchAll(cat.re), ...(EXTRA[cat.id] ? text.matchAll(EXTRA[cat.id]) : [])]) {
+      for (const m of [...text.matchAll(cat.re), ...(EXTRA[cat.id] ? text.matchAll(EXTRA[cat.id]) : []), ...(MULTILINGUAL[cat.id] ? text.matchAll(MULTILINGUAL[cat.id]) : [])]) {
         if (phrases.length >= 5) break;
         const t = m[0].replace(/\s+$/, '');
         const end = m.index + t.length;

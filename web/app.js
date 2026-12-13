@@ -602,4 +602,6 @@
   });
   const size = $('size');
   size.addEventListener('click', () => { const on = document.documentElement.classList.toggle('big'); size.setAttribute('aria-pressed', String(on)); });
+  const printCard = $('print-card');
+  if (printCard) printCard.addEventListener('click', () => window.print());
 })();
