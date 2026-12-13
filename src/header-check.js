@@ -5,6 +5,34 @@
   'use strict';
   const LIMITS = 'Heed reads what the headers say. Headers can be forged, and a message can pass every check and still be misleading, because people who want to mislead can set up their own domains that pass. If it finds nothing, that does not mean the email is genuine. If it finds something, that does not prove it is a scam. Check by contacting the company or person using a contact you already have.';
 
+  // Pure JS base64 -> UTF-8 decoder (works identically in browsers, Node, and Mac JavaScriptCore without atob/Buffer).
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  function decodeB64(input, maxBytes) {
+    const clean = String(input || '').replace(/[^A-Za-z0-9+/=]/g, '').slice(0, (maxBytes || 24000) * 2);
+    const bytes = [];
+    for (let i = 0; i + 3 < clean.length && bytes.length < (maxBytes || 24000); i += 4) {
+      const a = B64.indexOf(clean[i]), b = B64.indexOf(clean[i + 1]);
+      const c = clean[i + 2] === '=' ? -1 : B64.indexOf(clean[i + 2]);
+      const d = clean[i + 3] === '=' ? -1 : B64.indexOf(clean[i + 3]);
+      if (a < 0 || b < 0) break;
+      bytes.push((a << 2) | (b >> 4));
+      if (c >= 0) bytes.push(((b & 15) << 4) | (c >> 2));
+      if (d >= 0) bytes.push(((c & 3) << 6) | d);
+    }
+    let pct = '';
+    for (let i = 0; i < bytes.length; i++) pct += (bytes[i] < 16 ? '%0' : '%') + bytes[i].toString(16);
+    try { return decodeURIComponent(pct); } catch (e) {
+      let s = ''; for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return s;
+    }
+  }
+  function decodeRFC2047(s) {
+    return String(s || '').replace(/=\?([^?]{1,40})\?([bqBQ])\?([^?\s]{1,400})\?=/g, (_, cs, enc, val) => {
+      if (enc.toUpperCase() === 'B') return decodeB64(val, 400);
+      const qp = val.replace(/_/g, ' ').replace(/=([0-9A-Fa-f]{2})/g, '%$1');
+      try { return decodeURIComponent(qp); } catch (e) { return val.replace(/_/g, ' '); }
+    });
+  }
+
   function parse(text) {
     const lines = String(text).replace(/\r/g, '').split('\n'); const h = {}; let cur = '';
     for (const line of lines) {
@@ -14,7 +42,7 @@
       if (m) { cur = m[1].toLowerCase(); (h[cur] = h[cur] || []).push(m[2].trim()); } else { cur = ''; }
     }
     // Real header values are short. Long ones are cut so the address patterns below cannot stall on them.
-    for (const k of Object.keys(h)) h[k] = h[k].slice(0, 20).map(v => v.slice(0, 2000));
+    for (const k of Object.keys(h)) h[k] = h[k].slice(0, 20).map(v => decodeRFC2047(v.slice(0, 2000)));
     return h;
   }
   function looksLikeHeaders(text) {
@@ -66,29 +94,52 @@
     return out;
   }
 
-  // Extracts the Subject and readable text/links from the body of a full email (.eml / Show Original), skipping base64 blobs.
+  // Extracts the Subject and readable text/links from the body of a full email (.eml / Show Original),
+  // decoding base64 text/plain and text/html MIME parts while skipping binary attachments.
   function extractBody(text) {
     const raw = String(text || '').slice(0, 200000).replace(/\r\n?/g, '\n');
     const sep = raw.indexOf('\n\n');
     const h = parse(raw);
     const subj = (h.subject && h.subject[0]) ? h.subject[0].trim() : '';
-    let body = sep >= 0 ? raw.slice(sep + 2, sep + 40002).trim() : '';
+    let body = sep >= 0 ? raw.slice(sep + 2, sep + 60002).trim() : '';
+    const cleanMarkup = s => s
+      .replace(/=\n/g, '')
+      .replace(/=3D/gi, '=')
+      .replace(/<a\b[^>]{0,400}\bhref\s*=\s*["']([^"']{1,500})["'][^>]{0,400}>/gi, ' $1 ')
+      .replace(/<[^>]{1,400}>/g, ' ')
+      .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#39;/g, "'")
+      .replace(/[ \t]{2,}/g, ' ')
+      .trim();
     if (body) {
-      const lines = body.split('\n').filter(l => {
-        const s = l.trim();
-        if (/^--[A-Za-z0-9'()+_,-./:=? ]{4,80}(--)?$/.test(s)) return false;
-        if (/^(content-(type|transfer-encoding|disposition|id)|mime-version):/i.test(s)) return false;
-        if (s.length >= 60 && /^[A-Za-z0-9+/=]+$/.test(s)) return false;
-        return true;
-      });
-      body = lines.join('\n')
-        .replace(/=\n/g, '')
-        .replace(/=3D/gi, '=')
-        .replace(/<a\b[^>]{0,400}\bhref\s*=\s*["']([^"']{1,500})["'][^>]{0,400}>/gi, ' $1 ')
-        .replace(/<[^>]{1,400}>/g, ' ')
-        .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#39;/g, "'")
-        .replace(/[ \t]{2,}/g, ' ')
-        .trim();
+      const topCT = (h['content-type'] && h['content-type'][0]) || '';
+      const topCTE = (h['content-transfer-encoding'] && h['content-transfer-encoding'][0]) || '';
+      const bMatch = /boundary\s*=\s*"?([^";\s]+)"?/i.exec(topCT);
+      if (bMatch) {
+        const chunks = body.split('--' + bMatch[1]).slice(1, 12);
+        const decodedParts = [];
+        for (const ch of chunks) {
+          const pSep = ch.indexOf('\n\n'); if (pSep < 0) continue;
+          const pHead = ch.slice(0, pSep), pBody = ch.slice(pSep + 2).trim();
+          if (!/content-type:\s*text\/(plain|html)/i.test(pHead)) continue;
+          if (/content-disposition:\s*attachment/i.test(pHead)) continue;
+          const isB64 = /content-transfer-encoding:\s*base64/i.test(pHead);
+          const txt = isB64 ? decodeB64(pBody, 16000) : pBody.slice(0, 20000);
+          const cleaned = cleanMarkup(txt);
+          if (cleaned) decodedParts.push(cleaned);
+        }
+        body = decodedParts.join('\n');
+      } else if (/base64/i.test(topCTE) && (!topCT || /text\/(plain|html)/i.test(topCT))) {
+        body = cleanMarkup(decodeB64(body, 16000));
+      } else {
+        const lines = body.split('\n').filter(l => {
+          const s = l.trim();
+          if (/^--[A-Za-z0-9'()+_,-./:=? ]{4,80}(--)?$/.test(s)) return false;
+          if (/^(content-(type|transfer-encoding|disposition|id)|mime-version):/i.test(s)) return false;
+          if (s.length >= 60 && /^[A-Za-z0-9+/=]+$/.test(s)) return false;
+          return true;
+        });
+        body = cleanMarkup(lines.join('\n'));
+      }
     }
     const parts = [];
     if (subj) parts.push(subj);

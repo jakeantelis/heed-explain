@@ -105,6 +105,18 @@ struct ContentView: View {
                 Text("Pause. Look closer. · by StillSentry").font(.system(size: 12)).foregroundColor(Look.muted).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 6)
+            if !inPopover {
+                Button { model.keepOnTop.toggle() } label: {
+                    Image(systemName: model.keepOnTop ? "pin.fill" : "pin")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(model.keepOnTop ? Color(red: 0.42, green: 0.58, blue: 1) : Look.muted)
+                        .frame(width: 24, height: 24)
+                        .background(Circle().fill(model.keepOnTop ? Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.22) : Look.fill))
+                }
+                .buttonStyle(.plain)
+                .help(model.keepOnTop ? "Unpin window from top" : "Keep Heed floating above other windows")
+                .accessibilityLabel(model.keepOnTop ? "Pinned on top. Click to unpin" : "Keep window on top")
+            }
             if !model.showSetup {
                 Button("Clear") { pending = ""; model.clear() }
                     .buttonStyle(.plain)
@@ -531,10 +543,13 @@ struct ContentView: View {
                     toggleRow("textformat.size", "Easy reading", "Bigger words, and only the first three things.", $model.easyOn)
                     toggleRow("dock.rectangle", "Show Heed in the Dock", "Keep it in the Dock even when the window is closed.", $model.dockOn)
                     toggleRow("power", "Open Heed when I log in", "So it is already there when something feels off.", $model.loginOn)
+                    toggleRow("timer", "Auto-clear when idle (10 min)", "Clears checked text and results after 10 minutes of inactivity so sensitive messages don’t stay on screen.", $model.autoClearOn)
                     setupRow("keyboard", "Check copied from anywhere", "Press Control-Option-H in any app to check what you just copied. No permission needed.", ok: true, action: "") {}
-                    let extrasOnCount = (model.callAudioOn ? 1 : 0) + (model.nudgeOn ? 1 : 0) + (model.redirectsOn ? 1 : 0)
+                    shortcutsCard
+                    let extrasOnCount = (model.callAudioOn ? 1 : 0) + (model.nudgeOn ? 1 : 0) + (model.watchDownloadsOn ? 1 : 0) + (model.redirectsOn ? 1 : 0)
                     DisclosureGroup(isExpanded: $showExtras) {
                         VStack(alignment: .leading, spacing: 12) {
+                            toggleRow("arrow.down.circle", "Watch Downloads for new files", "Notifies you with a blue dot when a new installer, zip, PDF, Office doc, or script lands in Downloads. Click to check it without opening it. Existing files are ignored.", $model.watchDownloadsOn)
                             toggleRow("phone.arrow.down.left", "Listen to a call (the other side)", SpeechEngine.supportsOnDevice ? "Writes down the sound playing on this Mac, like the other person on a call. Needs Screen Recording. Nothing is saved or sent. Some places have rules about recording calls, so tell the people you talk to." : "On-device speech recognition isn’t available on this Mac.", $model.callAudioOn)
                                 .disabled(!SpeechEngine.supportsOnDevice)
                             toggleRow("doc.on.clipboard", "Nudge me about copied text", "While this is on, Heed looks at text you copy, on this Mac, and tells you with a notification and a blue dot on its menu bar icon when it mentions money, codes or a look-alike link. Nothing is saved or sent. If macOS keeps asking about it, turn this off.", $model.nudgeOn)
@@ -581,7 +596,7 @@ struct ContentView: View {
         .onAppear {
             model.refreshAccess()
             if model.screenOK { screenAsked = false }
-            if model.callAudioOn || model.nudgeOn || model.redirectsOn { showExtras = true }
+            if model.callAudioOn || model.nudgeOn || model.watchDownloadsOn || model.redirectsOn { showExtras = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refreshAccess()
@@ -592,6 +607,37 @@ struct ContentView: View {
             model.refreshAccess()
             if model.screenOK { screenAsked = false }
         }
+    }
+
+    private var shortcutsCard: some View {
+        let items: [(String, String)] = [
+            ("⌃⌥H", "Check copied from any app"),
+            ("⇧⌘V", "Paste & check"),
+            ("⇧⌘S", "Look at screen area"),
+            ("⌘L", "Listen live"),
+            ("⌘O", "Choose a file"),
+            ("⌘K", "Clear everything"),
+        ]
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("Keyboard shortcuts").font(.system(size: 13, weight: .semibold))
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], alignment: .leading, spacing: 6) {
+                ForEach(items, id: \.0) { key, desc in
+                    HStack(spacing: 6) {
+                        Text(key)
+                            .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                            .foregroundColor(Look.ink)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Look.fill))
+                            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(Look.line, lineWidth: 1))
+                        Text(desc).font(.system(size: 11.5)).foregroundColor(Look.muted).lineLimit(1).minimumScaleFactor(0.85)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
     }
 
     private static let privacyItems: [(icon: String, name: String, what: String, look: String, pane: String)] = [

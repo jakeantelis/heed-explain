@@ -60,6 +60,7 @@ final class Model: ObservableObject {
     @Published var listeningCall = false
     private var listener: (any SpeechListener)?
     private var operationToken = 0
+    private var lastCheckedText: String?
     var pickerOpen = false
     let engine = Engine()
     func worthANudge(_ text: String) -> Bool { engine?.nudge(text) ?? false }
@@ -72,7 +73,9 @@ final class Model: ObservableObject {
 
     func check() {
         copied = false; showSetup = false; showAfter = false; showPrivacy = false; showHelp = false
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { outcome = nil; return }
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { lastCheckedText = nil; outcome = nil; return }
+        if !showingFile && lastCheckedText == text && outcome != nil { return }
+        lastCheckedText = text
         outcome = engine?.run(text)
     }
 
@@ -200,16 +203,24 @@ final class Model: ObservableObject {
         }
     }
 
-    func stopListening() {
-        guard let live = listener else { listening = false; listeningCall = false; return }
+    func stopListening(quiet: Bool = false) {
+        let live = listener
         listener = nil
+        listening = false
+        listeningCall = false
+        guard let live = live else { return }
+        let op = operationToken
         Task {
             await live.stop()
-            await MainActor.run { self.listening = false; self.listeningCall = false; self.note = "Stopped listening. These words were written on this Mac and may contain mistakes, and Heed checks what is said, not whether a voice is real." }
+            guard !quiet else { return }
+            await MainActor.run {
+                guard self.operationToken == op else { return }
+                self.note = "Stopped listening. These words were written on this Mac and may contain mistakes, and Heed checks what is said, not whether a voice is real."
+            }
         }
     }
 
-    /// Pictures, PDFs, Office docs, emails, shortcuts, HTML pages, calendar invites, voice notes, zips, apps, disk images and installers are all read on this Mac without opening or running them.
+    /// Pictures, PDFs, Office docs, emails, shortcuts, HTML pages, calendar invites, scripts, profiles, voice notes, zips, apps, disk images and installers are all read on this Mac without opening or running them.
     func checkAnything(url: URL) {
         let ext = url.pathExtension.lowercased()
         if ["png", "jpg", "jpeg", "heic", "gif", "tiff", "tif", "bmp", "webp"].contains(ext) { checkPicture(url: url) }
@@ -217,9 +228,107 @@ final class Model: ObservableObject {
         else if ["webloc", "url"].contains(ext) { checkWebShortcut(url: url) }
         else if ["html", "htm"].contains(ext) { checkHTMLFile(url: url) }
         else if ext == "ics" { checkCalendarFile(url: url) }
+        else if ["command", "sh", "zsh", "bash", "scpt", "applescript"].contains(ext) { checkScriptFile(url: url) }
+        else if ext == "mobileconfig" { checkMobileConfig(url: url) }
         else if ["m4a", "mp3", "wav", "aif", "aiff", "caf", "aac", "flac", "mp4", "mov", "m4v"].contains(ext) { transcribeFile(url: url) }
         else if ["eml", "txt"].contains(ext) { checkTextFile(url: url) }
         else { checkFile(url: url) }
+    }
+
+    /// Reads a shell/AppleScript file (.command, .sh, .scpt, .applescript) as plain text (never running it) and explains its commands.
+    func checkScriptFile(url: URL) {
+        operationToken += 1; let op = operationToken
+        busy = true; showingFile = true; lastCheckedText = nil; text = ""; outcome = nil
+        note = "Reading script " + url.lastPathComponent + " as plain text on this Mac…"
+        let checker = self.engine
+        let ext = url.pathExtension.lowercased()
+        DispatchQueue.global(qos: .userInitiated).async {
+            let raw = Self.readTextFile(url: url, limit: 20_000)
+            let cmdOut = raw.flatMap { checker?.run($0, forced: "command") }
+            DispatchQueue.main.async {
+                guard self.operationToken == op else { return }
+                self.busy = false
+                var blocks: [Block] = []
+                if ["command", "scpt", "applescript"].contains(ext) {
+                    blocks.append(Block(title: "Double-clicking this file runs commands", body: "A ." + ext + " file is a script. Opening it can run commands on your Mac right away without asking. Only open scripts you wrote or clearly expect."))
+                }
+                if let b = cmdOut?.blocks { blocks.append(contentsOf: b) }
+                if blocks.isEmpty {
+                    blocks.append(Block(title: "Could not read script text", body: "This file may be compiled or empty. Do not open scripts you did not expect."))
+                }
+                let headline = (cmdOut?.headline?.contains("be careful") == true) ? cmdOut!.headline! : "One thing worth a second look"
+                let limits = "Heed read this script as plain text without running it. Finding nothing does not mean it is safe to run."
+                let summary = "Heed looked at " + url.lastPathComponent + ":\n" + blocks.map { "- " + $0.title + ": " + $0.body }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
+                self.showSetup = false; self.showAfter = false; self.showPrivacy = false; self.showHelp = false
+                self.outcome = Outcome(empty: false, mode: "file", headline: headline, blocks: blocks, limits: limits, summary: summary)
+                self.note = "Read " + url.lastPathComponent + " as plain text on this Mac. Nothing was run."
+                self.announce(headline)
+            }
+        }
+    }
+
+    /// Reads an Apple configuration profile (.mobileconfig) plist locally without installing it, flagging high-impact payloads.
+    static func inspectMobileConfig(url: URL) -> Outcome {
+        let name = url.lastPathComponent
+        let limits = "Heed read this configuration profile as data without installing it. Only install profiles from an organization or IT team you already trust."
+        guard let handle = try? FileHandle(forReadingFrom: url),
+              let data = try? handle.read(upToCount: 512_000), !data.isEmpty else {
+            return Outcome(empty: false, mode: "file", headline: "Heed could not read this configuration profile.", blocks: [Block(title: "Unreadable profile", body: "The file may be damaged or empty.")], limits: limits, summary: nil)
+        }
+        try? handle.close()
+        // Signed .mobileconfig files wrap the XML plist in CMS bytes; slice between <plist and </plist> if needed.
+        var plistData = data
+        if let raw = String(data: data, encoding: .isoLatin1),
+           let start = raw.range(of: "<?xml") ?? raw.range(of: "<plist"),
+           let end = raw.range(of: "</plist>", options: .backwards),
+           start.lowerBound < end.upperBound {
+            plistData = Data(raw[start.lowerBound..<end.upperBound].utf8)
+        }
+        guard let dict = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any] else {
+            return Outcome(empty: false, mode: "file", headline: "One thing worth a second look", blocks: [Block(title: "Configuration profile (could not read contents)", body: "A .mobileconfig file can change system settings, network routing, or trusted certificates on your Mac. Do not install it unless your workplace or school asked you to.")], limits: limits, summary: nil)
+        }
+        var blocks: [Block] = []
+        var flagged = 0
+        let display = (dict["PayloadDisplayName"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let org = (dict["PayloadOrganization"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        var info: [String] = []
+        if let d = display, !d.isEmpty { info.append("Name: " + String(d.prefix(80))) }
+        if let o = org, !o.isEmpty { info.append("Claims to be from: " + String(o.prefix(80))) }
+        let payloads = dict["PayloadContent"] as? [[String: Any]] ?? []
+        info.append("Settings groups inside: \(payloads.count)")
+        blocks.append(Block(title: "Apple configuration profile", body: info.joined(separator: " · ") + ". Anyone can write any organization name into a profile."))
+        let types = payloads.compactMap { ($0["PayloadType"] as? String)?.lowercased() }
+        if types.contains(where: { $0.contains("security.root") || $0.contains("security.pkcs") || $0.contains("security.pem") }) {
+            blocks.append(Block(title: "Installs a trusted certificate", body: "This profile adds a security certificate to your Mac. A rogue root certificate lets whoever controls it read encrypted web traffic.")); flagged += 1
+        }
+        if types.contains(where: { $0.contains("mdm") }) {
+            blocks.append(Block(title: "Enrolls this Mac in remote management (MDM)", body: "Device management lets an administrator install apps, read settings, or lock your Mac remotely. Only install this for a work or school Mac.")); flagged += 1
+        }
+        if types.contains(where: { $0.contains("dns") || $0.contains("proxy") || $0.contains("vpn") || $0.contains("webcontent-filter") }) {
+            blocks.append(Block(title: "Changes your network, DNS, proxy, or VPN", body: "This profile can route your internet traffic through another server. Do not install unless you expect it from a trusted provider.")); flagged += 1
+        }
+        if flagged == 0 {
+            blocks.append(Block(title: "Changes Mac settings if installed", body: "Configuration profiles change system settings in System Settings. Only install profiles from someone you trust.")); flagged = 1
+        }
+        let headline = flagged == 1 ? "One thing worth a second look" : "\(flagged) things worth a second look"
+        let summary = "Heed looked at " + name + ":\n" + blocks.map { "- " + $0.title + ": " + $0.body }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
+        return Outcome(empty: false, mode: "file", headline: headline, blocks: blocks, limits: limits, summary: summary)
+    }
+
+    func checkMobileConfig(url: URL) {
+        operationToken += 1; let op = operationToken
+        busy = true; showingFile = true; lastCheckedText = nil; text = ""; outcome = nil
+        note = "Reading configuration profile " + url.lastPathComponent + " on this Mac…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = Self.inspectMobileConfig(url: url)
+            DispatchQueue.main.async {
+                guard self.operationToken == op else { return }
+                self.busy = false; self.showSetup = false; self.showAfter = false; self.showPrivacy = false; self.showHelp = false
+                self.outcome = result
+                self.note = "Read " + url.lastPathComponent + " on this Mac. Nothing was installed."
+                self.announce(result.headline ?? self.note)
+            }
+        }
     }
 
     /// Reads the target address inside a .webloc (macOS plist) or .url (Windows INI) shortcut without opening it.
@@ -392,7 +501,17 @@ final class Model: ObservableObject {
             DispatchQueue.main.async {
                 guard self.operationToken == op else { return }
                 self.busy = false
-                guard let reading = reading else { self.note = "Heed could not read " + url.lastPathComponent + ". It may be damaged or password-protected."; return }
+                guard let reading = reading else { self.note = "Heed could not read " + url.lastPathComponent + ". It may be damaged."; return }
+                if reading.isLocked {
+                    self.showingFile = true; self.lastCheckedText = nil; self.text = ""
+                    self.showSetup = false; self.showAfter = false; self.showPrivacy = false; self.showHelp = false
+                    let b = Block(title: "Locked with a password", body: "This PDF is password-protected, so Heed cannot read inside it before you open it. A password sent along with an unexpected invoice or document is a known way to slip past security checks.")
+                    let limits = "Heed did not open this PDF or try any password."
+                    self.outcome = Outcome(empty: false, mode: "file", headline: "One thing worth a second look", blocks: [b], limits: limits, summary: "Heed looked at \(url.lastPathComponent):\n- \(b.title): \(b.body)\n(One thing worth a second look \(limits))")
+                    self.note = "Checked " + url.lastPathComponent + " on this Mac. Nothing was opened or run."
+                    self.announce("One thing worth a second look")
+                    return
+                }
                 guard reading.text.filter({ $0.isLetter || $0.isNumber }).count >= 3 else {
                     self.note = "Heed could not find readable words or links in " + url.lastPathComponent + "."
                     return
@@ -592,6 +711,9 @@ final class Model: ObservableObject {
 
     @Published var callAudioOn = UserDefaults.standard.bool(forKey: "heed-call-audio-on") { didSet { UserDefaults.standard.set(callAudioOn, forKey: "heed-call-audio-on") } }
     @Published var nudgeOn = UserDefaults.standard.bool(forKey: "heed-nudge-on") { didSet { UserDefaults.standard.set(nudgeOn, forKey: "heed-nudge-on") } }
+    @Published var watchDownloadsOn = UserDefaults.standard.bool(forKey: "heed-watch-downloads") { didSet { UserDefaults.standard.set(watchDownloadsOn, forKey: "heed-watch-downloads") } }
+    @Published var autoClearOn = UserDefaults.standard.bool(forKey: "heed-auto-clear") { didSet { UserDefaults.standard.set(autoClearOn, forKey: "heed-auto-clear") } }
+    @Published var keepOnTop = UserDefaults.standard.bool(forKey: "heed-keep-on-top") { didSet { UserDefaults.standard.set(keepOnTop, forKey: "heed-keep-on-top") } }
     @Published var screenOK = Access.screen
     @Published var micOK = Access.microphone
     func refreshAccess() {
@@ -636,5 +758,5 @@ final class Model: ObservableObject {
     @Published var answer: HeedAnswer?  // a built-in reply about Heed; Clear and New Check drop it too
     @Published var showHelp = false     // quick-tour help card; Clear and New Check drop it too
     @Published var clearToken = 0
-    func clear() { operationToken += 1; if listening { stopListening() }; busy = false; tracing = false; showAfter = false; showPrivacy = false; showSetup = false; showHelp = false; showingFile = false; text = ""; outcome = nil; copied = false; planCopied = false; note = ""; answer = nil; clearToken += 1 }
+    func clear() { operationToken += 1; if listening { stopListening(quiet: true) }; busy = false; tracing = false; showAfter = false; showPrivacy = false; showSetup = false; showHelp = false; showingFile = false; lastCheckedText = nil; text = ""; outcome = nil; copied = false; planCopied = false; note = ""; answer = nil; clearToken += 1 }
 }

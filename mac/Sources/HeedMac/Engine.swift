@@ -80,10 +80,10 @@ final class Engine {
         locked { context.objectForKeyedSubscript("heedNudge")?.call(withArguments: [text])?.toBool() ?? false }
     }
 
-    func run(_ text: String) -> Outcome? {
+    func run(_ text: String, forced: String? = nil) -> Outcome? {
         locked {
             guard let fn = context.objectForKeyedSubscript("heedRunJSON"),
-                  let json = fn.call(withArguments: [text])?.toString(),
+                  let json = fn.call(withArguments: forced != nil ? [text, forced!] : [text])?.toString(),
                   let data = json.data(using: .utf8) else { return nil }
             return try? JSONDecoder().decode(Outcome.self, from: data)
         }

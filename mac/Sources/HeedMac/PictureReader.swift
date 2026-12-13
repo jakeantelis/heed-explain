@@ -40,12 +40,16 @@ enum PictureReader {
         var totalPages: Int
         var usedOCR: Bool
         var hasQR: Bool
+        var isLocked: Bool = false
     }
 
     /// Reads selectable text and clickable link targets from up to 10 pages of a PDF on this Mac, never opening it or running scripts.
-    /// If the first page is a scanned image with almost no text (common in fake invoices), falls back to Apple Vision OCR + QR reading.
+    /// Flags password-locked PDFs immediately. If a page is a scanned image with almost no text, falls back to Apple Vision OCR + QR reading.
     static func readPDF(url: URL, maxPages: Int = 10, maxChars: Int = 50_000) -> PDFReading? {
         guard let doc = PDFDocument(url: url), doc.pageCount > 0 else { return nil }
+        if doc.isLocked {
+            return PDFReading(text: "", pagesRead: 0, totalPages: doc.pageCount, usedOCR: false, hasQR: false, isLocked: true)
+        }
         let count = min(doc.pageCount, maxPages)
         var chunks: [String] = []
         var links: [String] = []
