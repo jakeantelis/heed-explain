@@ -255,9 +255,13 @@ if CommandLine.arguments.contains("--selftest") {
             && (rtOut.blocks ?? []).map(\.title).joined().contains("Hidden characters")
         let localOK = ["localhost", "127.0.0.1", "127.1", "192.168.1.1", "10.0.0.2", "2130706433", "router.local", "[::1]", "[0:0:0:0:0:0:0:1]", "[0::1]", "[fe81::1]", "[::ffff:127.0.0.1]", "[ff02::1]", "169.254.1.1", "010.0.0.1"].allSatisfy(RedirectTracer.isPrivate)
             && !["example.com", "8.8.8.8", "bit.ly", "[2606:4700:4700::1111]"].contains(where: RedirectTracer.isPrivate)
-        print((nameOK && edgeFilesOK ? "ok   " : "FAIL ") + "a file name cannot forge a signer, and broken/odd files report cleanly")
-        print((localOK ? "ok   " : "FAIL ") + "local addresses are not contacted")
-        if !nameOK || !edgeFilesOK || !localOK { failed = true }
+            && RedirectTracer.resolvesToPrivate("localhost") && RedirectTracer.resolvesToPrivate("127.0.0.1")
+        let rtfSample = Data(#"{\rtf1\ansi{\fonttbl\f0 Helvetica;}{\*\generator IgnoreMe;}URGENT: Don\'92t tell anyone.\par Pay $500 in gift cards at https://paypal.com.check.example/pay}"#.utf8)
+        let rtfStripped = Model.stripRTF(rtfSample)
+        let rtfOK = rtfStripped.contains("Don’t tell anyone.") && rtfStripped.contains("paypal.com.check.example/pay") && !rtfStripped.contains("Helvetica") && !rtfStripped.contains("IgnoreMe") && Model.stripRTF(Data("not rtf".utf8)).isEmpty
+        print((nameOK && edgeFilesOK && rtfOK ? "ok   " : "FAIL ") + "a file name cannot forge a signer, pure-Swift RTF stripping works, and broken/odd files report cleanly")
+        print((localOK ? "ok   " : "FAIL ") + "local addresses and private DNS resolutions are not contacted")
+        if !nameOK || !edgeFilesOK || !localOK || !rtfOK { failed = true }
     }
     for (label, url, expect) in fileCases {
         let out = FileInspector.inspect(url, addressCheck: { engine.run($0) }, zipCheck: { engine.zip(tail: $0, size: $1) })

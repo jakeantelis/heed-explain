@@ -263,7 +263,101 @@ final class Model: ObservableObject {
         else { checkFile(url: url) }
     }
 
-    /// Reads a Rich Text (.rtf) file locally via Apple's NSAttributedString (never opens Word/TextEdit) and checks its words and links.
+    /// Pure-Swift RTF plain-text extractor (never invokes AppKit's RTF parser on untrusted files).
+    static func stripRTF(_ data: Data) -> String {
+        guard let raw = String(data: data, encoding: .isoLatin1) else { return "" }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.hasPrefix("{\\rtf") else { return "" }
+        let skipGroups: Set<String> = ["fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "header", "footer", "headerl", "headerr", "headerf", "footerl", "footerr", "footerf", "listtable", "listoverridetable", "revtbl", "rsidtbl", "generator", "xmlnstbl", "datastore", "themedata", "colorschememapping", "latentstyles", "fldinst"]
+        let chars = Array(trimmed.unicodeScalars)
+        var out = ""
+        out.reserveCapacity(min(chars.count, 20_000))
+        var i = 0, depth = 0, skipDepth: Int? = nil
+        var ucSkip = 1
+        while i < chars.count && out.count < 20_000 {
+            let c = chars[i]
+            if c == "{" {
+                depth += 1
+                i += 1
+                if skipDepth == nil {
+                    // Check for ignorable destination {\*\...} or metadata group {\fonttbl...}
+                    var j = i
+                    while j < chars.count && (chars[j] == " " || chars[j] == "\r" || chars[j] == "\n") { j += 1 }
+                    if j + 1 < chars.count && chars[j] == "\\" {
+                        if chars[j + 1] == "*" {
+                            skipDepth = depth
+                        } else {
+                            var k = j + 1
+                            var word = ""
+                            while k < chars.count && ((chars[k] >= "a" && chars[k] <= "z") || (chars[k] >= "A" && chars[k] <= "Z")) {
+                                word.append(Character(chars[k])); k += 1
+                            }
+                            if skipGroups.contains(word.lowercased()) { skipDepth = depth }
+                        }
+                    }
+                }
+                continue
+            }
+            if c == "}" {
+                if let sd = skipDepth, depth <= sd { skipDepth = nil }
+                depth = max(0, depth - 1)
+                i += 1
+                continue
+            }
+            if skipDepth != nil { i += 1; continue }
+            if c == "\r" || c == "\n" { i += 1; continue }
+            if c == "\\" {
+                i += 1
+                guard i < chars.count else { break }
+                let next = chars[i]
+                if next == "\\" || next == "{" || next == "}" {
+                    out.append(Character(next)); i += 1; continue
+                }
+                if next == "~" { out.append(" "); i += 1; continue }
+                if next == "_" { out.append("-"); i += 1; continue }
+                if next == "\n" || next == "\r" { out.append("\n"); i += 1; continue }
+                if next == "'" && i + 2 < chars.count {
+                    let hex = String(chars[i + 1]) + String(chars[i + 2])
+                    if let byte = UInt8(hex, radix: 16) {
+                        let cp1252: [UInt8: Character] = [0x85: "…", 0x91: "‘", 0x92: "’", 0x93: "“", 0x94: "”", 0x96: "–", 0x97: "—"]
+                        out.append(cp1252[byte] ?? Character(UnicodeScalar(byte)))
+                    }
+                    i += 3; continue
+                }
+                var word = ""
+                while i < chars.count && ((chars[i] >= "a" && chars[i] <= "z") || (chars[i] >= "A" && chars[i] <= "Z")) {
+                    word.append(Character(chars[i])); i += 1
+                }
+                var sign = 1, num: Int? = nil
+                if i < chars.count && chars[i] == "-" { sign = -1; i += 1 }
+                while i < chars.count && (chars[i] >= "0" && chars[i] <= "9") {
+                    num = (num ?? 0) * 10 + Int(chars[i].value - 48); i += 1
+                }
+                if i < chars.count && chars[i] == " " { i += 1 }
+                let low = word.lowercased()
+                if low == "par" || low == "line" { out.append("\n") }
+                else if low == "tab" { out.append(" ") }
+                else if low == "uc", let n = num { ucSkip = max(0, min(8, n * sign)) }
+                else if low == "u", let n = num {
+                    let code = n * sign < 0 ? (65536 + n * sign) : n * sign
+                    if let scalar = UnicodeScalar(code) { out.append(Character(scalar)) }
+                    var skipped = 0
+                    while skipped < ucSkip && i < chars.count && chars[i] != "{" && chars[i] != "}" {
+                        if chars[i] == "\\" && i + 3 < chars.count && chars[i + 1] == "'" { i += 4 } else { i += 1 }
+                        skipped += 1
+                    }
+                }
+                continue
+            }
+            out.append(Character(c))
+            i += 1
+        }
+        return out.replacingOccurrences(of: #"[ \t]{2,}"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"\n{3,}"#, with: "\n\n", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Reads a Rich Text (.rtf) file locally using a pure-Swift stripper (never invokes AppKit's RTF parser or Word/TextEdit).
     func checkRTFFile(url: URL) {
         let op = nextOperation(busy: true)
         showingFile = false; text = ""; outcome = nil
@@ -273,9 +367,7 @@ final class Model: ObservableObject {
             if let handle = try? FileHandle(forReadingFrom: url),
                let data = try? handle.read(upToCount: 512_000), !data.isEmpty {
                 try? handle.close()
-                if let attr = try? NSAttributedString(data: data, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil) {
-                    extracted = attr.string.trimmingCharacters(in: .whitespacesAndNewlines)
-                }
+                extracted = Self.stripRTF(data)
             }
             DispatchQueue.main.async {
                 guard self.operationToken == op else { return }

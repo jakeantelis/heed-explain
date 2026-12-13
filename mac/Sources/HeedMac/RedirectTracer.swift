@@ -57,18 +57,48 @@ final class RedirectTracer: NSObject, URLSessionTaskDelegate, URLSessionDataDele
         return isPrivateIPv4(UInt8(n[0]), UInt8(n[1]), UInt8(n[2]), UInt8(n[3]))
     }
 
+    /// Resolves a hostname via DNS and returns true if the literal host OR any resolved IP is private/local.
+    /// Prevents DNS-rebinding / nip.io SSRF where a public hostname resolves to 127.0.0.1 or a LAN router.
+    static func resolvesToPrivate(_ host: String) -> Bool {
+        if isPrivate(host) { return true }
+        let clean = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]."))
+        var hints = addrinfo()
+        hints.ai_family = AF_UNSPEC
+        hints.ai_socktype = SOCK_STREAM
+        var res: UnsafeMutablePointer<addrinfo>?
+        guard getaddrinfo(clean, nil, &hints, &res) == 0, let first = res else { return false }
+        defer { freeaddrinfo(first) }
+        var cur: UnsafeMutablePointer<addrinfo>? = first
+        while let node = cur {
+            if let sa = node.pointee.ai_addr {
+                if node.pointee.ai_family == AF_INET {
+                    let sin = sa.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee }
+                    let bytes = withUnsafeBytes(of: sin.sin_addr) { Array($0) }
+                    if bytes.count == 4 && isPrivateIPv4(bytes[0], bytes[1], bytes[2], bytes[3]) { return true }
+                } else if node.pointee.ai_family == AF_INET6 {
+                    let sin6 = sa.withMemoryRebound(to: sockaddr_in6.self, capacity: 1) { $0.pointee }
+                    let bytes = withUnsafeBytes(of: sin6.sin6_addr) { Array($0) }
+                    if isPrivateIPv6(bytes) { return true }
+                }
+            }
+            cur = node.pointee.ai_next
+        }
+        return false
+    }
+
     func trace(_ start: URL) async -> [String] {
         defer { session.finishTasksAndInvalidate() }
         var stops: [String] = []
         var current = start
         for _ in 0..<8 {
             guard let scheme = current.scheme?.lowercased(), scheme == "http" || scheme == "https", let host = current.host else { break }
-            if Self.isPrivate(host) { stops.append(host + " (a local address, not followed)"); break }
+            if Self.resolvesToPrivate(host) { stops.append(host + " (a local address, not followed)"); break }
             stops.append(host)
             var request = URLRequest(url: current)
             request.httpMethod = "GET"
             request.setValue("bytes=0-0", forHTTPHeaderField: "Range")
-            guard let (_, response) = try? await session.data(for: request), let http = response as? HTTPURLResponse else { stops.append("(could not reach it)"); break }
+            guard let (bytes, response) = try? await session.bytes(for: request), let http = response as? HTTPURLResponse else { stops.append("(could not reach it)"); break }
+            bytes.task.cancel() // Inspect response headers only; never buffer response body bytes.
             if (300..<400).contains(http.statusCode), let loc = http.value(forHTTPHeaderField: "Location"), let next = URL(string: loc, relativeTo: current)?.absoluteURL {
                 current = next
             } else { break }

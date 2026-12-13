@@ -48,6 +48,22 @@ struct DomainAgeChecker {
         return "\(domain) was registered on \(dateStr) (about \(years) \(years == 1 ? "year" : "years") ago). Older sites can still be taken over, so age alone never proves a site is genuine."
     }
 
+    private final class RDAPRedirectGuard: NSObject, URLSessionTaskDelegate {
+        private var hops = 0
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+            hops += 1
+            guard hops <= 5,
+                  let url = request.url,
+                  url.scheme?.lowercased() == "https",
+                  let host = url.host,
+                  !RedirectTracer.resolvesToPrivate(host) else {
+                completionHandler(nil)
+                return
+            }
+            completionHandler(request)
+        }
+    }
+
     func lookup(url: URL) async -> String {
         guard let domain = Self.publicDomain(from: url),
               let endpoint = URL(string: "https://rdap.org/domain/" + domain) else {
@@ -57,16 +73,29 @@ struct DomainAgeChecker {
         cfg.timeoutIntervalForRequest = 8
         cfg.timeoutIntervalForResource = 10
         cfg.httpShouldSetCookies = false
+        cfg.httpCookieStorage = nil
+        cfg.urlCache = nil
         cfg.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
-        let session = URLSession(configuration: cfg)
-        defer { session.invalidateAndCancel() }
+        let guardDelegate = RDAPRedirectGuard()
+        let session = URLSession(configuration: cfg, delegate: guardDelegate, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
         var req = URLRequest(url: endpoint)
         req.setValue("application/rdap+json, application/json", forHTTPHeaderField: "Accept")
         req.setValue("Heed/0.1 (on-demand RDAP lookup)", forHTTPHeaderField: "User-Agent")
         do {
-            let (data, resp) = try await session.data(for: req)
+            let (bytes, resp) = try await session.bytes(for: req)
             if let http = resp as? HTTPURLResponse, http.statusCode == 404 {
+                bytes.task.cancel()
                 return "No public registration record was found for \(domain). The domain may be unregistered or its registry does not publish RDAP."
+            }
+            let maxBytes = 256 * 1024
+            var data = Data()
+            if resp.expectedContentLength > 0 && resp.expectedContentLength <= Int64(maxBytes) {
+                data.reserveCapacity(Int(resp.expectedContentLength))
+            }
+            for try await byte in bytes {
+                data.append(byte)
+                if data.count >= maxBytes { bytes.task.cancel(); break }
             }
             if let summary = Self.parseRDAP(data: data, domain: domain) {
                 return summary

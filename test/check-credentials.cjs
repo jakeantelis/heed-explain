@@ -34,7 +34,7 @@ console.log('PASS: content credentials described in plain words, tampering and A
 // Guard rails that keep the page from ever contacting another site.
 const html = fs.readFileSync(path.join(__dirname, '..', 'web', 'index.html'), 'utf8');
 const app = fs.readFileSync(path.join(__dirname, '..', 'web', 'app.js'), 'utf8');
-assert.match(html, /Content-Security-Policy/); assert.match(html, /connect-src 'self'/); assert.match(html, /default-src 'none'/);
+assert.match(html, /Content-Security-Policy/); assert.match(html, /connect-src 'self'/); assert.match(html, /default-src 'none'/); assert.doesNotMatch(html, /unsafe-inline/);
 assert.ok(!/unsafe-eval(?!')/.test(html) && !/script-src[^;]*unsafe-inline/.test(html), 'no inline or eval scripts');
 assert.match(app, /remoteManifestFetch: false/); assert.match(app, /ocspFetch: false/); assert.match(app, /verifyTrust: false/);
 assert.ok(!/\b(fetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource)/.test(app), 'page code uses no network calls');
