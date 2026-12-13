@@ -32,7 +32,7 @@ struct ContentView: View {
             Look.canvas
             setupView.padding(.horizontal, 22).padding(.top, 34).padding(.bottom, 20)
         }
-        .frame(minWidth: 440, idealWidth: 460, minHeight: 520, idealHeight: 640)
+        .frame(minWidth: 440, idealWidth: 480, minHeight: 520, idealHeight: 680)
         .foregroundColor(Look.ink)
         .preferredColorScheme(.dark)
         .onAppear { model.refreshAccess() }
@@ -583,10 +583,14 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 10) {
             MoreBelow {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(settingsOnly ? "Settings" : "Optional setup").font(.system(size: 15, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 9) {
+                        Image(nsImage: HeedMark.tile(pixels: 96)).resizable().interpolation(.high).frame(width: 24, height: 24).accessibilityHidden(true)
+                        Text(settingsOnly ? "Settings" : "Optional setup").font(.system(size: 16, weight: .semibold)).foregroundColor(Look.ink).accessibilityAddTraits(.isHeader)
+                    }
                     Text("Heed works without any of these. Turn on only what you want. Everything stays on this Mac, and you can switch each one off again in System Settings.")
                         .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                    sectionLabel("Needs your OK")
+
+                    sectionLabel("Permissions & speech")
                     setupRow("magnifyingglass", "Look at part of my screen", "Lets Heed read a box you draw on the screen, once, and keep nothing.", ok: model.screenOK, action: "Turn on") {
                         screenAsked = true
                         if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
@@ -604,13 +608,6 @@ struct ContentView: View {
                             if Access.microphoneAsked { Access.openMicrophoneSettings() }
                             else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
                         }
-                    } else {
-                        setupRow("mic", "Listen live", "On-device speech recognition isn’t available on this Mac. Enable Dictation in System Settings, Keyboard, or use the rest of Heed.", ok: false, action: "Unavailable") {}
-                            .disabled(true)
-                    }
-                    sectionLabel("Easier to use")
-                    sizePicker
-                    if SpeechEngine.supportsOnDevice {
                         HStack(alignment: .center, spacing: 12) {
                             Image(systemName: "globe").font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 3) {
@@ -628,12 +625,38 @@ struct ContentView: View {
                         .padding(13).frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
                         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
+                    } else {
+                        setupRow("mic", "Listen live", "On-device speech recognition isn’t available on this Mac. Enable Dictation in System Settings, Keyboard, or use the rest of Heed.", ok: false, action: "Unavailable") {}
+                            .disabled(true)
                     }
+
+                    sectionLabel("Window & display")
+                    sizePicker
                     toggleRow("textformat.size", "Easy reading", "Bigger words, and only the first three things.", $model.easyOn)
+                    toggleRow("pin", "Keep window on top", "Floats the Heed window above Mail or your browser while checking messages.", $model.keepOnTop)
                     toggleRow("dock.rectangle", "Show Heed in the Dock", "Keep it in the Dock even when the window is closed.", $model.dockOn)
+                    toggleRow("menubar.rectangle", "Start quietly in menu bar", "Launch in the menu bar without popping open the full window until you click Heed.", $model.startQuietly)
                     toggleRow("power", "Open Heed when I log in", "So it is already there when something feels off.", $model.loginOn)
-                    toggleRow("timer", "Auto-clear when idle (10 min)", "Clears checked text and results after 10 minutes of inactivity so sensitive messages don’t stay on screen.", $model.autoClearOn)
-                    setupRow("keyboard", "Check copied from anywhere", "Press Control-Option-H in any app to check what you just copied. No permission needed.", ok: true, action: "") {}
+
+                    sectionLabel("Privacy & shortcuts")
+                    HStack(alignment: .center, spacing: 12) {
+                        Image(systemName: "timer").font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Auto-clear when idle").font(.system(size: 13.5, weight: .semibold))
+                            Text("Wipes checked text and results automatically after inactivity so sensitive messages don’t stay on screen.").font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 8)
+                        Picker("Auto-clear when idle", selection: $model.autoClearMinutes) {
+                            Text("Off").tag(0)
+                            Text("5 min").tag(5)
+                            Text("10 min").tag(10)
+                            Text("30 min").tag(30)
+                        }
+                        .labelsHidden().frame(width: 96)
+                    }
+                    .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
+                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
                     shortcutsCard
                     let extrasOnCount = (model.callAudioOn ? 1 : 0) + (model.nudgeOn ? 1 : 0) + (model.watchDownloadsOn ? 1 : 0) + (model.redirectsOn ? 1 : 0) + (model.domainAgeOn ? 1 : 0)
                     DisclosureGroup(isExpanded: $showExtras) {
@@ -701,22 +724,27 @@ struct ContentView: View {
 
     private var shortcutsCard: some View {
         let items: [(String, String)] = [
-            ("⌃⌥H", "Check copied from any app"),
+            ("⌃⌥H", "Check copied anywhere"),
             ("⇧⌘V", "Paste & check"),
             ("⇧⌘S", "Look at screen area"),
             ("⌘L", "Listen live"),
             ("⌘O", "Choose a file"),
             ("⌘K", "Clear everything"),
+            ("⌘,", "Open Settings"),
+            ("Esc", "Close panel / Settings"),
         ]
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 9) {
             Text("Keyboard shortcuts").font(.system(size: 13, weight: .semibold))
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], alignment: .leading, spacing: 6) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], alignment: .leading, spacing: 7) {
                 ForEach(items, id: \.0) { key, desc in
-                    HStack(spacing: 6) {
+                    HStack(spacing: 7) {
                         Text(key)
-                            .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                            .font(.system(size: 11, weight: .semibold))
+                            .tracking(0.8)
                             .foregroundColor(Look.ink)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .frame(minWidth: 44)
+                            .padding(.horizontal, 6).padding(.vertical, 3)
                             .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Look.fill))
                             .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(Look.line, lineWidth: 1))
                         Text(desc).font(.system(size: 11.5)).foregroundColor(Look.muted).lineLimit(1).minimumScaleFactor(0.85)

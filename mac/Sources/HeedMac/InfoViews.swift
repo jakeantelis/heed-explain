@@ -5,22 +5,23 @@ struct AboutView: View {
     private var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
     var body: some View {
         VStack(spacing: 10) {
-            Image(nsImage: HeedMark.tile(pixels: 256)).resizable().interpolation(.high).frame(width: 104, height: 104).accessibilityLabel("Heed logo")
-            Text("Heed").font(.system(size: 30, weight: .semibold))
-            Text("Pause. Look closer.").font(.system(size: 14)).foregroundColor(Look.muted)
+            Image(nsImage: HeedMark.tile(pixels: 256)).resizable().interpolation(.high).frame(width: 84, height: 84).accessibilityLabel("Heed logo")
+            Text("Heed").font(.system(size: 28, weight: .semibold))
+            Text("Pause. Look closer.").font(.system(size: 13.5)).foregroundColor(Look.muted)
             Text("Version " + version).font(.system(size: 11)).foregroundColor(Look.muted)
-            Text("Heed points out what to notice in messages, links, pictures and calls. It gives clues, not a verdict, and everything stays on this Mac.")
-                .font(.system(size: 12.5)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
-            Text("Made by StillSentry").font(.system(size: 13, weight: .semibold)).padding(.top, 8)
+            Text("Heed points out what to notice in messages, links, pictures, files and calls. It gives clues, not a verdict, and everything stays on this Mac.")
+                .font(.system(size: 12.5)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+            Text("Made by StillSentry").font(.system(size: 13, weight: .semibold)).padding(.top, 6)
             Link(destination: URL(string: "https://stillsentry.com")!) {
                 Label("stillsentry.com", systemImage: "arrow.up.right")
                     .font(.system(size: 12.5, weight: .semibold)).foregroundColor(.white)
                     .padding(.horizontal, 18).padding(.vertical, 8)
                     .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961)))
             }.accessibilityLabel("Open stillsentry.com")
-            Text("© 2026 Antelis Labs LLC · Free and open source (MIT)").font(.system(size: 11)).foregroundColor(Look.muted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+            Text("© 2026 Antelis Labs LLC · Free and open source (MIT)").font(.system(size: 11)).foregroundColor(Look.muted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
         }
-        .padding(30).frame(width: 340)
+        .padding(.horizontal, 28).padding(.top, 38).padding(.bottom, 26)
+        .frame(width: 360)
         .background(Look.canvas).foregroundColor(Look.ink).preferredColorScheme(.dark)
     }
 }

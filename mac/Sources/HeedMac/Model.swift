@@ -754,7 +754,13 @@ final class Model: ObservableObject {
     @Published var callAudioOn = UserDefaults.standard.bool(forKey: "heed-call-audio-on") { didSet { UserDefaults.standard.set(callAudioOn, forKey: "heed-call-audio-on") } }
     @Published var nudgeOn = UserDefaults.standard.bool(forKey: "heed-nudge-on") { didSet { UserDefaults.standard.set(nudgeOn, forKey: "heed-nudge-on") } }
     @Published var watchDownloadsOn = UserDefaults.standard.bool(forKey: "heed-watch-downloads") { didSet { UserDefaults.standard.set(watchDownloadsOn, forKey: "heed-watch-downloads") } }
-    @Published var autoClearOn = UserDefaults.standard.bool(forKey: "heed-auto-clear") { didSet { UserDefaults.standard.set(autoClearOn, forKey: "heed-auto-clear") } }
+    @Published var autoClearMinutes: Int = {
+        if UserDefaults.standard.object(forKey: "heed-auto-clear-mins") != nil {
+            return UserDefaults.standard.integer(forKey: "heed-auto-clear-mins")
+        }
+        return UserDefaults.standard.bool(forKey: "heed-auto-clear") ? 10 : 0
+    }() { didSet { UserDefaults.standard.set(autoClearMinutes, forKey: "heed-auto-clear-mins"); UserDefaults.standard.set(autoClearMinutes > 0, forKey: "heed-auto-clear") } }
+    @Published var startQuietly = UserDefaults.standard.bool(forKey: "heed-start-quietly") { didSet { UserDefaults.standard.set(startQuietly, forKey: "heed-start-quietly") } }
     @Published var keepOnTop = UserDefaults.standard.bool(forKey: "heed-keep-on-top") { didSet { UserDefaults.standard.set(keepOnTop, forKey: "heed-keep-on-top") } }
     @Published var screenOK = Access.screen
     @Published var micOK = Access.microphone
