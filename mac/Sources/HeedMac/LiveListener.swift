@@ -7,6 +7,7 @@ import CoreMedia
 /// Common interface for Apple's on-device speech engines (SpeechAnalyzer on macOS 26+, SFSpeechRecognizer on macOS 13–25).
 protocol SpeechListener: AnyObject {
     var onText: ((String) -> Void)? { get set }
+    var onLevel: ((Float) -> Void)? { get set }
     var onStopped: (() -> Void)? { get set }
     func start() async throws
     func startCallAudio() async throws
@@ -29,6 +30,36 @@ enum SpeechEngine {
         if #available(macOS 26.0, *) { return LiveListener() }
         return LegacyListener()
     }
+    /// Computes a normalized 0...1 perceptual audio level from an AVAudioPCMBuffer (for the live mic meter).
+    static func audioLevel(from buffer: AVAudioPCMBuffer) -> Float {
+        let frames = Int(buffer.frameLength)
+        guard frames > 0 else { return 0 }
+        let stride = max(1, frames / 256)
+        var sumSq: Double = 0
+        var count = 0
+        if let floats = buffer.floatChannelData?[0] {
+            var i = 0
+            while i < frames {
+                let s = Double(floats[i])
+                sumSq += s * s
+                count += 1
+                i += stride
+            }
+        } else if let ints = buffer.int16ChannelData?[0] {
+            var i = 0
+            while i < frames {
+                let s = Double(ints[i]) / 32768.0
+                sumSq += s * s
+                count += 1
+                i += stride
+            }
+        }
+        guard count > 0 else { return 0 }
+        let rms = sqrt(sumSq / Double(count))
+        let db = 20.0 * log10(max(rms, 1e-6))
+        let norm = (db + 55.0) / 47.0
+        return Float(min(max(norm, 0), 1))
+    }
 }
 
 /// Writes down what the microphone hears, on this Mac, while it is being said, using Apple's on-device speech engine.
@@ -38,6 +69,21 @@ enum SpeechEngine {
 final class LiveListener: SpeechListener, @unchecked Sendable {
     /// Called on the main thread with everything heard so far.
     var onText: ((String) -> Void)?
+    /// Called on the main thread (~20 Hz) with normalized 0...1 live audio level.
+    var onLevel: ((Float) -> Void)?
+    private var lastLevelAt: CFAbsoluteTime = 0
+
+    private func reportLevel(_ buffer: AVAudioPCMBuffer) {
+        let now = CFAbsoluteTimeGetCurrent()
+        let shouldEmit: Bool = locked {
+            if now - lastLevelAt < 0.05 { return false }
+            lastLevelAt = now; return true
+        }
+        guard shouldEmit else { return }
+        let level = SpeechEngine.audioLevel(from: buffer)
+        let cb = onLevel
+        DispatchQueue.main.async { cb?(level) }
+    }
 
     private var analyzer: SpeechAnalyzer?
     private var transcriber: SpeechTranscriber?
@@ -90,7 +136,8 @@ final class LiveListener: SpeechListener, @unchecked Sendable {
     }
 
     /// Turns what the microphone (or a file) gives into the format Apple's engine wants, then hands it over.
-    private func feed(_ buffer: AVAudioPCMBuffer) {
+    private func feed(_ buffer: AVAudioPCMBuffer, emitLevel: Bool = false) {
+        if emitLevel { reportLevel(buffer) }
         guard let target = targetFormat, let continuation = continuation else { return }
         var out = buffer
         if buffer.format != target {
@@ -117,7 +164,7 @@ final class LiveListener: SpeechListener, @unchecked Sendable {
             let engine = AVAudioEngine()
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
-            input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in self?.feed(buffer) }
+            input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in self?.feed(buffer, emitLevel: true) }
             engine.prepare()
             if isCancelled() { input.removeTap(onBus: 0); await stop(); throw CancellationError() }
             try engine.start()
@@ -170,7 +217,7 @@ final class LiveListener: SpeechListener, @unchecked Sendable {
             config.sampleRate = 48000; config.channelCount = 2
             config.width = 2; config.height = 2
             config.minimumFrameInterval = CMTime(value: 1, timescale: 1)
-            let output = CallAudioOutput({ [weak self] buffer in self?.feed(buffer) }, stopped: { [weak self] in self?.onStopped?() })
+            let output = CallAudioOutput({ [weak self] buffer in self?.feed(buffer, emitLevel: true) }, stopped: { [weak self] in self?.onStopped?() })
             let stream = SCStream(filter: SCContentFilter(display: display, excludingApplications: [], exceptingWindows: []), configuration: config, delegate: output)
             try stream.addStreamOutput(output, type: .audio, sampleHandlerQueue: DispatchQueue(label: "heed.call-audio"))
             try stream.addStreamOutput(output, type: .screen, sampleHandlerQueue: DispatchQueue(label: "heed.call-audio.idle"))
@@ -190,6 +237,8 @@ final class LiveListener: SpeechListener, @unchecked Sendable {
         if let engine = engine { engine.inputNode.removeTap(onBus: 0); engine.stop() }
         engine = nil
         if let stream = callStream { try? await stream.stopCapture(); callStream = nil; callOutput = nil }
+        let cb = onLevel
+        DispatchQueue.main.async { cb?(0) }
         continuation?.finish()
         try? await analyzer?.finalizeAndFinishThroughEndOfInput()
         await resultsTask?.value
@@ -201,7 +250,21 @@ final class LiveListener: SpeechListener, @unchecked Sendable {
 /// Never sends audio off this Mac; if on-device recognition is unavailable, fails cleanly rather than using the cloud.
 final class LegacyListener: SpeechListener, @unchecked Sendable {
     var onText: ((String) -> Void)?
+    var onLevel: ((Float) -> Void)?
     var onStopped: (() -> Void)?
+    private var lastLevelAt: CFAbsoluteTime = 0
+
+    private func reportLevel(_ buffer: AVAudioPCMBuffer) {
+        let now = CFAbsoluteTimeGetCurrent()
+        let shouldEmit: Bool = locked {
+            if now - lastLevelAt < 0.05 { return false }
+            lastLevelAt = now; return true
+        }
+        guard shouldEmit else { return }
+        let level = SpeechEngine.audioLevel(from: buffer)
+        let cb = onLevel
+        DispatchQueue.main.async { cb?(level) }
+    }
 
     private var recognizer: SFSpeechRecognizer?
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -258,7 +321,10 @@ final class LegacyListener: SpeechListener, @unchecked Sendable {
             let engine = AVAudioEngine()
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
-            input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak req] buffer, _ in req?.append(buffer) }
+            input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self, weak req] buffer, _ in
+                self?.reportLevel(buffer)
+                req?.append(buffer)
+            }
             engine.prepare()
             if isCancelled() { input.removeTap(onBus: 0); await stop(); throw CancellationError() }
             try engine.start()
@@ -283,7 +349,10 @@ final class LegacyListener: SpeechListener, @unchecked Sendable {
             config.sampleRate = 48000; config.channelCount = 2
             config.width = 2; config.height = 2
             config.minimumFrameInterval = CMTime(value: 1, timescale: 1)
-            let output = CallAudioOutput({ [weak req] buffer in req?.append(buffer) }, stopped: { [weak self] in self?.onStopped?() })
+            let output = CallAudioOutput({ [weak self, weak req] buffer in
+                self?.reportLevel(buffer)
+                req?.append(buffer)
+            }, stopped: { [weak self] in self?.onStopped?() })
             let stream = SCStream(filter: SCContentFilter(display: display, excludingApplications: [], exceptingWindows: []), configuration: config, delegate: output)
             try stream.addStreamOutput(output, type: .audio, sampleHandlerQueue: DispatchQueue(label: "heed.call-audio"))
             try stream.addStreamOutput(output, type: .screen, sampleHandlerQueue: DispatchQueue(label: "heed.call-audio.idle"))
@@ -350,6 +419,8 @@ final class LegacyListener: SpeechListener, @unchecked Sendable {
         if let engine = engine { engine.inputNode.removeTap(onBus: 0); engine.stop() }
         engine = nil
         if let stream = callStream { try? await stream.stopCapture(); callStream = nil; callOutput = nil }
+        let cb = onLevel
+        DispatchQueue.main.async { cb?(0) }
         request?.endAudio()
         task?.finish()
         request = nil; task = nil; recognizer = nil

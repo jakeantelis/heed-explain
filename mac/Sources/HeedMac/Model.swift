@@ -58,6 +58,7 @@ final class Model: ObservableObject {
     @Published var showingFile = false
     @Published var listening = false
     @Published var listeningCall = false
+    @Published var micLevel: Float = 0
     private var listener: (any SpeechListener)?
     private var operationToken = 0
     private var lastCheckedText: String?
@@ -176,21 +177,25 @@ final class Model: ObservableObject {
             guard let self = self, self.listening else { return }
             self.showingFile = false; self.text = words; self.check()
         }
+        live.onLevel = { [weak self] level in
+            guard let self = self, self.listening else { return }
+            self.micLevel = self.micLevel * 0.35 + level * 0.65
+        }
         live.onStopped = { [weak self, weak live] in
             DispatchQueue.main.async {
                 guard let self = self, let live = live, self.listening, self.listener === live else { return }
-                self.listening = false; self.listeningCall = false; self.listener = nil
+                self.listening = false; self.listeningCall = false; self.micLevel = 0; self.listener = nil
                 self.note = "macOS stopped the sound capture, so Heed is no longer listening. Press Listen to start again."
                 Task { await live.stop() }
             }
         }
-        listener = live; listening = true; listeningCall = call; showSetup = false; showAfter = false; showPrivacy = false; showHelp = false; showingFile = false; outcome = nil; text = ""
+        listener = live; listening = true; listeningCall = call; micLevel = 0; showSetup = false; showAfter = false; showPrivacy = false; showHelp = false; showingFile = false; outcome = nil; text = ""
         note = call ? "● Listening to the sound playing on this Mac. The words are written here and nothing is saved or sent. Tell anyone on the call that you are listening." : "● Listening… the words are written on this Mac and nothing is saved or sent. Tell anyone on the call that you are listening."
         Task {
             do { if call { try await live.startCallAudio() } else { try await live.start() } } catch {
                 await MainActor.run {
                     guard self.listening, self.listener === live else { return }
-                    self.listening = false; self.listeningCall = false; self.listener = nil
+                    self.listening = false; self.listeningCall = false; self.micLevel = 0; self.listener = nil
                     if case SpeechError.permissionDenied = error {
                         self.note = "Heed needs Speech Recognition permission to write down speech on this Mac. You can allow it in System Settings, Privacy and Security, Speech Recognition."
                     } else if case SpeechError.onDeviceUnavailable = error {
@@ -208,6 +213,7 @@ final class Model: ObservableObject {
         listener = nil
         listening = false
         listeningCall = false
+        micLevel = 0
         guard let live = live else { return }
         let op = operationToken
         Task {

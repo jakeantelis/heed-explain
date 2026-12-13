@@ -31,22 +31,22 @@ Most tools answer "is this a scam?" That is the wrong question to hand to softwa
 
 Heed never says something is real, fake, safe or a scam. It gives clues, not verdicts, and it says so on every result.
 
-Heed is a mix of education and awareness. It is not a cloud service: nothing is uploaded, nothing is stored, and it does not watch your messages or your screen in the background. It only looks at what you hand it, when you hand it (the one exception is an optional copied-text nudge in the Mac app, off unless you turn it on).
+Heed is a mix of education and awareness. It is not a cloud service: nothing is uploaded, nothing is stored, and it does not watch your messages or your screen in the background. It only looks at what you hand it, when you hand it (the two optional background helpers in the Mac app — a copied-text nudge and a `~/Downloads` new-file watcher — are both off by default).
 
 ## What it checks
 
 | You give it | Heed points out |
 | --- | --- |
-| **A message** (text, email, chat) | Hurry-ups, secrecy, unusual ways to pay, scary alarms, requests for codes or passwords, someone "in trouble", too-good-to-be-true offers, and more. Each one is underlined in your own text. |
+| **A message** (text, email, chat) | Hurry-ups, secrecy, unusual ways to pay, scary alarms, requests for codes or passwords, fake "verify you're human" command-paste lures (ClickFix), someone "in trouble", too-good-to-be-true offers, and more. Each one is underlined in your own text. |
 | **A link** | The site it really belongs to, lookalike letters, shortened links (including QR shorteners), number/IPv6 addresses. |
-| **A Terminal command** | What it does in plain words, and common tricks such as piping a download straight into a shell. |
+| **A Terminal command or script** (`.command`, `.sh`, `.scpt`) | What it does in plain words, and common tricks such as piping a download straight into a shell — read as plain text without running it. |
 | **A phone number** | Which country it is from, line type, and well-known patterns such as island area codes that look like US numbers. |
-| **An email (`.eml` or "show original")** | Headers (where replies really go, SPF/DKIM/DMARC, display-name mismatches) **plus** the Subject, readable body text, and hidden HTML `<a href>` links. |
+| **An email (`.eml` or "show original")** | Headers (where replies really go, SPF/DKIM/DMARC, RFC 2047 display-name mismatches) **plus** the Subject, decoded MIME/base64 body text, and hidden HTML `<a href>` links. |
 | **A picture or screenshot** | Words and QR codes read on your device and checked like any message, plus stored details (GPS location, camera, editing software, and content credentials on the web). |
-| **A PDF** *(Mac app)* | Selectable text and clickable link targets from up to 10 pages without opening it or running scripts, with on-device OCR + QR fallback for scanned invoices. |
+| **A PDF** *(Mac app)* | Selectable text and clickable link targets from up to 10 pages without opening it or running scripts, flags password-locked PDFs immediately, and uses on-device OCR + QR fallback for scanned invoices. |
 | **A zip or Office document** (`.zip`, `.docm`, `.xlsm`, `.docx`, `.xlsx`, `.jar`, `.apk`) | The list of names inside without unpacking: macros (`vbaProject.bin`), programs or scripts, names made to look like documents, password locks, names that reach outside the folder. |
-| **Shortcuts, HTML pages & calendar invites** (`.webloc`, `.url`, `.html`, `.ics`) | Where a shortcut really leads, password forms or embedded scripts inside saved HTML attachments, and scam wording/links inside calendar invites — without opening or adding anything. |
-| **A voice note or live call** | Words written down on your device and checked. Nothing is recorded or sent. |
+| **Shortcuts, HTML pages, calendar invites & Apple profiles** (`.webloc`, `.url`, `.html`, `.ics`, `.mobileconfig`) | Where a shortcut really leads, password forms or embedded scripts inside saved HTML attachments, scam wording/links inside calendar invites, and root certificates / MDM / DNS-proxy payloads in `.mobileconfig` profiles — without opening or installing anything. |
+| **A voice note or live call** | Words written down on your device and checked, with a live sound-level meter in the Mac app. Nothing is recorded or sent. |
 
 When a message shows two or more pressure signs, Heed adds a short "Pause before you act" card. One button copies a plain note for someone you trust. Another copies "code word tips" you can agree on ahead of time.
 
@@ -59,8 +59,8 @@ English only for now. Heed reads wording, not meaning. Text read from pictures a
 ## Privacy promises
 
 - **Runs on your device.** The checking happens in your browser or in the Mac app. The web page's security policy blocks outside connections, with one exception: if you choose to add an optional download, the page fetches it from `packs.stillsentry.com`. Nothing you checked is sent with it.
-- **Reads only what you give it.** It never watches your messages, files or microphone on its own. The Mac app reads the clipboard only when you press the button, unless you switch on the copied-text nudge (off by default), which looks at new copies on your Mac and keeps nothing.
-- **Saves nothing.** No history, no account, no analytics.
+- **Reads only what you give it.** It never watches your messages, files or microphone on its own. The Mac app reads the clipboard only when you press the button, unless you switch on the copied-text nudge or Watch Downloads in Settings -> Extras (both off by default; Watch Downloads only notices newly arriving risky filenames in `~/Downloads` and reads nothing until you click).
+- **Saves nothing.** No history, no account, no analytics (plus an optional 10-minute Auto-clear in Settings).
 - **Anything that goes beyond that is off by default** and explained in one plain sentence before you turn it on. Today that means: following a link's redirects to show where it ends up (Mac app), listening to the other side of a call (Mac app, needs Screen Recording), and optional downloads such as a better speech model.
 
 ## The Mac app
@@ -68,9 +68,10 @@ English only for now. Heed reads wording, not meaning. Text read from pictures a
 A small menu-bar app for macOS 13 or newer. It runs the exact same engine as the web page.
 
 - Check a message, link, command, or Finder-copied file: press **Paste** (`⇧⌘V`), use the right-click **Check with Heed** Service, or press **Control-Option-H** in any app.
-- Drop onto the window (or Heed's Dock icon) a picture, PDF, `.eml` email, Office document, `.webloc`/`.url` shortcut, `.html` page, `.ics` calendar invite, voice note, zip, app, disk image or installer. For downloads, Heed uses Apple's own tools to say who signed the file, whether Apple's notary service checked it, and where it came from. It never opens, mounts or runs the file.
+- Drop onto the window (or Heed's Dock icon) a picture, PDF, `.eml` email, Office document, `.webloc`/`.url` shortcut, `.html` page, `.ics` calendar invite, `.command`/`.sh` script, `.mobileconfig` profile, voice note, zip, app, disk image or installer. For downloads, Heed uses Apple's own tools to say who signed the file, whether Apple's notary service checked it, and where it came from. It never opens, mounts or runs the file.
 - Check a **screen area** (`⇧⌘S`), a **window** or the **whole screen** once, without keeping anything.
-- **Listen** (`⌘L`) writes down what the microphone hears using Apple's on-device speech engine (`SpeechAnalyzer` on macOS 26+, `SFSpeechRecognizer` with on-device recognition on macOS 13–25).
+- **Listen** (`⌘L`) writes down what the microphone hears using Apple's on-device speech engine (`SpeechAnalyzer` on macOS 26+, `SFSpeechRecognizer` with on-device recognition on macOS 13–25), with a live sound-level meter so you can see immediately when it hears a phone on speaker.
+- **Pin on top**, **Auto-clear when idle**, **Watch Downloads**, and a **Keyboard shortcuts** reference card right in Settings.
 - **Privacy** (*"Who can see or hear this Mac?"*) lists the permission screens in System Settings, and offers a 1-click jump into [StillSentry](https://stillsentry.com/) if Heed's sibling Mac guard is installed.
 - **Easy reading** makes words bigger and shows only the first three things.
 - **Ask a friend** copies a short note you can send to someone you trust.

@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import Combine
 import Carbon.HIToolbox
 import ImageIO
@@ -290,6 +291,19 @@ if CommandLine.arguments.contains("--selftest") {
         do { try await legacyStopped.start() } catch is CancellationError { legacyCancelOK = true } catch {}
         print((legacyCancelOK ? "ok   " : "FAIL ") + "macOS 13–25 speech fallback stops cleanly when cancelled before start")
         if !legacyCancelOK { failed = true }
+        // Audio level meter math: silent buffer -> 0, loud sine -> > 0.5
+        if let fmt = AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1),
+           let silent = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: 512),
+           let loud = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: 512) {
+            silent.frameLength = 512; loud.frameLength = 512
+            if let ch = loud.floatChannelData?[0] { for k in 0..<512 { ch[k] = sin(Float(k) * 0.2) * 0.4 } }
+            let okLvl = SpeechEngine.audioLevel(from: silent) < 0.01 && SpeechEngine.audioLevel(from: loud) > 0.5
+            print((okLvl ? "ok   " : "FAIL ") + "live audio level meter math")
+            if !okLvl { failed = true }
+        }
+        let okKeys = HeedHelp.answer("keyboard shortcuts")?.title == "Keyboard shortcuts"
+        print((okKeys ? "ok   " : "FAIL ") + "HeedHelp keyboard shortcuts answer")
+        if !okKeys { failed = true }
     }
     // Reset and uninstall must only remove Heed's own items: tried here in a made-up home folder, with neighbors that have to survive.
     do {
@@ -350,6 +364,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLi
     }
     if CommandLine.arguments.contains("--setup") { model.showSetup = true }
     if CommandLine.arguments.contains("--privacy") { model.showPrivacy = true }
+    if CommandLine.arguments.contains("--listening") { model.listening = true; model.micLevel = 0.72 }
     let root: AnyView = CommandLine.arguments.contains("--why") ? AnyView(WhyView()) : CommandLine.arguments.contains("--about") ? AnyView(AboutView()) : AnyView(ContentView(model: model, settingsOnly: CommandLine.arguments.contains("--settings"), inPopover: CommandLine.arguments.contains("--panel")))
     let host = NSHostingView(rootView: root)
     host.appearance = NSAppearance(named: .darkAqua)

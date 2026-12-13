@@ -4,7 +4,7 @@ Nothing here ships until the owner says go. Signing, notarizing, publishing a Gi
 
 ## Before building
 - [ ] `npm test` passes (all groups) and `mac/dist/Heed.app/Contents/MacOS/Heed --selftest` prints PASS.
-- [ ] Wording reviewed: the 22 Message notes and the guide text were fact-checked by the owner against official sources.
+- [ ] Wording reviewed: all Message category notes (`src/message-check.js`) and the guide text were fact-checked by the owner against official sources.
 - [ ] `THIRD_PARTY_NOTICES.md` is current; `npm test` (credits) passes.
 - [ ] Secrets scan: no keys, tokens, personal paths or email addresses in tracked files.
 - [ ] Version bumped in `mac/make-app.sh` (`CFBundleShortVersionString`, `CFBundleVersion`).

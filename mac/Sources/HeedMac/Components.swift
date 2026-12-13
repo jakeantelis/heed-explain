@@ -232,6 +232,27 @@ struct BobbingIcon: View {
     }
 }
 
+/// Live 7-bar audio level meter shown while Listen live is active (e.g., phone on speaker next to Mac).
+struct AudioLevelBars: View {
+    let level: Float
+    let reduceMotion: Bool
+    private let weights: [CGFloat] = [0.42, 0.72, 0.94, 1.0, 0.88, 0.66, 0.38]
+    var body: some View {
+        let clamped = CGFloat(min(max(level, 0), 1))
+        HStack(alignment: .center, spacing: 2.5) {
+            ForEach(0..<weights.count, id: \.self) { i in
+                let h = 4 + (clamped * weights[i] * 14)
+                Capsule()
+                    .fill(clamped > 0.06 ? Color(red: 0.96, green: 0.36, blue: 0.44) : Look.muted.opacity(0.45))
+                    .frame(width: 3, height: h)
+            }
+        }
+        .frame(height: 18)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: level)
+        .accessibilityLabel(clamped > 0.06 ? "Hearing sound" : "Listening quietly")
+    }
+}
+
 /// Covers the window while a file is held over it, so there is no missing the drop.
 struct DropOverlay: View {
     let reduceMotion: Bool

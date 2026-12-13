@@ -27,7 +27,10 @@ enum HeedHelp {
             return more("What Heed is", "Heed helps you pause and look closer. It reads what you give it and points out things worth a second look. It never says something is real, fake, safe or a scam, and it works on this Mac.")
         }
         if has(#"^((what )?features|what (else )?(can (you|heed|this app)|does (heed|this app)) do|how (does (heed|this( app)?)|do you) work)\??$"#) {
-            return more("What Heed can do", "Check a message, link, number or Terminal command. Read a picture, PDF, email, voice note, zip or download without opening it. Look at part of your screen. Listen to a call. Check copied text with Control-Option-H, or nudge you about it if you switch that on. Suggest a family code word, and help if you already clicked or paid.")
+            return more("What Heed can do", "Check a message, link, number or Terminal command. Read a picture, PDF, email, Office doc, script, Apple profile, voice note, zip or download without opening it. Look at part of your screen. Listen live with a sound-level meter. Pin on top, check copied items with Control-Option-H, or turn on optional clipboard nudge, Watch Downloads, or Auto-clear in Settings.")
+        }
+        if has(#"^((what (are )?(the )?)?(keyboard )?shortcuts|hotkeys?)\??$"#) {
+            return more("Keyboard shortcuts", "⌃⌥H checks copied text or a copied file from any app. ⇧⌘V pastes inside Heed. ⇧⌘S reads a screen area. ⌘L starts or stops Listen live. ⌘O chooses a file. ⌘K clears. ⌘, opens Settings.")
         }
         if has(#"^(is there |do you have |where is |where's )(any |a |free |the )?(training|lessons?|courses?|training modules?)( available)?\??$"#) || has(#"^(any |a |free |the )?(training|lessons?|courses?|training modules?)( available)?\?$"#) || has(#"^(is|are|does|do|where|what|how)\b[^.!?]*\b(heed|stillsentry)\b[^.!?]*\b(training|lessons?|courses?)\b[^.!?]*\??$"#) {
             return HeedAnswer(title: "Free training", body: "StillSentry has free lessons on spotting scams: calls, texts, fake invoices and more.", link: training, linkTitle: "Open the free training")

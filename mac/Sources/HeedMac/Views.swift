@@ -173,10 +173,10 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 7) {
                 Text("Here’s what I can look at").font(.system(size: 14, weight: .semibold))
                 ForEach([("text.bubble", "A message, link, phone number or Terminal command: type or paste it below."),
-                         ("paperclip", "A picture, PDF, email, voice note, zip or download: drop it on the window."),
+                         ("paperclip", "A picture, PDF, email, Office doc, script, Apple profile, voice note, zip or download: drop it on the window or Dock icon."),
                          ("viewfinder", "Something on your screen: use Area, Window or Screen."),
-                         ("mic", "A call or voicemail: press Listen."),
-                         ("keyboard", "From any app: copy it, then press Control-Option-H.")], id: \.1) { icon, text in
+                         ("mic", "A call or voicemail: press Listen (with a live sound-level meter)."),
+                         ("keyboard", "From any app: copy it, then press Control-Option-H. Use Pin to keep Heed on top, or Settings for optional Watch Downloads and Auto-clear.")], id: \.1) { icon, text in
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: icon).font(.system(size: 12)).foregroundColor(Look.accent).frame(width: 18)
                         Text(text).font(.system(size: 12.5)).fixedSize(horizontal: false, vertical: true)
@@ -188,9 +188,34 @@ struct ContentView: View {
         }
     }
 
+    private var liveMeterStrip: some View {
+        let hearing = model.micLevel > 0.06
+        return HStack(spacing: 10) {
+            Circle()
+                .fill(Color(red: 0.94, green: 0.27, blue: 0.36))
+                .frame(width: 8, height: 8)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(model.listeningCall ? "Listening to Mac audio" : "Listening through microphone")
+                    .font(.system(size: 12, weight: .semibold))
+                Text(hearing ? "Hearing sound · nothing is saved" : (model.text.isEmpty ? "Quiet — move phone closer or turn up speaker" : "Waiting for more words…"))
+                    .font(.system(size: 11)).foregroundColor(Look.muted).lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            AudioLevelBars(level: model.micLevel, reduceMotion: reduceMotion)
+            Button("Stop") { model.stopListening() }
+                .buttonStyle(HeedButton(compact: true, tight: true, active: true))
+                .help("Stop listening (Command-L)")
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(red: 0.88, green: 0.22, blue: 0.30).opacity(0.14)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color(red: 0.94, green: 0.32, blue: 0.40).opacity(0.4), lineWidth: 1))
+    }
+
     /// The conversation: what you gave Heed on the right, what it noticed underneath.
     private var conversation: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if model.listening { liveMeterStrip }
             if !model.text.isEmpty || !pending.isEmpty {
                 let shownText = pending.isEmpty ? model.text : pending
                 let isLong = shownText.count > (inPopover ? 115 : 155) || shownText.filter({ $0 == "\n" }).count >= 2
@@ -305,8 +330,8 @@ struct ContentView: View {
         }
         return VStack(alignment: .leading, spacing: 6) {
             Text("Add something to check").font(.system(size: 13, weight: .semibold)).padding(.bottom, 2)
-            row("folder", "Choose a file", "Picture, PDF, email, voice note or download") { model.chooseFile() }
-            row("doc.on.clipboard", "Paste what I copied", "Text, a link or a picture") { model.checkClipboard() }
+            row("folder", "Choose a file", "Picture, PDF, email, script, voice note or download") { model.chooseFile() }
+            row("doc.on.clipboard", "Paste what I copied", "Text, a link, a picture or a copied file") { model.checkClipboard() }
             row("viewfinder", "Grab part of the screen", "Drag a box around it") { model.lookAtScreen(.part) }
             row("macwindow", "Read a window", "Pick the window") { model.lookAtScreen(.window) }
         }

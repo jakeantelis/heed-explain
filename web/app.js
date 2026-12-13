@@ -410,10 +410,26 @@
     return { text: text.slice(0, 5000), hasPassword, hasScript, actions };
   }
 
+  function readMobileConfig(raw) {
+    const start = raw.indexOf('<?xml') >= 0 ? raw.indexOf('<?xml') : raw.indexOf('<plist');
+    const end = raw.lastIndexOf('</plist>');
+    const xml = (start >= 0 && end > start) ? raw.slice(start, end + 8) : raw.slice(0, 120000);
+    const val = key => { const m = new RegExp('<key>\\s*' + key + '\\s*</key>\\s*<string>([^<]{1,120})</string>', 'i').exec(xml); return m ? m[1].trim() : ''; };
+    const types = Array.from(xml.matchAll(/<key>\s*PayloadType\s*<\/key>\s*<string>([^<]{1,120})<\/string>/gi), m => m[1].toLowerCase());
+    return {
+      display: val('PayloadDisplayName'),
+      org: val('PayloadOrganization'),
+      hasCert: types.some(t => t.includes('security.root') || t.includes('security.pkcs') || t.includes('security.pem')),
+      hasMdm: types.some(t => t.includes('mdm')),
+      hasNet: types.some(t => t.includes('dns') || t.includes('proxy') || t.includes('vpn') || t.includes('webcontent-filter')),
+      count: Math.max(0, types.length - (types[0] === 'configuration' ? 1 : 0))
+    };
+  }
+
   async function showFile(file) {
     if (!file) return;
     const ext = (file.name.split('.').pop() || '').toLowerCase();
-    if (['eml', 'txt', 'webloc', 'url', 'ics', 'html', 'htm'].includes(ext)) {
+    if (['eml', 'txt', 'webloc', 'url', 'ics', 'html', 'htm', 'command', 'sh', 'zsh', 'bash', 'scpt', 'applescript', 'mobileconfig'].includes(ext)) {
       reset();
       const seq = ++fileSeq;
       let raw = '';
@@ -441,6 +457,30 @@
         if (h.hasScript) warnings.insertBefore(make('li', 'This HTML file contains embedded scripts. Opening an attached HTML file in a browser lets its scripts run automatically.'), warnings.firstChild);
         if (h.hasPassword) warnings.insertBefore(make('li', 'This attached HTML file contains a password box' + (h.actions[0] ? ' whose form sends data to ' + h.actions[0] : '') + '. Real sign-in pages live on the company’s own website, not inside a file sent to you.'), warnings.firstChild);
         if (h.hasPassword || h.hasScript) $('headline').textContent = 'Worth a second look — saved web page with active form or script';
+        result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+        return;
+      } else if (['command', 'sh', 'zsh', 'bash', 'scpt', 'applescript'].includes(ext)) {
+        const script = raw.slice(0, 20000).trim();
+        if (script) {
+          setMode('command', true); input.value = script; showText();
+          if (['command', 'scpt', 'applescript'].includes(ext)) warnings.insertBefore(make('li', 'A .' + ext + ' file is a script. Double-clicking it can run commands right away. Heed read it as plain text without running it.'), warnings.firstChild);
+          result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+          return;
+        }
+      } else if (ext === 'mobileconfig') {
+        const cfg = readMobileConfig(raw);
+        const card = make('div', '', 'facts'); const dl = make('dl');
+        if (cfg.display) { dl.appendChild(make('dt', 'Profile name')); dl.appendChild(make('dd', cfg.display)); }
+        if (cfg.org) { dl.appendChild(make('dt', 'Claims to be from')); dl.appendChild(make('dd', cfg.org + ' (anyone can type any name here)')); }
+        dl.appendChild(make('dt', 'Settings groups inside')); dl.appendChild(make('dd', String(cfg.count)));
+        card.appendChild(dl); left.appendChild(card);
+        let flags = 0;
+        if (cfg.hasCert) { warnings.appendChild(make('li', 'Installs a trusted security certificate. A rogue root certificate lets whoever controls it read encrypted web traffic.')); flags++; }
+        if (cfg.hasMdm) { warnings.appendChild(make('li', 'Enrolls the device in remote management (MDM), letting an administrator install apps or lock the device remotely.')); flags++; }
+        if (cfg.hasNet) { warnings.appendChild(make('li', 'Changes network, DNS, proxy, or VPN settings so traffic can be routed through another server.')); flags++; }
+        if (!flags) { warnings.appendChild(make('li', 'An Apple configuration profile (.mobileconfig) changes system settings if installed. Only install profiles from an organization or IT team you already trust.')); flags = 1; }
+        $('headline').textContent = flags === 1 ? 'One thing worth a second look' : flags + ' things worth a second look';
+        finish('Heed read this configuration profile as plain data without installing it. Only install profiles from an organization you already trust.', 'Apple configuration profile');
         result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
         return;
       } else if (raw.trim()) {
