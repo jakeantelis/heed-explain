@@ -58,19 +58,19 @@ enum FileInspector {
     /// Where the file was downloaded from and which app saved it, if macOS recorded that.
     private static func history(_ path: String) -> (urls: [String], app: String?, when: Date?) {
         var urls: [String] = []
-        let size = getxattr(path, "com.apple.metadata:kMDItemWhereFroms", nil, 0, 0, 0)
+        let size = getxattr(path, "com.apple.metadata:kMDItemWhereFroms", nil, 0, 0, XATTR_NOFOLLOW)
         if size > 0 {
             var buffer = [UInt8](repeating: 0, count: size)
-            if getxattr(path, "com.apple.metadata:kMDItemWhereFroms", &buffer, size, 0, 0) == size,
+            if getxattr(path, "com.apple.metadata:kMDItemWhereFroms", &buffer, size, 0, XATTR_NOFOLLOW) == size,
                let list = try? PropertyListSerialization.propertyList(from: Data(buffer), options: [], format: nil) as? [String] {
                 urls = list.filter { !$0.isEmpty }
             }
         }
         var q = ""
-        let qSize = getxattr(path, "com.apple.quarantine", nil, 0, 0, 0)
+        let qSize = getxattr(path, "com.apple.quarantine", nil, 0, 0, XATTR_NOFOLLOW)
         if qSize > 0 {
             var qBuf = [UInt8](repeating: 0, count: qSize)
-            if getxattr(path, "com.apple.quarantine", &qBuf, qSize, 0, 0) == qSize {
+            if getxattr(path, "com.apple.quarantine", &qBuf, qSize, 0, XATTR_NOFOLLOW) == qSize {
                 q = String(decoding: qBuf, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
             }
         }
@@ -135,6 +135,11 @@ enum FileInspector {
             return Outcome(empty: false, mode: "file", headline: "Heed could not find that file.", blocks: [], limits: limits, summary: nil)
         }
 
+        if (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == true {
+            let dest = (try? FileManager.default.destinationOfSymbolicLink(atPath: path)).map(clean) ?? "another location"
+            add("This file is a shortcut link (symlink)", "“\(clean(name))” points to \(dest). The signature details below describe the target it points to, not the link itself.", true)
+        }
+
         let hiddenName = hidesCharacters(path)
         let doubleExtWarnings = filenameWarnings(for: url, skipHidden: true)
         var zip: ZipOutcome?
@@ -174,7 +179,7 @@ enum FileInspector {
         if !h.urls.isEmpty || h.app != nil {
             var bits: [String] = []
             if let first = h.urls.first, let host = URL(string: first)?.host { bits.append("The file was downloaded from " + host + ".") }
-            if let app = h.app { bits.append("It was saved by " + app + (h.when.map { " on " + DateFormatter.localizedString(from: $0, dateStyle: .medium, timeStyle: .short) } ?? "") + ".")
+            if let app = h.app { bits.append("It was saved by " + clean(app) + (h.when.map { " on " + DateFormatter.localizedString(from: $0, dateStyle: .medium, timeStyle: .short) } ?? "") + ".")
             }
             add("Where it came from", bits.joined(separator: " ") + " Websites can say anything about where a file really came from, so treat this as a clue.", false)
         }
@@ -200,8 +205,8 @@ enum FileInspector {
         s.unicodeScalars.contains { $0.properties.generalCategory == .control || (0x202A...0x202E).contains($0.value) || (0x2066...0x2069).contains($0.value) }
     }
 
-    /// Text taken from a certificate is chosen by whoever made it, so it is flattened and kept short.
-    private static func clean(_ s: String) -> String {
+    /// Text taken from untrusted metadata/certificates is flattened (no newlines/BiDi) and kept short.
+    static func clean(_ s: String) -> String {
         String(String.UnicodeScalarView(s.unicodeScalars.filter { !hidesCharacters(String($0)) }).prefix(120))
     }
 

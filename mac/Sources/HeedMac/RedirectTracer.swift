@@ -28,9 +28,17 @@ final class RedirectTracer: NSObject, URLSessionTaskDelegate, URLSessionDataDele
             if b[12] == 0 && b[13] == 0 && b[14] == 0 && (b[15] == 0 || b[15] == 1) { return true }
             return isPrivateIPv4(b[12], b[13], b[14], b[15])
         }
-        // IPv4-mapped ::ffff:a.b.c.d
+        // IPv4-mapped ::ffff:a.b.c.d or IPv4-translated ::ffff:0:a.b.c.d
         if b[0..<10].allSatisfy({ $0 == 0 }) && b[10] == 0xff && b[11] == 0xff {
             return isPrivateIPv4(b[12], b[13], b[14], b[15])
+        }
+        if b[0..<8].allSatisfy({ $0 == 0 }) && b[8] == 0xff && b[9] == 0xff && b[10] == 0 && b[11] == 0 {
+            return isPrivateIPv4(b[12], b[13], b[14], b[15])
+        }
+        // NAT64 well-known prefix 64:ff9b::/96 and local-use 64:ff9b:1::/48
+        if b[0] == 0x00 && b[1] == 0x64 && b[2] == 0xff && b[3] == 0x9b {
+            if b[4] == 0 && b[5] == 1 { return true }
+            if b[4..<12].allSatisfy({ $0 == 0 }) { return isPrivateIPv4(b[12], b[13], b[14], b[15]) }
         }
         if (b[0] & 0xfe) == 0xfc { return true }                   // fc00::/7 unique local
         if b[0] == 0xfe && (b[1] & 0xc0) == 0x80 { return true }   // fe80::/10 link-local
@@ -48,7 +56,7 @@ final class RedirectTracer: NSObject, URLSessionTaskDelegate, URLSessionDataDele
             let bytes = withUnsafeBytes(of: &addr) { Array($0) }
             return isPrivateIPv6(bytes)
         }
-        if !h.contains(".") || h.hasSuffix(".local") || h.hasSuffix(".localhost") || h.hasSuffix(".internal") || h.hasSuffix(".home.arpa") { return true }
+        if !h.contains(".") || h.hasSuffix(".local") || h.hasSuffix(".localhost") || h.hasSuffix(".localdomain") || h.hasSuffix(".internal") || h.hasSuffix(".home") || h.hasSuffix(".lan") || h.hasSuffix(".corp") || h.hasSuffix(".home.arpa") { return true }
         let parts = h.split(separator: ".")
         if parts.last?.first?.isNumber != true { return false }
         // Anything ending in a number is an address. Only an ordinary public one is followed.
@@ -57,16 +65,17 @@ final class RedirectTracer: NSObject, URLSessionTaskDelegate, URLSessionDataDele
         return isPrivateIPv4(UInt8(n[0]), UInt8(n[1]), UInt8(n[2]), UInt8(n[3]))
     }
 
-    /// Resolves a hostname via DNS and returns true if the literal host OR any resolved IP is private/local.
-    /// Prevents DNS-rebinding / nip.io SSRF where a public hostname resolves to 127.0.0.1 or a LAN router.
-    static func resolvesToPrivate(_ host: String) -> Bool {
-        if isPrivate(host) { return true }
+    enum DNSCheck { case ok, local, unreachable }
+
+    /// Resolves a hostname via DNS and classifies it as public (`ok`), private/local (`local`), or failed (`unreachable`, fail-closed).
+    static func resolveStatus(_ host: String) -> DNSCheck {
+        if isPrivate(host) { return .local }
         let clean = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]."))
         var hints = addrinfo()
         hints.ai_family = AF_UNSPEC
         hints.ai_socktype = SOCK_STREAM
         var res: UnsafeMutablePointer<addrinfo>?
-        guard getaddrinfo(clean, nil, &hints, &res) == 0, let first = res else { return false }
+        guard getaddrinfo(clean, nil, &hints, &res) == 0, let first = res else { return .unreachable }
         defer { freeaddrinfo(first) }
         var cur: UnsafeMutablePointer<addrinfo>? = first
         while let node = cur {
@@ -74,16 +83,21 @@ final class RedirectTracer: NSObject, URLSessionTaskDelegate, URLSessionDataDele
                 if node.pointee.ai_family == AF_INET {
                     let sin = sa.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee }
                     let bytes = withUnsafeBytes(of: sin.sin_addr) { Array($0) }
-                    if bytes.count == 4 && isPrivateIPv4(bytes[0], bytes[1], bytes[2], bytes[3]) { return true }
+                    if bytes.count == 4 && isPrivateIPv4(bytes[0], bytes[1], bytes[2], bytes[3]) { return .local }
                 } else if node.pointee.ai_family == AF_INET6 {
                     let sin6 = sa.withMemoryRebound(to: sockaddr_in6.self, capacity: 1) { $0.pointee }
                     let bytes = withUnsafeBytes(of: sin6.sin6_addr) { Array($0) }
-                    if isPrivateIPv6(bytes) { return true }
+                    if isPrivateIPv6(bytes) { return .local }
                 }
             }
             cur = node.pointee.ai_next
         }
-        return false
+        return .ok
+    }
+
+    /// Fail-closed check: returns true if host is private/local OR fails DNS resolution.
+    static func resolvesToPrivate(_ host: String) -> Bool {
+        resolveStatus(host) != .ok
     }
 
     func trace(_ start: URL) async -> [String] {
@@ -92,7 +106,11 @@ final class RedirectTracer: NSObject, URLSessionTaskDelegate, URLSessionDataDele
         var current = start
         for _ in 0..<8 {
             guard let scheme = current.scheme?.lowercased(), scheme == "http" || scheme == "https", let host = current.host else { break }
-            if Self.resolvesToPrivate(host) { stops.append(host + " (a local address, not followed)"); break }
+            switch Self.resolveStatus(host) {
+            case .local: stops.append(host + " (a local address, not followed)"); return stops
+            case .unreachable: stops.append(host); stops.append("(could not reach it)"); return stops
+            case .ok: break
+            }
             stops.append(host)
             var request = URLRequest(url: current)
             request.httpMethod = "GET"

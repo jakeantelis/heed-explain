@@ -253,15 +253,20 @@ if CommandLine.arguments.contains("--selftest") {
             && (epOut.headline ?? "").contains("second look")
             && (neOut.blocks ?? []).map(\.body).joined().contains("(no extension)")
             && (rtOut.blocks ?? []).map(\.title).joined().contains("Hidden characters")
-        let localOK = ["localhost", "127.0.0.1", "127.1", "192.168.1.1", "10.0.0.2", "2130706433", "router.local", "[::1]", "[0:0:0:0:0:0:0:1]", "[0::1]", "[fe81::1]", "[::ffff:127.0.0.1]", "[ff02::1]", "169.254.1.1", "010.0.0.1"].allSatisfy(RedirectTracer.isPrivate)
+        let localOK = ["localhost", "127.0.0.1", "127.1", "192.168.1.1", "10.0.0.2", "2130706433", "router.local", "box.lan", "nas.home", "[::1]", "[0:0:0:0:0:0:0:1]", "[0::1]", "[fe81::1]", "[::ffff:127.0.0.1]", "[64:ff9b::127.0.0.1]", "[ff02::1]", "169.254.1.1", "010.0.0.1"].allSatisfy(RedirectTracer.isPrivate)
             && !["example.com", "8.8.8.8", "bit.ly", "[2606:4700:4700::1111]"].contains(where: RedirectTracer.isPrivate)
             && RedirectTracer.resolvesToPrivate("localhost") && RedirectTracer.resolvesToPrivate("127.0.0.1")
         let rtfSample = Data(#"{\rtf1\ansi{\fonttbl\f0 Helvetica;}{\*\generator IgnoreMe;}URGENT: Don\'92t tell anyone.\par Pay $500 in gift cards at https://paypal.com.check.example/pay}"#.utf8)
+        let rtfOverflow = Data(#"{\rtf1\ansi \u99999999999999999999999999? Hello world}"#.utf8)
         let rtfStripped = Model.stripRTF(rtfSample)
-        let rtfOK = rtfStripped.contains("Don’t tell anyone.") && rtfStripped.contains("paypal.com.check.example/pay") && !rtfStripped.contains("Helvetica") && !rtfStripped.contains("IgnoreMe") && Model.stripRTF(Data("not rtf".utf8)).isEmpty
-        print((nameOK && edgeFilesOK && rtfOK ? "ok   " : "FAIL ") + "a file name cannot forge a signer, pure-Swift RTF stripping works, and broken/odd files report cleanly")
-        print((localOK ? "ok   " : "FAIL ") + "local addresses and private DNS resolutions are not contacted")
-        if !nameOK || !edgeFilesOK || !localOK || !rtfOK { failed = true }
+        let symURL = tmp.appendingPathComponent("Update.app")
+        try? FileManager.default.createSymbolicLink(at: symURL, withDestinationURL: URL(fileURLWithPath: "/System/Applications/Calculator.app"))
+        let symOut = FileInspector.inspect(symURL)
+        let symOK = (symOut.blocks ?? []).contains(where: { $0.title.contains("symlink") })
+        let rtfOK = rtfStripped.contains("Don’t tell anyone.") && rtfStripped.contains("paypal.com.check.example/pay") && !rtfStripped.contains("Helvetica") && !rtfStripped.contains("IgnoreMe") && Model.stripRTF(Data("not rtf".utf8)).isEmpty && Model.stripRTF(rtfOverflow).contains("Hello world")
+        print((nameOK && edgeFilesOK && rtfOK && symOK ? "ok   " : "FAIL ") + "a file name cannot forge a signer, symlinks warn, RTF overflow is safe, and broken/odd files report cleanly")
+        print((localOK ? "ok   " : "FAIL ") + "local addresses and private DNS resolutions (including NAT64) are not contacted")
+        if !nameOK || !edgeFilesOK || !localOK || !rtfOK || !symOK { failed = true }
     }
     for (label, url, expect) in fileCases {
         let out = FileInspector.inspect(url, addressCheck: { engine.run($0) }, zipCheck: { engine.zip(tail: $0, size: $1) })
@@ -358,7 +363,8 @@ if CommandLine.arguments.contains("--selftest") {
         let okURLFile: Bool = { if case .file(let u) = AppDelegate.parseHeedURL(URL(string: "heed://check?file=" + encPath)!) { return u.path == existingPath }; return false }()
         let okURLMissing: Bool = { if case .missingFile = AppDelegate.parseHeedURL(URL(string: "heed://check?file=/nonexistent/path/heed-nope.dmg")!) { return true }; return false }()
         let okURLRel: Bool = { if case .missingFile = AppDelegate.parseHeedURL(URL(string: "heed://check?file=relative/path.txt")!) { return true }; return false }()
-        let okURL = okURLText && okURLFile && okURLMissing && okURLRel
+        let okURLHost: Bool = { if case .none = AppDelegate.parseHeedURL(URL(string: "heed://other?text=hi")!) { return true }; return false }()
+        let okURL = okURLText && okURLFile && okURLMissing && okURLRel && okURLHost
         print((okURL ? "ok   " : "FAIL ") + "heed:// URL scheme validation and missing-file guard")
         if !okURL { failed = true }
     }
@@ -698,6 +704,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         NSUpdateDynamicServices()
         // Opening Heed from Applications or Spotlight shows its window, so it never looks like nothing happened.
         // (The menu-bar icon can hide behind the overflow arrow on a crowded menu bar.) `--background` keeps it quiet.
+        #if DEBUG
         if let i = CommandLine.arguments.firstIndex(of: "--trace-test"), i + 2 < CommandLine.arguments.count, let u = URL(string: CommandLine.arguments[i + 1]) {
             let out = CommandLine.arguments[i + 2]
             Task { let stops = await RedirectTracer().trace(u); try? stops.joined(separator: " > ").write(toFile: out, atomically: true, encoding: .utf8); NSApp.terminate(nil) }
@@ -708,6 +715,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             try? text.write(toFile: CommandLine.arguments[i + 1], atomically: true, encoding: .utf8)
             NSApp.terminate(nil); return
         }
+        #endif
         let setupSeen = UserDefaults.standard.bool(forKey: "heed-setup-seen")
         let quietLaunch = CommandLine.arguments.contains("--background") || (setupSeen && model.startQuietly)
         if !quietLaunch { DispatchQueue.main.async { self.showWindow() } }
@@ -748,7 +756,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     /// Parses heed://check?text=... or heed://check?file=... strictly for read-only inspection (never opens/mounts/executes).
     static func parseHeedURL(_ url: URL) -> HeedURLAction {
         guard url.scheme?.lowercased() == "heed",
-              let comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return .none }
+              let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              comps.host?.lowercased() == "check" else { return .none }
         if let val = comps.queryItems?.first(where: { $0.name == "text" || $0.name == "url" })?.value {
             let trimmed = val.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty { return .text(String(trimmed.prefix(50_000))) }
@@ -757,7 +766,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             let trimmed = file.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty, trimmed.hasPrefix("/") else { return .missingFile }
             let fileURL = URL(fileURLWithPath: trimmed).standardizedFileURL
-            guard FileManager.default.fileExists(atPath: fileURL.path) else { return .missingFile }
+            guard FileManager.default.fileExists(atPath: fileURL.path),
+                  let vals = try? fileURL.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey]),
+                  (vals.isRegularFile == true || vals.isDirectory == true) else { return .missingFile }
             return .file(fileURL)
         }
         return .none

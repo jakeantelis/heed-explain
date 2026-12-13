@@ -107,7 +107,7 @@ final class Model: ObservableObject {
 
     /// Reads a picture you choose or drop (words, QR code, and EXIF/GPS metadata). Everything happens on this Mac.
     func checkPicture(url: URL) {
-        guard let image = NSImage(contentsOf: url) else { note = "Heed could not open that file as a picture."; return }
+        guard let image = PictureReader.boundedImage(url: url) else { note = "Heed could not open that file as a picture."; return }
         checkPicture(image, sourceURL: url)
     }
 
@@ -331,7 +331,9 @@ final class Model: ObservableObject {
                 var sign = 1, num: Int? = nil
                 if i < chars.count && chars[i] == "-" { sign = -1; i += 1 }
                 while i < chars.count && (chars[i] >= "0" && chars[i] <= "9") {
-                    num = (num ?? 0) * 10 + Int(chars[i].value - 48); i += 1
+                    let d = Int(chars[i].value - 48)
+                    if let cur = num { if cur <= 10_000_000 { num = cur * 10 + d } } else { num = d }
+                    i += 1
                 }
                 if i < chars.count && chars[i] == " " { i += 1 }
                 let low = word.lowercased()
@@ -430,21 +432,20 @@ final class Model: ObservableObject {
             return Outcome(empty: false, mode: "file", headline: "Heed could not read this configuration profile.", blocks: [Block(title: "Unreadable profile", body: "The file may be damaged or empty.")], limits: limits, summary: nil)
         }
         try? handle.close()
-        // Signed .mobileconfig files wrap the XML plist in CMS bytes; slice between <plist and </plist> if needed.
+        // Signed .mobileconfig files wrap the XML plist in CMS bytes; slice directly on Data to preserve UTF-8.
         var plistData = data
-        if let raw = String(data: data, encoding: .isoLatin1),
-           let start = raw.range(of: "<?xml") ?? raw.range(of: "<plist"),
-           let end = raw.range(of: "</plist>", options: .backwards),
+        if let start = data.range(of: Data("<?xml".utf8)) ?? data.range(of: Data("<plist".utf8)),
+           let end = data.range(of: Data("</plist>".utf8), options: .backwards),
            start.lowerBound < end.upperBound {
-            plistData = Data(raw[start.lowerBound..<end.upperBound].utf8)
+            plistData = data.subdata(in: start.lowerBound..<end.upperBound)
         }
         guard let dict = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any] else {
             return Outcome(empty: false, mode: "file", headline: "One thing worth a second look", blocks: [Block(title: "Configuration profile (could not read contents)", body: "A .mobileconfig file can change system settings, network routing, or trusted certificates on your Mac. Do not install it unless your workplace or school asked you to.")], limits: limits, summary: nil)
         }
         var blocks: [Block] = FileInspector.filenameWarnings(for: url)
         var flagged = blocks.count
-        let display = (dict["PayloadDisplayName"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let org = (dict["PayloadOrganization"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let display = (dict["PayloadDisplayName"] as? String).map { FileInspector.clean($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+        let org = (dict["PayloadOrganization"] as? String).map { FileInspector.clean($0).trimmingCharacters(in: .whitespacesAndNewlines) }
         var info: [String] = []
         if let d = display, !d.isEmpty { info.append("Name: " + String(d.prefix(80))) }
         if let o = org, !o.isEmpty { info.append("Claims to be from: " + String(o.prefix(80))) }

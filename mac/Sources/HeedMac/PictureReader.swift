@@ -29,8 +29,21 @@ enum PictureReader {
         return Reading(qr: qr.map { String($0.prefix(4000)) }, words: String(lines.joined(separator: "\n").prefix(6000)))
     }
 
+    /// Decodes an image file downsampled to at most `maxPixelSize` on its longest edge so a compressed decompression-bomb PNG/JPEG cannot exhaust RAM.
+    static func boundedImage(url: URL, maxPixelSize: Int = 4096) -> NSImage? {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let opts: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: false,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+        return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+    }
+
     static func read(url: URL) -> Reading? {
-        guard let image = NSImage(contentsOf: url) else { return nil }
+        guard let image = boundedImage(url: url) else { return nil }
         return read(image)
     }
 
