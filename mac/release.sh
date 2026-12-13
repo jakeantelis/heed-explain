@@ -17,6 +17,8 @@ APP=dist/Heed.app
 lipo -archs "$APP/Contents/MacOS/Heed"
 if [ -n "$SIGN" ]; then
   [ -n "$PROFILE" ] || { echo "--notary-profile is required with --sign"; exit 2; }
+  # Without a feed address the app can never update itself, so that has to be a choice, not an accident.
+  [ -n "$HEED_FEED_URL" ] || [ "$HEED_NO_UPDATES" = 1 ] || { echo "Set HEED_FEED_URL=https://.../appcast.xml, or HEED_NO_UPDATES=1 for a build that never updates."; exit 2; }
   # Sparkle's own helpers are signed first, inside out.
   FW="$APP/Contents/Frameworks/Sparkle.framework"
   for part in "$FW"/Versions/B/XPCServices/*.xpc "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW"; do
