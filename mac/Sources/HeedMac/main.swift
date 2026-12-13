@@ -797,7 +797,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             w.backgroundColor = Self.windowBG
             w.isReleasedWhenClosed = false
             w.contentMinSize = NSSize(width: 440, height: 560)
-            w.setContentSize(NSSize(width: 500, height: 760))
+            w.setContentSize(NSSize(width: 500, height: 640))
             if !w.setFrameUsingName("HeedMainWindow") || !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(w.frame) }) { w.center() }
             w.setFrameAutosaveName("HeedMainWindow")
             w.level = model.keepOnTop ? .floating : .normal

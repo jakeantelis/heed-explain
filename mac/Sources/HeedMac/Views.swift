@@ -63,18 +63,19 @@ struct ContentView: View {
                     conversation
                     chips
                     composer
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         PauseButton()
-                        Text("·").font(.system(size: 11)).foregroundColor(Look.muted.opacity(0.5)).accessibilityHidden(true)
+                        Spacer(minLength: 6)
                         TrainingPill()
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, -2)
+                    .padding(.horizontal, 2)
+                    .padding(.trailing, inPopover ? 14 : 0)
+                    .padding(.top, -1)
                 }
             }
-            .padding(.horizontal, inPopover ? 14 : 16).padding(.top, inPopover ? 10 : 34).padding(.bottom, inPopover ? 10 : 12)
+            .padding(.horizontal, inPopover ? 14 : 18).padding(.top, inPopover ? 12 : 36).padding(.bottom, inPopover ? 10 : 12)
         }
-        .frame(minWidth: 400, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 760, maxHeight: .infinity)
+        .frame(minWidth: 400, idealWidth: 500, maxWidth: .infinity, minHeight: 560, idealHeight: 640, maxHeight: .infinity)
         .overlay(alignment: .bottomTrailing) { if inPopover { resizeGrip } }
         .foregroundColor(Look.ink)
         .preferredColorScheme(.dark)
@@ -111,12 +112,12 @@ struct ContentView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Image(nsImage: HeedMark.tile(pixels: 160)).resizable().interpolation(.high)
-            .frame(width: 32, height: 32).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("HEED").font(.system(size: 17, weight: .semibold)).tracking(4).foregroundColor(Look.ink)
-                Text("Pause. Look closer. · by StillSentry").font(.system(size: 12)).foregroundColor(Look.muted).lineLimit(1).minimumScaleFactor(0.8)
+        HStack(alignment: .center, spacing: 11) {
+            Image(nsImage: HeedMark.tile(pixels: 160, fullBleed: true)).resizable().interpolation(.high)
+                .frame(width: 36, height: 36).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("HEED").font(.system(size: 16.5, weight: .bold)).tracking(3.6).foregroundColor(Look.ink)
+                Text("Pause. Look closer. · by StillSentry").font(.system(size: 11.5)).foregroundColor(Look.muted).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 6)
             if !inPopover {
@@ -334,7 +335,7 @@ struct ContentView: View {
 
     private func bubble<C: View>(@ViewBuilder _ content: () -> C) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            Image(nsImage: HeedMark.tile(pixels: 80)).resizable().interpolation(.high).frame(width: 24, height: 24).accessibilityHidden(true)
+            Image(nsImage: HeedMark.tile(pixels: 80, fullBleed: true)).resizable().interpolation(.high).frame(width: 22, height: 22).accessibilityHidden(true)
             content().padding(.horizontal, 14).padding(.vertical, 10)
                 .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.surface))
             Spacer(minLength: 24)
@@ -511,16 +512,18 @@ struct ContentView: View {
 
     @ViewBuilder private var welcome: some View {
         let tints: [Color] = [Color(red: 0.94, green: 0.50, blue: 0.55), Color(red: 0.95, green: 0.72, blue: 0.32), Color(red: 0.35, green: 0.78, blue: 0.74)]
-        dropCard
-        Text("TRY ONE").font(.system(size: 10.5, weight: .semibold)).tracking(1.4).foregroundColor(Look.muted).padding(.top, 2)
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-            ForEach(Array(HeedExamples.all.enumerated()), id: \.offset) { n, ex in
-                ExampleCard(icon: ["building.columns", "shippingbox", "person.wave.2"][n % 3], title: ex.title, detail: "Made-up message", tint: tints[n % tints.count]) { model.note = ""; model.showHelp = false; model.text = ex.text; model.check() }
+        VStack(alignment: .leading, spacing: inPopover ? 9 : 12) {
+            dropCard
+            Text("TRY ONE").font(.system(size: 10.5, weight: .semibold)).tracking(1.4).foregroundColor(Look.muted).padding(.top, inPopover ? 1 : 3)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: inPopover ? 8 : 10), GridItem(.flexible(), spacing: inPopover ? 8 : 10)], spacing: inPopover ? 8 : 10) {
+                ForEach(Array(HeedExamples.all.enumerated()), id: \.offset) { n, ex in
+                    ExampleCard(icon: ["building.columns", "shippingbox", "person.wave.2"][n % 3], title: ex.title, detail: "Made-up message", tint: tints[n % tints.count]) { model.note = ""; model.showHelp = false; model.text = ex.text; model.check() }
+                }
+                ExampleCard(icon: "questionmark.circle", title: "What can Heed do?", detail: "Quick tour", tint: Color(red: 0.42, green: 0.58, blue: 1)) { model.showHelp = true }
             }
-            ExampleCard(icon: "questionmark.circle", title: "What can Heed do?", detail: "Quick tour", tint: Color(red: 0.42, green: 0.58, blue: 1)) { model.showHelp = true }
+            Text("Never paste passwords, codes, or card numbers.")
+                .font(.system(size: 10.5)).foregroundColor(Look.muted.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.9)
         }
-        Text("Never paste passwords, codes, or card numbers.")
-            .font(.system(size: 10.5)).foregroundColor(Look.muted.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.9)
     }
 
     private func results(_ out: Outcome) -> some View {
@@ -761,9 +764,9 @@ struct ContentView: View {
     private var setupView: some View {
         let extrasOnCount = (model.callAudioOn ? 1 : 0) + (model.nudgeOn ? 1 : 0) + (model.watchDownloadsOn ? 1 : 0) + (model.redirectsOn ? 1 : 0) + (model.domainAgeOn ? 1 : 0)
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 9) {
-                Image(nsImage: HeedMark.tile(pixels: 96)).resizable().interpolation(.high).frame(width: 24, height: 24).accessibilityHidden(true)
-                Text(settingsOnly ? "Settings" : "Optional setup").font(.system(size: 16, weight: .semibold)).foregroundColor(Look.ink).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 10) {
+                Image(nsImage: HeedMark.tile(pixels: 120, fullBleed: true)).resizable().interpolation(.high).frame(width: 26, height: 26).accessibilityHidden(true)
+                Text(settingsOnly ? "Settings" : "Optional setup").font(.system(size: 16.5, weight: .semibold)).foregroundColor(Look.ink).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 4)
             }
             if settingsOnly {

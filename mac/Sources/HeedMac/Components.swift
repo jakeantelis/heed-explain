@@ -223,15 +223,16 @@ enum HeedMark {
             NSBezierPath(roundedRect: NSRect(x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y), xRadius: 3.5 / 80.4 * w, yRadius: 3.5 / 80.4 * w).fill()
         }
     }
-    /// The full-color tile (used for the app icon and the window header).
-    static func tile(pixels: Int) -> NSImage {
+    /// The full-color tile. `fullBleed: false` keeps Apple's 10% macOS Dock icon margin (.icns);
+    /// `fullBleed: true` fills the frame edge-to-edge so in-app logos size and align cleanly.
+    static func tile(pixels: Int, fullBleed: Bool = false) -> NSImage {
         let n = CGFloat(pixels)
         let image = NSImage(size: NSSize(width: n, height: n), flipped: false) { rect in
-            let inset = n * 0.098
+            let inset = fullBleed ? max(1, n * 0.014) : n * 0.098
             let t = rect.insetBy(dx: inset, dy: inset)
             let shape = NSBezierPath(roundedRect: t, xRadius: t.width * 0.225, yRadius: t.width * 0.225)
             NSColor(red: 0.082, green: 0.094, blue: 0.114, alpha: 1).setFill(); shape.fill()
-            NSColor(white: 1, alpha: 0.14).setStroke(); shape.lineWidth = n * 0.012; shape.stroke()
+            NSColor(white: 1, alpha: 0.16).setStroke(); shape.lineWidth = max(1, n * (fullBleed ? 0.015 : 0.012)); shape.stroke()
             glyph(in: t, scale: 1, main: NSColor.white, bars: NSColor(red: 0.302, green: 0.486, blue: 1, alpha: 1))
             return true
         }
