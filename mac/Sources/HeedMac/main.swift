@@ -302,8 +302,18 @@ if CommandLine.arguments.contains("--selftest") {
             if !okLvl { failed = true }
         }
         let okKeys = HeedHelp.answer("keyboard shortcuts")?.title == "Keyboard shortcuts"
-        print((okKeys ? "ok   " : "FAIL ") + "HeedHelp keyboard shortcuts answer")
+            && HeedHelp.answer("how do I check a PDF?")?.title == "Checking a file or picture"
+            && HeedHelp.answer("how do I listen to a call?")?.title == "Listening to a call or voice note"
+        print((okKeys ? "ok   " : "FAIL ") + "HeedHelp keyboard shortcuts and How-do-I answers")
         if !okKeys { failed = true }
+        // Link defang + real-site breakdown
+        let testLink = URL(string: "https://paypal.com.account-check.example/login")!
+        let defanged = Model.defang(testLink)
+        let breakdown = Model.siteBreakdown(for: testLink)
+        let okDefang = defanged == "hxxps://paypal[.]com[.]account-check[.]example/login"
+            && breakdown?.prefix == "paypal.com." && breakdown?.site == "account-check.example"
+        print((okDefang ? "ok   " : "FAIL ") + "link defang and real-site breakdown")
+        if !okDefang { failed = true }
         // RDAP domain age parser & local-host guard (100% offline)
         let recentRDAP = Data(#"{"events":[{"eventAction":"registration","eventDate":"2026-12-10T00:00:00Z"}]}"#.utf8)
         let oldRDAP = Data(#"{"events":[{"eventAction":"registration","eventDate":"2015-03-01T00:00:00Z"}]}"#.utf8)
@@ -470,7 +480,11 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLi
     Motion.still = true
     let model = Model()
     if !CommandLine.arguments.contains("--empty") {
-        model.text = "URGENT: Your account has been suspended. Act now to avoid closure. Call 555-0100 immediately and pay with gift cards. Do not tell anyone."
+        if CommandLine.arguments.contains("--link-sample") {
+            model.text = "USPS: Your package is on hold. Pay now at https://paypal.com.account-check.example/login or call 555-0100."
+        } else {
+            model.text = "URGENT: Your account has been suspended. Act now to avoid closure. Call 555-0100 immediately and pay with gift cards. Do not tell anyone."
+        }
         model.check()
     }
     if CommandLine.arguments.contains("--setup") { model.showSetup = true }

@@ -59,6 +59,10 @@ final class Model: ObservableObject {
     @Published var listening = false
     @Published var listeningCall = false
     @Published var micLevel: Float = 0
+    @Published var speaking = false
+    @Published var defangCopied = false
+    private let speaker = AVSpeechSynthesizer()
+    private var speakerDelegate: SpeechDoneDelegate?
     private var listener: (any SpeechListener)?
     private var operationToken = 0
     private var lastCheckedText: String?
@@ -81,7 +85,7 @@ final class Model: ObservableObject {
     }
 
     func check() {
-        copied = false; showSetup = false; showAfter = false; showPrivacy = false; showHelp = false
+        stopReadAloud(); copied = false; defangCopied = false; showSetup = false; showAfter = false; showPrivacy = false; showHelp = false
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { lastCheckedText = nil; outcome = nil; return }
         if !showingFile && lastCheckedText == text && outcome != nil { return }
         lastCheckedText = text
@@ -772,6 +776,69 @@ final class Model: ObservableObject {
         return nil
     }
 
+    /// Defangs a URL so messaging apps (iMessage, Mail, Slack) won't turn it into a clickable link when shared.
+    static func defang(_ url: URL) -> String {
+        var s = url.absoluteString
+        if s.lowercased().hasPrefix("https://") { s = "hxxps://" + s.dropFirst(8) }
+        else if s.lowercased().hasPrefix("http://") { s = "hxxp://" + s.dropFirst(7) }
+        if let host = url.host, let range = s.range(of: host, options: .caseInsensitive) {
+            s.replaceSubrange(range, with: host.replacingOccurrences(of: ".", with: "[.]"))
+        }
+        return s
+    }
+
+    /// Extracts the real owning site and any leading decoy prefix for the "Real site" address-bar card.
+    static func siteBreakdown(for url: URL) -> (prefix: String, site: String)? {
+        guard let rawHost = url.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")), !rawHost.isEmpty else { return nil }
+        let parts = rawHost.split(separator: ".")
+        guard parts.count >= 2 else { return ("", rawHost) }
+        let last2 = parts.suffix(2).joined(separator: ".")
+        let twoPart = Set(["co.uk", "org.uk", "ac.uk", "gov.uk", "com.au", "net.au", "org.au", "co.nz", "co.jp", "com.br", "com.mx", "co.in"])
+        let site = (parts.count >= 3 && twoPart.contains(last2)) ? parts.suffix(3).joined(separator: ".") : last2
+        let prefix = rawHost == site ? "" : String(rawHost.dropLast(site.count))
+        return (prefix, site)
+    }
+
+    private var defangGen = 0
+    func copyDefangedLink() {
+        guard let url = firstLink else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(Self.defang(url), forType: .string)
+        defangCopied = true
+        defangGen += 1; let gen = defangGen
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if self.defangGen == gen { self.defangCopied = false } }
+        announce("Copied non-clickable link.")
+    }
+
+    /// Reads the current plain-words clues aloud calmly on this Mac using Apple's on-device voice.
+    func toggleReadAloud() {
+        if speaking { stopReadAloud(); return }
+        guard let out = outcome, !out.empty else { return }
+        var parts: [String] = []
+        if let h = out.headline, !h.isEmpty { parts.append(h) }
+        let blocks = easyOn ? Array((out.blocks ?? []).prefix(3)) : (out.blocks ?? [])
+        for b in blocks.prefix(6) {
+            parts.append(b.title + ". " + b.body)
+        }
+        let script = parts.joined(separator: " ")
+        guard !script.isEmpty else { return }
+        let del = SpeechDoneDelegate { [weak self] in
+            DispatchQueue.main.async { self?.speaking = false }
+        }
+        speakerDelegate = del
+        speaker.delegate = del
+        let u = AVSpeechUtterance(string: script)
+        u.rate = 0.48
+        u.voice = AVSpeechSynthesisVoice(language: speechLocaleId) ?? AVSpeechSynthesisVoice(language: "en-US")
+        speaking = true
+        speaker.speak(u)
+    }
+
+    func stopReadAloud() {
+        if speaker.isSpeaking { speaker.stopSpeaking(at: .immediate) }
+        speaking = false
+    }
+
     /// Only when you press the button and have switched this on in Setup.
     func traceLink() {
         guard let url = firstLink, !tracing else { return }
@@ -861,5 +928,12 @@ final class Model: ObservableObject {
     @Published var answer: HeedAnswer?  // a built-in reply about Heed; Clear and New Check drop it too
     @Published var showHelp = false     // quick-tour help card; Clear and New Check drop it too
     @Published var clearToken = 0
-    func clear() { operationToken += 1; if listening { stopListening(quiet: true) }; busy = false; tracing = false; checkingAge = false; showAfter = false; showPrivacy = false; showSetup = false; showHelp = false; showingFile = false; lastCheckedText = nil; text = ""; outcome = nil; copied = false; planCopied = false; note = ""; answer = nil; clearToken += 1 }
+    func clear() { operationToken += 1; if listening { stopListening(quiet: true) }; stopReadAloud(); busy = false; tracing = false; checkingAge = false; showAfter = false; showPrivacy = false; showSetup = false; showHelp = false; showingFile = false; lastCheckedText = nil; text = ""; outcome = nil; copied = false; defangCopied = false; planCopied = false; note = ""; answer = nil; clearToken += 1 }
+}
+
+private final class SpeechDoneDelegate: NSObject, AVSpeechSynthesizerDelegate {
+    private let onDone: () -> Void
+    init(_ onDone: @escaping () -> Void) { self.onDone = onDone }
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { onDone() }
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { onDone() }
 }

@@ -32,6 +32,18 @@ enum HeedHelp {
         if has(#"^((what (are )?(the )?)?(keyboard )?shortcuts|hotkeys?)\??$"#) {
             return more("Keyboard shortcuts", "⌃⌥H checks copied text or a copied file from any app. ⇧⌘V pastes inside Heed. ⇧⌘S reads a screen area. ⌘L starts or stops Listen live. ⌘O chooses a file. ⌘K clears. ⌘, opens Settings.")
         }
+        if has(#"^how (do|can) (i|you) (check|scan|inspect|read|test) (a |an |my )?(pdf|file|photo|picture|image|screenshot|email|eml|zip|doc|document|download|attachment|script|profile)\??$"#) {
+            return more("Checking a file or picture", "Drop it anywhere on this window (or Heed’s Dock icon), click the paperclip (⌘O), or copy it in Finder and press ⌘V. Heed reads it on this Mac and never opens or runs it.")
+        }
+        if has(#"^how (do|can) (i|you) (check|scan|inspect|read|test) (a |an |my )?(link|url|website|site|qr|qr code)\??$"#) {
+            return more("Checking a link or QR code", "Paste the link below, drop a screenshot of the QR code, or press ⇧⌘S to grab a box on your screen. Heed shows who really owns the website without opening it.")
+        }
+        if has(#"^how (do|can) (i|you) (check|listen to|record|transcribe) (a |an |my )?(call|phone call|voicemail|voice note|recording|audio)\??$"#) {
+            return more("Listening to a call or voice note", "Put the call on speaker next to your Mac and press Listen (⌘L) — live sound bars show when Heed hears it, and everything stays on this Mac. Or drop a voice note file right onto the window.")
+        }
+        if has(#"^how (do|can) (i|you) (check|capture|grab|read|scan) (a |an |my )?(screen|window|popup|pop-up|browser)\??$"#) {
+            return more("Checking what’s on your screen", "Press Area (⇧⌘S) to drag a box around anything on screen, or choose Window or Screen at the bottom. Heed looks once and keeps nothing.")
+        }
         if has(#"^(is there |do you have |where is |where's )(any |a |free |the )?(training|lessons?|courses?|training modules?)( available)?\??$"#) || has(#"^(any |a |free |the )?(training|lessons?|courses?|training modules?)( available)?\?$"#) || has(#"^(is|are|does|do|where|what|how)\b[^.!?]*\b(heed|stillsentry)\b[^.!?]*\b(training|lessons?|courses?)\b[^.!?]*\??$"#) {
             return HeedAnswer(title: "Free training", body: "StillSentry has free lessons on spotting scams: calls, texts, fake invoices and more.", link: training, linkTitle: "Open the free training")
         }

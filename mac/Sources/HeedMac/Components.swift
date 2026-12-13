@@ -107,6 +107,17 @@ struct ClueCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(block.body).font(.system(size: 12.5 + big)).foregroundColor(Look.ink.opacity(0.84)).fixedSize(horizontal: false, vertical: true)
+                if block.title.lowercased().contains("take over the conversation") || block.title.lowercased().contains("about the number") {
+                    HStack(spacing: 6) {
+                        Image(systemName: "phone.down.fill").font(.system(size: 10.5, weight: .semibold)).foregroundColor(Color(red: 0.95, green: 0.72, blue: 0.32)).accessibilityHidden(true)
+                        Text("Use a number on your card or in your contacts — not the one in this message.")
+                            .font(.system(size: 11 + big, weight: .medium)).foregroundColor(Look.ink.opacity(0.9)).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, 9).padding(.vertical, 6)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(red: 0.95, green: 0.72, blue: 0.32).opacity(0.12)))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color(red: 0.95, green: 0.72, blue: 0.32).opacity(0.32), lineWidth: 1))
+                    .padding(.top, 2)
+                }
                 if let learn = block.learn, let url = URL(string: "https://stillsentry.com/learn/#" + learn) {
                     Link(destination: url) {
                         HStack(spacing: 4) {

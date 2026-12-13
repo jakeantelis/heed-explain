@@ -44,11 +44,34 @@
     if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = ''; }
   }
 
+  function defangUrl(raw) {
+    let s = String(raw || '').trim();
+    if (/^https:\/\//i.test(s)) s = 'hxxps://' + s.slice(8);
+    else if (/^http:\/\//i.test(s)) s = 'hxxp://' + s.slice(7);
+    const i = s.indexOf('://');
+    if (i >= 0) {
+      const rest = s.slice(i + 3);
+      const slash = rest.search(/[/?#]/);
+      const host = slash >= 0 ? rest.slice(0, slash) : rest;
+      const tail = slash >= 0 ? rest.slice(slash) : '';
+      return s.slice(0, i + 3) + host.replace(/\./g, '[.]') + tail;
+    }
+    return s.replace(/\./g, '[.]');
+  }
+
   function linkCard(l) {
     const card = make('div', '', 'lcard');
     card.appendChild(make('code', l.text));
     if (l.site) { const p = make('p', '', 'site'); p.appendChild(document.createTextNode('The website is really: ')); p.appendChild(make('strong', l.site)); card.appendChild(p); }
     for (const n of l.notes) card.appendChild(make('p', n));
+    if (l.host) {
+      const btn = make('button', 'Copy non-clickable link', 'btn quiet');
+      btn.type = 'button'; btn.style.marginTop = '8px';
+      btn.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(defangUrl(l.text)); btn.textContent = 'Copied non-clickable text'; setTimeout(() => { btn.textContent = 'Copy non-clickable link'; }, 2200); } catch (e) {}
+      });
+      card.appendChild(btn);
+    }
     return card;
   }
 
