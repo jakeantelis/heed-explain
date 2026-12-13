@@ -194,10 +194,22 @@ assert.match(runner.run('John Smith?').headline, /need a bit more/);
 assert.match(runner.run('Call me back at +1 876 555 0100').headline, /second look/);
 assert.match(runner.run('Call me back at 876-555-0100').headline, /second look/);
 assert.match(runner.run('Call me back at 876-555-0100').blocks[0].body, /Jamaica/);
+assert.match(runner.run('Call me back at 876-555-0100').summary, /Heed noticed 1 thing/);
+assert.match(runner.run('Call me back at 876-555-0100').summary, /Jamaica/);
+assert.match(runner.run('Check https://paypal.com.account-check.example/login').summary, /Heed noticed 1 thing/);
 assert.match(runner.run('Check \u202eexe.fdp').headline, /second look/);
 assert.equal(checkMessage('Hello \ud83e\udd37\u200d\u2640\ufe0f how are you?').general.length, 0);
 assert.match(checkMessage('p\u200daypal').general.join(' '), /invisible/);
 assert.equal(checkMessage('URGENT: Hi Sam. Do not tell anyone.').matches.find(m => m.id === 'secret').phrases.length, 1);
+assert.equal(checkLink('https://qrco.de/abc123').links[0].flagged, true);
+assert.equal(checkLink('http://2130706433/login').links[0].flagged, true);
+assert.equal(checkLink('http://[2001:db8::1]/login').links[0].flagged, true);
+assert.equal(checkLink('https://1password.com.evil.example/login').links[0].lookalike, true);
+// Full .eml with passing headers still checks the Subject, HTML body, and hidden <a href> links.
+const emlPassPhish = runner.run('Received: from a by b; Thu\nAuthentication-Results: mx; spf=pass; dkim=pass; dmarc=pass\nFrom: Alert <info@mailer.example>\nSubject: Urgent notice\nMessage-ID: <9@mailer.example>\n\n<html><body><p>Your account has been suspended. Act now and <a href="https://paypal.com.steal.example/login">verify PayPal</a>.</p></body></html>');
+assert.equal(emlPassPhish.mode, 'headers');
+assert.match(emlPassPhish.headline, /things worth a second look/);
+assert.match(emlPassPhish.summary, /steal\.example/);
 
 // Odd and long input does not crash and stays quick.
 const started = Date.now();
@@ -209,8 +221,8 @@ let seed = 7; const next = n => (seed = (seed * 48271) % 2147483647) % n;
 const bits = ['http://', 'https://', 'www.', '@', '.', ':', 'a', '\u00e9', '\u043f', ' ', 'act now', 'gift card', 'xn--', '%', '/', '#', '?', '\u202e'];
 for (let i = 0; i < 5000; i++) { let t = ''; for (let j = 1 + next(20); j > 0; j--) t += bits[next(bits.length)]; assert.doesNotThrow(() => { checkMessage(t); checkLink(t); }, JSON.stringify(t)); }
 
-// The sources cannot send, store or render what was typed, and hide no invisible characters.
-for (const file of ['src/link-check.js', 'src/message-check.js', 'src/psl.js', 'src/lookalike.js', 'src/summary.js', 'src/data/psl-data.js', 'src/data/confusables-data.js', 'tools/build-data.cjs', 'test/check-message.cjs']) {
+// The sources cannot send, store or render what was typed, and hide no invisible characters anywhere in src/ or test/.
+for (const file of ['src/link-check.js', 'src/message-check.js', 'src/header-check.js', 'src/zip-check.js', 'src/file-check.js', 'src/credentials.js', 'src/phone-check.js', 'src/runner.js', 'src/guide.js', 'src/psl.js', 'src/lookalike.js', 'src/summary.js', 'src/data/psl-data.js', 'src/data/confusables-data.js', 'tools/build-data.cjs', 'test/check-message.cjs', 'test/check-credentials.cjs', 'test/check-fuzz.cjs', 'test/check-numbers.cjs', 'test/check-zip.cjs']) {
   const src = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
   assert.doesNotMatch(src, /\p{Cf}/u, file);
   if (file.startsWith('src/')) for (const banned of ['fetch(', 'XMLHttpRequest', 'sendBeacon', 'WebSocket', 'localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', 'innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval(', 'new Function', 'new Image', 'window.open']) assert.ok(!src.includes(banned), file + ' must not use ' + banned);

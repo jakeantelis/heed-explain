@@ -22,9 +22,9 @@ act.data.actions.push({ action: 'c2pa.created', digitalSourceType: 'http://cv.ip
 const ab = describe(ai); assert.equal(ab.aiLabel, true); assert.match(ab.notes.join(' '), /what the signer chose to state/);
 
 // Nothing there, junk, and hostile text never crash and never read as certain.
-for (const bad of [null, {}, { manifests: {}, active_manifest: 'x' }, { active_manifest: 'a', manifests: { a: { claim_generator_info: [null, 5], assertions: [null, { label: 'c2pa.actions', data: { actions: [null, { action: '‮evil' }] } }], signature_info: { common_name: 'A\u0000B' } } } }]) {
+for (const bad of [null, {}, { manifests: {}, active_manifest: 'x' }, { active_manifest: 'a', manifests: { a: { claim_generator_info: [null, 5], assertions: [null, { label: 'c2pa.actions', data: { actions: [null, { action: '\u202eevil' }] } }], signature_info: { common_name: 'A\u0000B' } } } }]) {
   const r = describe(bad); assert.equal(typeof r.present, 'boolean');
-  assert.ok(!/[\u0000-\u001f‪-‮]/.test(JSON.stringify(r.facts)));
+  assert.ok(!/[\u0000-\u001f\u202a-\u202e]/.test(JSON.stringify(r.facts)));
 }
 const text = [LIMITS, ...a.notes, ...tb.notes, ...ab.notes].join(' ');
 assert.ok(!/\b(is|are) (a )?(real|fake|genuine|authentic|safe|scam)\b/i.test(text), text);

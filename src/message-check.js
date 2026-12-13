@@ -131,7 +131,7 @@
     { when: h => h('deposit'), name: 'the deposit for something that isn’t there', source: 'The property owner, seller or ticket office, found on your own.', how: 'A listing with a good price asks for money to “hold” it before you can see it. Look up the address or seller, and see it first.' },
     { when: h => h('newbank'), name: 'the “move your money” trick', source: 'Your bank, using the number on your card.', how: 'Someone posing as your bank, a company or a boss asks you to send money to a new or “safe” account. Real banks don’t ask you to move money to keep it safe. Call the number on your card.' },
     { when: h => h('code'), name: 'someone trying to get into your account', source: 'The company’s own app, or its address typed by you.', how: 'They try to sign in as you, then ask for the code that lands on your phone. Keep the code to yourself and sign in only from the app or a site you typed.' },
-    { when: h => h('remote'), name: 'the fake tech support trick', source: 'The company that makes your device, through its official site.', how: 'A warning or caller offers to fix a problem by getting onto your computer, then reaches your files or bank. Close it and contact the company yourself.' },
+    { when: h => h('remote'), name: 'the “let us fix your computer” trick', source: 'The company that makes your device, through its official site.', how: 'A warning or caller offers to fix a problem by getting onto your computer, then reaches your files or bank. Close it and contact the company yourself.' },
     { when: h => h('toll'), name: 'the unpaid toll or fine trick', source: 'The toll or court website, typed by you.', how: 'A small bill with a deadline leads to a page that collects your card details. Check on the official site you typed yourself.' },
     { when: h => h('delivery'), name: 'the missed package trick', source: 'The store’s or carrier’s own app.', how: 'A “delivery problem” asks for a small fee or your address on a look-alike page. Track the package in the store or carrier’s own app.' },
     { when: h => h('pay') && (h('hurry') || h('secret') || h('money') || h('authority')), name: 'the gift card or hard-to-reverse payment trick', source: 'The person or company asking, on a number you already have.', how: 'Someone posing as a boss, agency or company wants gift cards, a wire or crypto, quickly. Check with them another way before buying anything.' },
@@ -220,7 +220,7 @@
       const body = nameOnly(text), early = body.slice(0, 60);
       for (const l of result.links) {
         if (!l.site || l.lookalike) continue;
-        const shortener = /^(bit\.ly|t\.co|tinyurl\.com|goo\.gl|ow\.ly|is\.gd|buff\.ly|cutt\.ly|tiny\.cc|shorturl\.at|rb\.gy)$/.test(l.host);
+        const shortener = linkApi && linkApi.isShortener ? linkApi.isShortener(l.host) : false;
         for (const [name, re, sites] of BRANDS) {
           const mm = re.exec(early), inName = !!mm && (mm.index <= 12 || /^[\s\])]*[:|–—-]/.test(early.slice(mm.index + mm[0].length))), inHost = !shortener && re.test(l.host.replace(/[-.]/g, ' ')) || (!shortener && re.test(l.host.replace(/\./g, '')));
           if (!inName && !inHost) continue;

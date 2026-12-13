@@ -12,12 +12,18 @@
     const lines = [];
     if (!found || found.empty) return '';
     if (mode === 'message') {
-      lines.push('Heed noticed ' + (found.matches.length ? found.matches.length + (found.matches.length === 1 ? ' thing' : ' things') : 'nothing it knows') + ' in a message:');
+      const flaggedLinks = (found.links || []).filter(l => l.flagged).length;
+      const flaggedNums = (found.flaggedNumbers || []).length;
+      const generalFlags = (found.general || []).filter(g => !g.startsWith('Only the first ')).length;
+      const total = found.matches.length + flaggedLinks + flaggedNums + generalFlags;
+      lines.push('Heed noticed ' + (total ? total + (total === 1 ? ' thing' : ' things') : 'nothing it knows') + ' in a message:');
+      if (found.pattern) lines.push('Looks like: ' + found.pattern.name + ' (a best guess, not a verdict).');
       found.matches.forEach((m, i) => {
         const phrases = m.phrases.map(p => '“' + clip(p.text, 60) + '”').join(', ');
         lines.push((i + 1) + '. ' + m.label + ': ' + phrases + '. ' + m.note);
       });
       for (const l of found.links || []) lines.push('Link: ' + clip(l.text, 80) + (l.site ? ' (the website is really ' + safe(l.site) + ')' : '') + '. ' + l.notes.join(' '));
+      for (const num of found.flaggedNumbers || []) lines.push('Number: ' + clip(num.text, 30) + '. ' + num.notes.join(' '));
       for (const g of found.general || []) lines.push(g);
     } else if (mode === 'file') {
       // Notes only. The details inside a file (such as a place) are never copied.
@@ -35,6 +41,13 @@
     } else if (mode === 'headers') {
       lines.push('Heed looked at the details of an email:');
       for (const n of found.notes) lines.push('- ' + n);
+      if (found.bodySummary) {
+        const b = found.bodySummary;
+        if (b.pattern) lines.push('- Email body looks like: ' + b.pattern.name + ' (a best guess, not a verdict).');
+        for (const m of b.matches || []) lines.push('- Email body — ' + m.label + ': ' + m.phrases.map(p => '“' + clip(p.text, 60) + '”').join(', ') + '. ' + m.note);
+        for (const l of b.links || []) if (l.flagged) lines.push('- Link in email: ' + clip(l.text, 80) + (l.site ? ' (the website is really ' + safe(l.site) + ')' : '') + '. ' + l.notes.join(' '));
+        for (const num of b.flaggedNumbers || []) lines.push('- Number in email: ' + clip(num.text, 30) + '. ' + num.notes.join(' '));
+      }
     } else {
       lines.push('Heed looked at a Terminal command:');
       for (const s of found.steps) lines.push('- ' + clip(s.code, 80) + ': ' + s.notes.join(' '));

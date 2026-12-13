@@ -123,7 +123,7 @@ enum FileInspector {
             }
             add("Kind of file", isDir.boolValue
                 ? "This is a folder or bundle Heed does not know how to read. It only shows where it came from, below."
-                : "Heed does not read inside this kind of file " + (ext.isEmpty ? "(no extension)" : "(." + ext + ")") + ". Apps, zips, disk images (.dmg) and installers (.pkg) can be checked. It only shows where the file came from, below.", false)
+                : "Heed does not read inside this kind of file " + (ext.isEmpty ? "(no extension)" : "(." + ext + ")") + ". Pictures, PDFs, emails, voice notes, zips, apps, disk images (.dmg) and installers (.pkg) can be checked. It only shows where the file came from, below.", false)
         }
 
         let h = history(path)
@@ -219,7 +219,8 @@ enum FileInspector {
             if verify.isEmpty {
                 add("Nothing changed since signing", "Every file in it still matches the signature, so nothing was added or altered after it was signed.", false)
             } else {
-                add("Changed after signing", "Some files in it do not match the signature, which means something was added, removed or altered after it was signed. (" + (verify.split(separator: "\n").first.map(String.init) ?? "") + ")", true)
+                let detail = (verify.split(separator: "\n").first.map(String.init) ?? "").replacingOccurrences(of: path + ": ", with: "")
+                add("Changed after signing", "Some files in it do not match the signature, which means something was added, removed or altered after it was signed. (" + detail + ")", true)
             }
         }
     }

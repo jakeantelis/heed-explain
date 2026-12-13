@@ -30,6 +30,16 @@ enum Access {
     static var microphoneAsked: Bool { AVCaptureDevice.authorizationStatus(for: .audio) != .notDetermined }
     static func openScreenSettings() { DragHelper.show(pane: "Privacy_ScreenCapture", label: "Screen Recording") }
     static func openMicrophoneSettings() { DragHelper.show(pane: "Privacy_Microphone", label: "Microphone") }
+    /// StillSentry (Heed's sibling Mac guard) if installed locally. Read-only check; never opens unless clicked.
+    static var stillSentryAppURL: URL? {
+        if let u = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.antelislabs.stillsentry") { return u }
+        let fallback = URL(fileURLWithPath: "/Applications/StillSentry.app")
+        return FileManager.default.fileExists(atPath: fallback.path) ? fallback : nil
+    }
+    static func openStillSentry() {
+        guard let url = stillSentryAppURL else { return }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    }
     /// Starts a fresh copy of Heed so a new Screen Recording permission takes effect, then quits this one.
     static func restart() {
         let task = Process(); task.executableURL = URL(fileURLWithPath: "/bin/sh")
@@ -46,7 +56,9 @@ final class Model: ObservableObject {
     @Published var busy = false
     @Published var showingFile = false
     @Published var listening = false
-    private var listener: AnyObject?
+    @Published var listeningCall = false
+    private var listener: (any SpeechListener)?
+    private var operationToken = 0
     var pickerOpen = false
     let engine = Engine()
     func worthANudge(_ text: String) -> Bool { engine?.nudge(text) ?? false }
@@ -63,12 +75,15 @@ final class Model: ObservableObject {
         outcome = engine?.run(text)
     }
 
-    /// Reads the clipboard only when you press the button. Words first, then a copied picture such as a screenshot.
+    /// Reads the clipboard only when you press the button. Copied files first, then words, then a copied picture such as a screenshot.
     func checkClipboard() {
         note = ""
-        if let s = NSPasteboard.general.string(forType: .string), !s.isEmpty { text = s; check(); announce(outcome?.headline ?? "Checked. Nothing stood out."); return }
+        if let files = NSPasteboard.general.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], let file = files.first {
+            checkAnything(url: file); return
+        }
+        if let s = NSPasteboard.general.string(forType: .string), !s.isEmpty { operationToken += 1; busy = false; text = s; check(); announce(outcome?.headline ?? "Checked. Nothing stood out."); return }
         if let image = NSImage(pasteboard: NSPasteboard.general) { checkPicture(image); return }
-        text = ""; check()
+        operationToken += 1; busy = false; text = ""; check()
         note = "There is nothing copied that Heed can read."
     }
 
@@ -94,10 +109,12 @@ final class Model: ObservableObject {
     }
 
     func checkPicture(_ image: NSImage) {
+        operationToken += 1; let op = operationToken
         busy = true; note = "Reading the picture on this Mac…"
         DispatchQueue.global(qos: .userInitiated).async {
             let reading = PictureReader.read(image)
             DispatchQueue.main.async {
+                guard self.operationToken == op else { return }
                 self.busy = false
                 guard let reading = reading else { self.note = "Heed could not read that picture."; return }
                 let picked = Self.pictureContent(reading)
@@ -111,8 +128,8 @@ final class Model: ObservableObject {
     /// Listen live: only when you press the button and macOS has allowed the microphone. Nothing is saved or sent.
     func toggleListening() {
         if listening { stopListening(); return }
-        guard #available(macOS 26.0, *) else {
-            note = "Listening live needs macOS 26 or newer (it uses Apple's on-device speech engine). The rest of Heed works on this Mac."
+        guard SpeechEngine.supportsOnDevice else {
+            note = "On-device speech recognition isn’t available on this Mac. You can enable Dictation in System Settings, Keyboard, or paste text instead."
             return
         }
         guard Bundle.main.object(forInfoDictionaryKey: "NSMicrophoneUsageDescription") != nil else {
@@ -130,54 +147,90 @@ final class Model: ObservableObject {
     /// Listens to the sound playing on this Mac (the other side of a call). Off until switched on in Setup. Never saved or sent.
     func toggleCallListening() {
         if listening { stopListening(); return }
-        guard #available(macOS 26.0, *) else { note = "Listening to a call needs macOS 26 or newer (it uses Apple's on-device speech engine)."; return }
+        guard SpeechEngine.supportsOnDevice else {
+            note = "On-device speech recognition isn’t available on this Mac. The rest of Heed still works."
+            return
+        }
         guard Access.screen else { note = ""; showSetup = true; return }
         beginListening(call: true)
     }
 
     private func beginListening(call: Bool = false) {
-        guard #available(macOS 26.0, *) else { return }
-        let live = LiveListener()
+        let live = SpeechEngine.make()
         live.onText = { [weak self] words in
             guard let self = self, self.listening else { return }
             self.showingFile = false; self.text = words; self.check()
         }
         live.onStopped = { [weak self, weak live] in
             DispatchQueue.main.async {
-                guard let self = self, let live = live, self.listening, (self.listener as? LiveListener) === live else { return }
-                self.listening = false; self.listener = nil
+                guard let self = self, let live = live, self.listening, self.listener === live else { return }
+                self.listening = false; self.listeningCall = false; self.listener = nil
                 self.note = "macOS stopped the sound capture, so Heed is no longer listening. Press Listen to start again."
                 Task { await live.stop() }
             }
         }
-        listener = live; listening = true; showSetup = false; showAfter = false; showPrivacy = false; showHelp = false; showingFile = false; outcome = nil; text = ""
+        listener = live; listening = true; listeningCall = call; showSetup = false; showAfter = false; showPrivacy = false; showHelp = false; showingFile = false; outcome = nil; text = ""
         note = call ? "● Listening to the sound playing on this Mac. The words are written here and nothing is saved or sent. Tell anyone on the call that you are listening." : "● Listening… the words are written on this Mac and nothing is saved or sent. Tell anyone on the call that you are listening."
         Task {
             do { if call { try await live.startCallAudio() } else { try await live.start() } } catch {
                 await MainActor.run {
-                    guard self.listening, (self.listener as? LiveListener) === live else { return }
-                    self.listening = false; self.listener = nil; self.note = call ? "Heed could not listen to this Mac's sound. Check that Screen Recording is allowed for Heed in System Settings, Privacy and Security, then try again." : "Heed could not start listening. Check that the microphone is allowed in System Settings, Privacy and Security, and that no other app is using it, then try again."
+                    guard self.listening, self.listener === live else { return }
+                    self.listening = false; self.listeningCall = false; self.listener = nil
+                    if case SpeechError.permissionDenied = error {
+                        self.note = "Heed needs Speech Recognition permission to write down speech on this Mac. You can allow it in System Settings, Privacy and Security, Speech Recognition."
+                    } else if case SpeechError.onDeviceUnavailable = error {
+                        self.note = "On-device speech recognition isn’t available on this Mac. You can enable Dictation in System Settings, Keyboard, or paste text instead."
+                    } else {
+                        self.note = call ? "Heed could not listen to this Mac's sound. Check that Screen Recording is allowed for Heed in System Settings, Privacy and Security, then try again." : "Heed could not start listening. Check that the microphone is allowed in System Settings, Privacy and Security, and that no other app is using it, then try again."
+                    }
                 }
             }
         }
     }
 
     func stopListening() {
-        guard #available(macOS 26.0, *), let live = listener as? LiveListener else { listening = false; listener = nil; return }
+        guard let live = listener else { listening = false; listeningCall = false; return }
         listener = nil
         Task {
             await live.stop()
-            await MainActor.run { self.listening = false; self.note = "Stopped listening. These words were written on this Mac and may contain mistakes, and Heed checks what is said, not whether a voice is real." }
+            await MainActor.run { self.listening = false; self.listeningCall = false; self.note = "Stopped listening. These words were written on this Mac and may contain mistakes, and Heed checks what is said, not whether a voice is real." }
         }
     }
 
-    /// Pictures are read for words or a QR code. Emails (.eml) and text files are read as text. Apps, disk images and installers are checked for who signed them.
+    /// Pictures, PDFs, emails (.eml), text files, voice notes, zips, apps, disk images and installers are all read on this Mac without opening or running them.
     func checkAnything(url: URL) {
         let ext = url.pathExtension.lowercased()
         if ["png", "jpg", "jpeg", "heic", "gif", "tiff", "tif", "bmp", "webp"].contains(ext) { checkPicture(url: url) }
+        else if ext == "pdf" { checkPDF(url: url) }
         else if ["m4a", "mp3", "wav", "aif", "aiff", "caf", "aac", "flac", "mp4", "mov", "m4v"].contains(ext) { transcribeFile(url: url) }
         else if ["eml", "txt"].contains(ext) { checkTextFile(url: url) }
         else { checkFile(url: url) }
+    }
+
+    func checkPDF(url: URL) {
+        operationToken += 1; let op = operationToken
+        busy = true; showingFile = false; text = ""; outcome = nil
+        note = "Reading " + url.lastPathComponent + " on this Mac…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            let reading = PictureReader.readPDF(url: url)
+            DispatchQueue.main.async {
+                guard self.operationToken == op else { return }
+                self.busy = false
+                guard let reading = reading else { self.note = "Heed could not read " + url.lastPathComponent + ". It may be damaged or password-protected."; return }
+                guard reading.text.filter({ $0.isLetter || $0.isNumber }).count >= 3 else {
+                    self.note = "Heed could not find readable words or links in " + url.lastPathComponent + "."
+                    return
+                }
+                self.text = reading.text; self.check()
+                var detail = "Read " + url.lastPathComponent
+                if reading.totalPages > reading.pagesRead { detail += " (first \(reading.pagesRead) of \(reading.totalPages) pages)" }
+                detail += " on this Mac"
+                if reading.hasQR { detail += ", including a QR code" }
+                else if reading.usedOCR { detail += " using on-device text reading" }
+                self.note = detail + ". Nothing was opened or run."
+                self.announce(self.outcome?.headline ?? self.note)
+            }
+        }
     }
 
     /// Reads up to 200 KB of a plain text or .eml file on this Mac so you can drop an email straight from Mail.
@@ -191,11 +244,13 @@ final class Model: ObservableObject {
     }
 
     func checkTextFile(url: URL) {
+        operationToken += 1; let op = operationToken
         busy = true; showingFile = false; text = ""; outcome = nil
         note = "Reading " + url.lastPathComponent + " on this Mac…"
         DispatchQueue.global(qos: .userInitiated).async {
             let content = Self.readTextFile(url: url)
             DispatchQueue.main.async {
+                guard self.operationToken == op else { return }
                 self.busy = false
                 guard let content = content else { self.note = "Heed could not find readable text in " + url.lastPathComponent + "."; return }
                 self.text = content; self.check()
@@ -207,16 +262,18 @@ final class Model: ObservableObject {
 
     /// Writes down what is said in a voice note or recording you choose, on this Mac, then checks the words. Nothing is saved or sent.
     func transcribeFile(url: URL) {
-        guard #available(macOS 26.0, *) else {
-            note = "Reading voice notes needs macOS 26 or newer (it uses Apple's on-device speech engine). The rest of Heed works on this Mac."
+        guard SpeechEngine.supportsOnDevice else {
+            note = "On-device speech recognition isn’t available on this Mac, so Heed cannot write down voice notes here. The rest of Heed still works."
             return
         }
+        operationToken += 1; let op = operationToken
         busy = true; showingFile = false; text = ""; outcome = nil
         note = "Writing down " + url.lastPathComponent + " on this Mac… this can take a little while."
         Task {
             do {
-                let words = try await LiveListener().transcribe(file: url)
+                let words = try await SpeechEngine.make().transcribe(file: url)
                 await MainActor.run {
+                    guard self.operationToken == op else { return }
                     self.busy = false
                     if words.filter({ $0.isLetter }).count >= 3 {
                         self.text = words; self.check()
@@ -225,7 +282,17 @@ final class Model: ObservableObject {
                     self.announce(self.outcome?.headline ?? self.note)
                 }
             } catch {
-                await MainActor.run { self.busy = false; self.note = "Heed could not read that recording. It may be damaged or in a format macOS cannot open." }
+                await MainActor.run {
+                    guard self.operationToken == op else { return }
+                    self.busy = false
+                    if case SpeechError.permissionDenied = error {
+                        self.note = "Heed needs Speech Recognition permission to write down voice notes on this Mac. You can allow it in System Settings, Privacy and Security, Speech Recognition."
+                    } else if case SpeechError.onDeviceUnavailable = error {
+                        self.note = "On-device speech recognition isn’t available on this Mac. You can enable Dictation in System Settings, Keyboard."
+                    } else {
+                        self.note = "Heed could not read that recording. It may be damaged or in a format macOS cannot open."
+                    }
+                }
             }
         }
     }
@@ -235,6 +302,7 @@ final class Model: ObservableObject {
     enum LookTarget { case part, window, whole }
     func lookAtScreen(_ target: LookTarget = .part) {
         if !Access.screen { note = ""; showSetup = true; return }
+        operationToken += 1; let op = operationToken
         let path = NSTemporaryDirectory() + "heed-look-" + UUID().uuidString + ".png"
         busy = true
         switch target {
@@ -256,6 +324,7 @@ final class Model: ObservableObject {
             try? FileManager.default.removeItem(atPath: path)
             DispatchQueue.main.async {
                 NotificationCenter.default.post(name: .heedPickerDone, object: nil)
+                guard self.operationToken == op else { return }
                 self.busy = false
                 if let image = image, image.isValid { self.checkPicture(image) }
                 else { self.note = "Nothing was captured. If you drew a box, allow Heed in System Settings, Privacy and Security, Screen Recording, then try again." }
@@ -265,12 +334,14 @@ final class Model: ObservableObject {
 
     /// Looks at a downloaded app, installer or disk image with Apple's own tools. Nothing is opened or run.
     func checkFile(url: URL) {
+        operationToken += 1; let op = operationToken
         busy = true; copied = false; showingFile = true; text = ""; outcome = nil
         note = "Looking at " + url.lastPathComponent + " on this Mac…"
         let checker = self.engine
         DispatchQueue.global(qos: .userInitiated).async {
             let result = FileInspector.inspect(url, addressCheck: { checker?.run($0) }, zipCheck: { checker?.zip(tail: $0, size: $1) })
             DispatchQueue.main.async {
+                guard self.operationToken == op else { return }
                 self.busy = false; self.showSetup = false; self.showAfter = false; self.showPrivacy = false; self.showHelp = false; self.outcome = result
                 self.note = "Checked " + url.lastPathComponent + ". Nothing was opened or run."
                 self.announce(result.headline ?? self.note)
@@ -282,7 +353,7 @@ final class Model: ObservableObject {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a picture (such as a screenshot of a message), an email (.eml) or text file, a voice note or recording, or a downloaded app, disk image or installer. Heed looks at it on this Mac and never opens or runs it."
+        panel.message = "Choose a picture (such as a screenshot), a PDF, an email (.eml) or text file, a voice note, or a downloaded zip, app, disk image or installer. Heed looks at it on this Mac and never opens or runs it."
         pickerOpen = true
         let picked = panel.runModal()
         pickerOpen = false
@@ -327,10 +398,12 @@ final class Model: ObservableObject {
     /// Only when you press the button and have switched this on in Setup.
     func traceLink() {
         guard let url = firstLink, !tracing else { return }
+        operationToken += 1; let op = operationToken
         tracing = true; note = "Following the link's redirects…"
         Task {
             let stops = await RedirectTracer().trace(url)
             await MainActor.run {
+                guard self.operationToken == op else { return }
                 self.tracing = false
                 let hops = stops.joined(separator: "  →  ")
                 self.note = "Where it goes: " + hops + ". Heed only followed the redirects and opened nothing. Sites can show different things to different people, so this does not tell you whether the end is genuine."
@@ -345,32 +418,40 @@ final class Model: ObservableObject {
     @Published var micOK = Access.microphone
     func refreshAccess() { screenOK = Access.screen; micOK = Access.microphone }
 
+    private var copiedGen = 0
     func copySummary() {
         guard let summary = outcome?.summary else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(summary, forType: .string)
         copied = true
+        copiedGen += 1; let gen = copiedGen
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if self.copiedGen == gen { self.copied = false } }
     }
 
     @Published var askCopied = false
+    private var askGen = 0
     func copyAskNote() {
         guard let note = engine?.askNote(summary: outcome?.summary) else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(note, forType: .string)
         askCopied = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self.askCopied = false }
+        askGen += 1; let gen = askGen
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if self.askGen == gen { self.askCopied = false } }
         announce("Note copied. Send it to someone you trust.")
     }
 
+    private var planGen = 0
     func copyFamilyPlan() {
         guard let plan = engine?.familyPlan() else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(plan, forType: .string)
         planCopied = true
+        planGen += 1; let gen = planGen
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if self.planGen == gen { self.planCopied = false } }
     }
 
     @Published var answer: HeedAnswer?  // a built-in reply about Heed; Clear and New Check drop it too
     @Published var showHelp = false     // quick-tour help card; Clear and New Check drop it too
     @Published var clearToken = 0
-    func clear() { if listening { stopListening() }; showAfter = false; showPrivacy = false; showSetup = false; showHelp = false; showingFile = false; text = ""; outcome = nil; copied = false; note = ""; answer = nil; clearToken += 1 }
+    func clear() { operationToken += 1; if listening { stopListening() }; busy = false; tracing = false; showAfter = false; showPrivacy = false; showSetup = false; showHelp = false; showingFile = false; text = ""; outcome = nil; copied = false; planCopied = false; note = ""; answer = nil; clearToken += 1 }
 }

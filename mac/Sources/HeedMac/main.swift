@@ -1,9 +1,9 @@
 import AppKit
 import Combine
 import Carbon.HIToolbox
+import PDFKit
 import SwiftUI
 import UserNotifications
-import Combine
 
 // `HeedMac --selftest` checks that the shared engine runs here and exits. No window is shown.
 if CommandLine.arguments.contains("--selftest") {
@@ -118,15 +118,35 @@ if CommandLine.arguments.contains("--selftest") {
         let picked = Model.pictureContent(reading)
         let out = engine.run(picked.text)
         let picOK = picked.text.contains("gift cards") && picked.text.contains("https://example.com") && (out?.headline ?? "").contains("second look")
-        let m = Model(); m.showHelp = true; m.answer = HeedHelp.answer("who made you?"); m.clear()
-        let clearOK = !m.showHelp && m.answer == nil
+        let m = Model(); m.showHelp = true; m.planCopied = true; m.answer = HeedHelp.answer("who made you?"); m.clear()
+        let clearOK = !m.showHelp && !m.planCopied && m.answer == nil
         let eml = tmp.appendingPathComponent("mail.eml")
         try? "Received: from a by b; Thu\nAuthentication-Results: mx; spf=fail\nFrom: \"paypal.com\" <help@evilpaypal.example>\nSubject: Urgent\nMessage-ID: <1@evilpaypal.example>\n\nHello".write(to: eml, atomically: true, encoding: .utf8)
         let emlText = Model.readTextFile(url: eml)
         let emlOut = emlText.flatMap { engine.run($0) }
         let emlOK = emlOut?.mode == "headers" && (emlOut?.headline ?? "").contains("second look")
-        print((picOK && clearOK && emlOK ? "ok   " : "FAIL ") + "QR+text pictures check both, .eml drops read headers, and Clear drops help and replies")
-        if !picOK || !clearOK || !emlOK { failed = true }
+        // Scanned PDF invoice with an embedded clickable link: OCR + link annotation are both read on-device, and broken PDFs fail cleanly.
+        let pdfURL = tmp.appendingPathComponent("invoice.pdf")
+        let pdfDoc = PDFDocument()
+        let invImg = drawn({ r in
+            ("URGENT INVOICE: Your account has been suspended. Pay $499 in gift cards today." as NSString).draw(in: r.insetBy(dx: 24, dy: 24), withAttributes: [.font: NSFont.systemFont(ofSize: 22), .foregroundColor: NSColor.black])
+        }, size: NSSize(width: 680, height: 220))
+        if let page = PDFPage(image: invImg) {
+            let linkAnn = PDFAnnotation(bounds: NSRect(x: 20, y: 20, width: 120, height: 30), forType: .link, withProperties: nil)
+            linkAnn.url = URL(string: "https://paypal.com.billing-check.example/pay")
+            page.addAnnotation(linkAnn)
+            pdfDoc.insert(page, at: 0)
+            pdfDoc.write(to: pdfURL)
+        }
+        let pdfRead = PictureReader.readPDF(url: pdfURL)
+        let pdfOut = pdfRead.flatMap { engine.run($0.text) }
+        let badPDF = tmp.appendingPathComponent("broken.pdf"); try? Data("not a pdf".utf8).write(to: badPDF)
+        let pdfOK = (pdfRead?.usedOCR == true)
+            && (pdfRead?.text.contains("paypal.com.billing-check.example") == true)
+            && (pdfOut?.headline ?? "").contains("second look")
+            && PictureReader.readPDF(url: badPDF) == nil
+        print((picOK && clearOK && emlOK && pdfOK ? "ok   " : "FAIL ") + "QR+text pictures, scanned PDFs with links, .eml drops, and Clear all work cleanly")
+        if !picOK || !clearOK || !emlOK || !pdfOK { failed = true }
     }
     // A file name must not be able to write its own "signed by" result, and local addresses are never contacted.
     do {
@@ -176,7 +196,14 @@ if CommandLine.arguments.contains("--selftest") {
             print((cancelledOK ? "ok   " : "FAIL ") + "live listening stops cleanly when cancelled before start")
             if !cancelledOK { failed = true }
         } catch { print("FAIL live listening: \(error)"); failed = true }
-    } else { print("skip live listening: needs macOS 26") }
+    } else { print("skip live listening (macOS 26 engine): running macOS < 26") }
+    do {
+        let legacyStopped = LegacyListener(); await legacyStopped.stop()
+        var legacyCancelOK = false
+        do { try await legacyStopped.start() } catch is CancellationError { legacyCancelOK = true } catch {}
+        print((legacyCancelOK ? "ok   " : "FAIL ") + "macOS 13–25 speech fallback stops cleanly when cancelled before start")
+        if !legacyCancelOK { failed = true }
+    }
     // Reset and uninstall must only remove Heed's own items: tried here in a made-up home folder, with neighbors that have to survive.
     do {
         let fm = FileManager.default, home = tmp.appendingPathComponent("home")

@@ -25,7 +25,7 @@
   const addrOf = v => { const m = /<([^<>\s]+@[^<>\s]+)>/.exec(v || '') || /([^\s<>"',;]+@[^\s<>"',;]+)/.exec(v || ''); return m ? m[1].toLowerCase() : ''; };
   const nameOf = v => { const m = /^\s*"?([^"<]*?)"?\s*</.exec(v || ''); return m ? m[1].trim() : ''; };
   const domOf = a => a.includes('@') ? a.slice(a.lastIndexOf('@') + 1).replace(/[>\s]/g, '') : '';
-  const clip = (s, n) => String(s).replace(/[\u0000-\u001f‪-‮]/g, ' ').slice(0, n);
+  const clip = (s, n) => String(s).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, ' ').slice(0, n);
   const resultOf = (text, key) => { const m = new RegExp('\\b' + key + '=([a-z]+)', 'i').exec(text || ''); return m ? m[1].toLowerCase() : ''; };
 
   function checkHeaders(text, lookalike) {
@@ -66,6 +66,36 @@
     return out;
   }
 
-  const api = { checkHeaders, looksLikeHeaders, parse, LIMITS };
+  // Extracts the Subject and readable text/links from the body of a full email (.eml / Show Original), skipping base64 blobs.
+  function extractBody(text) {
+    const raw = String(text || '').slice(0, 200000).replace(/\r\n?/g, '\n');
+    const sep = raw.indexOf('\n\n');
+    const h = parse(raw);
+    const subj = (h.subject && h.subject[0]) ? h.subject[0].trim() : '';
+    let body = sep >= 0 ? raw.slice(sep + 2, sep + 40002).trim() : '';
+    if (body) {
+      const lines = body.split('\n').filter(l => {
+        const s = l.trim();
+        if (/^--[A-Za-z0-9'()+_,-./:=? ]{4,80}(--)?$/.test(s)) return false;
+        if (/^(content-(type|transfer-encoding|disposition|id)|mime-version):/i.test(s)) return false;
+        if (s.length >= 60 && /^[A-Za-z0-9+/=]+$/.test(s)) return false;
+        return true;
+      });
+      body = lines.join('\n')
+        .replace(/=\n/g, '')
+        .replace(/=3D/gi, '=')
+        .replace(/<a\b[^>]{0,400}\bhref\s*=\s*["']([^"']{1,500})["'][^>]{0,400}>/gi, ' $1 ')
+        .replace(/<[^>]{1,400}>/g, ' ')
+        .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#39;/g, "'")
+        .replace(/[ \t]{2,}/g, ' ')
+        .trim();
+    }
+    const parts = [];
+    if (subj) parts.push(subj);
+    if (body) parts.push(body);
+    return parts.join('\n').slice(0, 5000);
+  }
+
+  const api = { checkHeaders, looksLikeHeaders, parse, extractBody, LIMITS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HeedHeaders = api;
 })(typeof window !== 'undefined' ? window : globalThis);

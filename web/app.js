@@ -87,12 +87,34 @@
     return found.limits;
   }
 
-  function renderHeaders(found) {
+  function renderHeaders(found, rawText) {
     const card = make('div', '', 'facts'); const dl = make('dl');
     for (const [k, v] of found.facts) { dl.appendChild(make('dt', k)); dl.appendChild(make('dd', v)); }
     if (found.facts.length) { card.appendChild(dl); left.appendChild(card); }
     for (const t of found.notes) warnings.appendChild(make('li', t));
-    $('headline').textContent = found.flagged ? (found.flagged === 1 ? 'One thing worth a second look' : found.flagged + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s genuine.';
+    let totalFlags = found.flagged;
+    const bodyText = window.HeedHeaders && window.HeedHeaders.extractBody ? window.HeedHeaders.extractBody(rawText || '') : '';
+    if (bodyText) {
+      const msg = checkMessage(bodyText);
+      const bodyNums = findNumbers(bodyText).filter(x => x.flagged);
+      const bodyGen = (msg.general || []).filter(g => !g.startsWith('Only the first '));
+      const bodyFlags = (msg.matches || []).length + (msg.links || []).filter(l => l.flagged).length + bodyNums.length + bodyGen.length;
+      if (bodyFlags > 0) {
+        for (const l of msg.links) left.appendChild(linkCard(l));
+        msg.matches.forEach((m, i) => {
+          const li = make('li'); const head = make('strong'); head.appendChild(make('span', String(i + 1), 'n')); head.appendChild(document.createTextNode(m.label));
+          li.appendChild(head); li.appendChild(document.createElement('br')); li.appendChild(document.createTextNode(m.note));
+          const a = make('a', 'Learn more'); a.href = LEARN + m.learn; li.appendChild(document.createElement('br')); li.appendChild(a);
+          warnings.appendChild(li);
+        });
+        for (const g of bodyGen) warnings.appendChild(make('li', g));
+        for (const num of bodyNums) warnings.appendChild(make('li', 'About the number ' + num.text + ': ' + num.notes.join(' ')));
+        found.bodySummary = msg;
+        found.bodySummary.flaggedNumbers = bodyNums;
+        totalFlags += bodyFlags;
+      }
+    }
+    $('headline').textContent = totalFlags ? (totalFlags === 1 ? 'One thing worth a second look' : totalFlags + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s genuine.';
     return found.limits;
   }
 
@@ -118,6 +140,7 @@
     });
     for (const g of found.general) warnings.appendChild(make('li', g));
     const flaggedNums = findNumbers(found.text || '').filter(x => x.flagged);
+    found.flaggedNumbers = flaggedNums;
     for (const num of flaggedNums) warnings.appendChild(make('li', 'About the number ' + num.text + ': ' + num.notes.join(' ')));
     if (!found.matches.length && !found.general.length && !found.links.length && !flaggedNums.length) warnings.appendChild(make('li', 'Heed did not spot a pattern it knows. That does not mean the message is genuine.'));
     else if (!found.matches.length && !found.general.length && !flaggedNums.length) warnings.appendChild(make('li', 'Heed did not spot a pressure pattern in the words. See the link notes on the left.'));
@@ -336,7 +359,7 @@
     const found = mode === 'command' ? explain(text) : mode === 'link' ? checkLink(text) : mode === 'number' ? checkNumber(text) : mode === 'headers' ? checkHeaders(text, d => { const r = checkLink('https://' + d); return r.links && r.links[0]; }) : checkMessage(text);
     if (found.empty) { result.hidden = true; last = null; return; }
     last = { mode, found };
-    const limits = mode === 'command' ? renderCommand(found) : mode === 'link' ? renderLink(found) : mode === 'number' ? renderNumber(found) : mode === 'headers' ? renderHeaders(found) : renderMessage(found);
+    const limits = mode === 'command' ? renderCommand(found) : mode === 'link' ? renderLink(found) : mode === 'number' ? renderNumber(found) : mode === 'headers' ? renderHeaders(found, text) : renderMessage(found);
     finish(limits, TITLES[mode]);
   }
 

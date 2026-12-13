@@ -4,11 +4,38 @@ import AVFoundation
 import ScreenCaptureKit
 import CoreMedia
 
+/// Common interface for Apple's on-device speech engines (SpeechAnalyzer on macOS 26+, SFSpeechRecognizer on macOS 13–25).
+protocol SpeechListener: AnyObject {
+    var onText: ((String) -> Void)? { get set }
+    var onStopped: (() -> Void)? { get set }
+    func start() async throws
+    func startCallAudio() async throws
+    func transcribe(file url: URL) async throws -> String
+    func stop() async
+}
+
+enum SpeechError: Error {
+    case permissionDenied
+    case onDeviceUnavailable
+    case noDisplay
+}
+
+enum SpeechEngine {
+    static var supportsOnDevice: Bool {
+        if #available(macOS 26.0, *) { return true }
+        return SFSpeechRecognizer(locale: Locale(identifier: "en-US"))?.supportsOnDeviceRecognition == true
+    }
+    static func make() -> any SpeechListener {
+        if #available(macOS 26.0, *) { return LiveListener() }
+        return LegacyListener()
+    }
+}
+
 /// Writes down what the microphone hears, on this Mac, while it is being said, using Apple's on-device speech engine.
 /// Nothing is recorded to disk and nothing is sent anywhere. The words only live in memory until you stop or clear.
 /// It writes down WHAT IS SAID. It cannot tell whether a voice is real.
 @available(macOS 26.0, *)
-final class LiveListener: @unchecked Sendable {
+final class LiveListener: SpeechListener, @unchecked Sendable {
     /// Called on the main thread with everything heard so far.
     var onText: ((String) -> Void)?
 
@@ -167,6 +194,165 @@ final class LiveListener: @unchecked Sendable {
         try? await analyzer?.finalizeAndFinishThroughEndOfInput()
         await resultsTask?.value
         continuation = nil; analyzer = nil; transcriber = nil; resultsTask = nil
+    }
+}
+
+/// On-device speech fallback for macOS 13–25 using Apple's SFSpeechRecognizer with requiresOnDeviceRecognition = true.
+/// Never sends audio off this Mac; if on-device recognition is unavailable, fails cleanly rather than using the cloud.
+final class LegacyListener: SpeechListener, @unchecked Sendable {
+    var onText: ((String) -> Void)?
+    var onStopped: (() -> Void)?
+
+    private var recognizer: SFSpeechRecognizer?
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var task: SFSpeechRecognitionTask?
+    private var engine: AVAudioEngine?
+    private var callStream: SCStream?
+    private var callOutput: CallAudioOutput?
+    private let lock = NSLock()
+    private var latestText = ""
+    private var cancelled = false
+    static let maxFileSeconds: Double = 300
+
+    private func locked<T>(_ body: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return body() }
+    private func isCancelled() -> Bool { locked { cancelled } }
+
+    private static func authorizeSpeech() async -> Bool {
+        let current = SFSpeechRecognizer.authorizationStatus()
+        if current == .authorized { return true }
+        if current == .denied || current == .restricted { return false }
+        return await withCheckedContinuation { cont in
+            SFSpeechRecognizer.requestAuthorization { status in cont.resume(returning: status == .authorized) }
+        }
+    }
+
+    private func prepare() async throws -> (SFSpeechRecognizer, SFSpeechAudioBufferRecognitionRequest) {
+        if isCancelled() { throw CancellationError() }
+        guard await Self.authorizeSpeech() else { throw SpeechError.permissionDenied }
+        if isCancelled() { throw CancellationError() }
+        guard let rec = SFSpeechRecognizer(locale: Locale(identifier: "en-US")), rec.supportsOnDeviceRecognition else {
+            throw SpeechError.onDeviceUnavailable
+        }
+        let req = SFSpeechAudioBufferRecognitionRequest()
+        req.requiresOnDeviceRecognition = true
+        req.shouldReportPartialResults = true
+        self.recognizer = rec
+        self.request = req
+        return (rec, req)
+    }
+
+    private func beginTask(recognizer: SFSpeechRecognizer, request: SFSpeechAudioBufferRecognitionRequest) {
+        task = recognizer.recognitionTask(with: request) { [weak self] result, _ in
+            guard let self = self, let result = result else { return }
+            let words = result.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
+            self.locked { self.latestText = words }
+            let callback = self.onText
+            DispatchQueue.main.async { callback?(words) }
+        }
+    }
+
+    func start() async throws {
+        do {
+            let (rec, req) = try await prepare()
+            beginTask(recognizer: rec, request: req)
+            let engine = AVAudioEngine()
+            let input = engine.inputNode
+            let format = input.outputFormat(forBus: 0)
+            input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak req] buffer, _ in req?.append(buffer) }
+            engine.prepare()
+            if isCancelled() { input.removeTap(onBus: 0); await stop(); throw CancellationError() }
+            try engine.start()
+            self.engine = engine
+            if isCancelled() { await stop(); throw CancellationError() }
+        } catch {
+            await stop()
+            throw error
+        }
+    }
+
+    func startCallAudio() async throws {
+        do {
+            let (rec, req) = try await prepare()
+            beginTask(recognizer: rec, request: req)
+            let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+            if isCancelled() { await stop(); throw CancellationError() }
+            guard let display = content.displays.first else { throw SpeechError.noDisplay }
+            let config = SCStreamConfiguration()
+            config.capturesAudio = true
+            config.excludesCurrentProcessAudio = true
+            config.sampleRate = 48000; config.channelCount = 2
+            config.width = 2; config.height = 2
+            config.minimumFrameInterval = CMTime(value: 1, timescale: 1)
+            let output = CallAudioOutput({ [weak req] buffer in req?.append(buffer) }, stopped: { [weak self] in self?.onStopped?() })
+            let stream = SCStream(filter: SCContentFilter(display: display, excludingApplications: [], exceptingWindows: []), configuration: config, delegate: output)
+            try stream.addStreamOutput(output, type: .audio, sampleHandlerQueue: DispatchQueue(label: "heed.call-audio"))
+            try stream.addStreamOutput(output, type: .screen, sampleHandlerQueue: DispatchQueue(label: "heed.call-audio.idle"))
+            if isCancelled() { await stop(); throw CancellationError() }
+            try await stream.startCapture()
+            callStream = stream; callOutput = output
+            if isCancelled() { await stop(); throw CancellationError() }
+        } catch {
+            await stop()
+            throw error
+        }
+    }
+
+    func transcribe(file url: URL) async throws -> String {
+        do {
+            let file = try AVAudioFile(forReading: url)
+            let (rec, req) = try await prepare()
+            let format = file.processingFormat
+            let maxFrames = AVAudioFramePosition(format.sampleRate * Self.maxFileSeconds)
+            let limit = min(file.length, maxFrames > 0 ? maxFrames : file.length)
+            let heard: String = try await withCheckedThrowingContinuation { cont in
+                var done = false
+                let finish: (Result<String, Error>) -> Void = { [weak self] outcome in
+                    guard let self = self else { return }
+                    let shouldResume = self.locked {
+                        if done { return false }
+                        done = true; return true
+                    }
+                    if shouldResume { cont.resume(with: outcome) }
+                }
+                self.task = rec.recognitionTask(with: req) { [weak self] result, error in
+                    if let result = result {
+                        let words = result.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
+                        self?.locked { self?.latestText = words }
+                        if result.isFinal { finish(.success(words)) }
+                    } else if let error = error {
+                        let soFar = self?.locked { self?.latestText ?? "" } ?? ""
+                        finish(soFar.isEmpty ? .failure(error) : .success(soFar))
+                    }
+                }
+                do {
+                    while file.framePosition < limit && !self.isCancelled() {
+                        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4096) else { break }
+                        try file.read(into: buffer, frameCount: 4096)
+                        if buffer.frameLength == 0 { break }
+                        req.append(buffer)
+                    }
+                    req.endAudio()
+                } catch {
+                    req.endAudio()
+                    finish(.failure(error))
+                }
+            }
+            await stop()
+            return heard
+        } catch {
+            await stop()
+            throw error
+        }
+    }
+
+    func stop() async {
+        locked { cancelled = true }
+        if let engine = engine { engine.inputNode.removeTap(onBus: 0); engine.stop() }
+        engine = nil
+        if let stream = callStream { try? await stream.stopCapture(); callStream = nil; callOutput = nil }
+        request?.endAudio()
+        task?.finish()
+        request = nil; task = nil; recognizer = nil
     }
 }
 

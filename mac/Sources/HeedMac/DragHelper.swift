@@ -78,14 +78,15 @@ private struct DragCard: View {
     let label: String
     let close: () -> Void
     @State private var wiggle = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 16) {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable().frame(width: 64, height: 64)
                 .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
-                .offset(x: wiggle ? 4 : -4)
-                .animation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: wiggle)
+                .offset(x: reduceMotion ? 0 : (wiggle ? 4 : -4))
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: wiggle)
                 .accessibilityLabel("Heed app icon. Drag this card into the list in System Settings, or use the plus button there.")
             VStack(alignment: .leading, spacing: 5) {
                 Text("Drag Heed into the list").font(.system(size: 14, weight: .semibold))
@@ -107,6 +108,6 @@ private struct DragCard: View {
             Button(action: close) { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundColor(Color(white: 0.7)).frame(width: 26, height: 26).contentShape(Rectangle()) }
                 .buttonStyle(.plain).accessibilityLabel("Close").padding(4)
         }
-        .onAppear { wiggle = true }
+        .onAppear { if !reduceMotion { wiggle = true } }
     }
 }

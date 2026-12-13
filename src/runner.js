@@ -32,6 +32,7 @@
       for (const g of found.general) blocks.push({ title: 'Also', body: g });
       if (found.pattern) blocks.unshift({ title: 'Looks like: ' + found.pattern.name, body: found.pattern.how + ' Go to the source: ' + found.pattern.source + ' This is a best guess, not a verdict.' });
       const flaggedNums = Phone.findNumbers(text).filter(x => x.flagged);
+      found.flaggedNumbers = flaggedNums;
       for (const num of flaggedNums) blocks.push({ title: 'The number ' + num.text, body: num.notes.join(' ') });
       const generalFlags = found.general.filter(g => !g.startsWith('Only the first '));
       const n = found.matches.length + found.links.filter(l => l.flagged).length + flaggedNums.length + generalFlags.length;
@@ -56,7 +57,27 @@
     } else if (mode === 'headers') {
       if (found.facts.length) blocks.push({ title: 'What the details say', body: found.facts.map(f => f[0] + ': ' + f[1]).join('. ') + '.' });
       for (const t of found.notes) blocks.push({ title: 'Note', body: t });
-      headline = found.flagged ? (found.flagged === 1 ? 'One thing worth a second look' : found.flagged + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s genuine.';
+      let totalFlags = found.flagged;
+      const bodyText = typeof Headers.extractBody === 'function' ? Headers.extractBody(text) : '';
+      if (bodyText) {
+        const msg = Message.checkMessage(bodyText);
+        const bodyNums = Phone.findNumbers(bodyText).filter(x => x.flagged);
+        const bodyGen = (msg.general || []).filter(g => !g.startsWith('Only the first '));
+        const bodyFlags = (msg.matches || []).length + (msg.links || []).filter(l => l.flagged).length + bodyNums.length + bodyGen.length;
+        if (bodyFlags > 0) {
+          msg.matches.sort((x, y) => Math.min(...x.phrases.map(p => p.start)) - Math.min(...y.phrases.map(p => p.start)));
+          if (msg.pattern) blocks.unshift({ title: 'Looks like: ' + msg.pattern.name, body: msg.pattern.how + ' Go to the source: ' + msg.pattern.source + ' This is a best guess, not a verdict.' });
+          msg.matches.forEach((m, i) => blocks.push({ title: (i + 1) + '. ' + m.label, body: m.note, learn: m.learn, phrases: m.phrases.map(p => p.text) }));
+          for (const l of msg.links) blocks.push({ title: l.text, body: (l.site ? 'The website is really ' + safe(l.site) + '. ' : '') + l.notes.join(' ') });
+          for (const g of bodyGen) blocks.push({ title: 'Also', body: g });
+          for (const num of bodyNums) blocks.push({ title: 'The number ' + num.text, body: num.notes.join(' ') });
+          if (Guide && (bodyFlags >= 2 || msg.matches.some(m => ['money', 'newbank', 'sendback', 'code', 'deposit', 'fee'].includes(m.id)))) blocks.push({ title: Guide.PAUSE.title, body: Guide.PAUSE.steps.join(' ') });
+          found.bodySummary = msg;
+          found.bodySummary.flaggedNumbers = bodyNums;
+          totalFlags += bodyFlags;
+        }
+      }
+      headline = totalFlags ? (totalFlags === 1 ? 'One thing worth a second look' : totalFlags + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s genuine.';
     } else {
       for (const s of found.steps) blocks.push({ title: s.code, body: s.notes.join(' ') });
       for (const w of found.warnings) blocks.push({ title: 'Be careful', body: w });

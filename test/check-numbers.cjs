@@ -42,7 +42,7 @@ assert.doesNotMatch(spoof.notes.join(' '), /sender checks passed/);
 const perm = H.checkHeaders(`Received: from a by b; x\nAuthentication-Results: mx; spf=permerror\nFrom: Sam <sam@example.com>\nSubject: Test\nMessage-ID: <3@example.com>`);
 assert.match(perm.notes.join(' '), /SPF[^.]*: permerror/);
 assert.doesNotMatch(perm.notes.join(' '), /sender checks passed/);
-for (const junk of ['', 'x', 'From: \u0000‮', 'Received: ' + 'a'.repeat(300000)]) H.checkHeaders(junk);
+for (const junk of ['', 'x', 'From: \u0000\u202e', 'Received: ' + 'a'.repeat(300000)]) H.checkHeaders(junk);
 
 // Wording: never certain, never a verdict.
 const text = all([j, us, uk, r, good]) + LIMITS + H.LIMITS;

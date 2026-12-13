@@ -40,20 +40,22 @@ enum Grain {
 struct HeedButton: ButtonStyle {
     var prominent = false
     var compact = false
-    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration, prominent: prominent, compact: compact) }
+    var tight = false
+    var active = false
+    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration, prominent: prominent, compact: compact, tight: tight, active: active) }
 
     private struct Face: View {
-        let configuration: Configuration; let prominent: Bool; let compact: Bool
+        let configuration: Configuration; let prominent: Bool; let compact: Bool; let tight: Bool; let active: Bool
         @Environment(\.isEnabled) private var enabled
         @State private var over = false
         var body: some View {
             configuration.label
-                .font(.system(size: compact ? 12 : 13, weight: prominent ? .semibold : .medium))
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .padding(.vertical, compact ? 6 : 10).padding(.horizontal, compact ? 12 : 10).frame(maxWidth: compact ? nil : .infinity)
-                .foregroundColor(prominent ? Look.canvas : Look.ink)
-                .background(Capsule().fill(prominent ? Look.accentFill : Color.white.opacity(over && enabled ? 0.10 : 0.03)))
-                .overlay(Capsule().stroke(prominent ? Color.clear : Look.line, lineWidth: 1))
+                .font(.system(size: tight ? 11.5 : (compact ? 12 : 13), weight: (prominent || active) ? .semibold : .medium))
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .padding(.vertical, compact ? 6 : 10).padding(.horizontal, tight ? 8 : 10).frame(maxWidth: compact ? nil : .infinity)
+                .foregroundColor(prominent ? Look.canvas : (active ? .white : Look.ink))
+                .background(Capsule().fill(active ? Color(red: 0.85, green: 0.25, blue: 0.30).opacity(over && enabled ? 0.96 : 0.86) : (prominent ? Look.accentFill : Color.white.opacity(over && enabled ? 0.10 : 0.03))))
+                .overlay(Capsule().stroke(active ? Color(red: 0.98, green: 0.45, blue: 0.48).opacity(0.85) : (prominent ? Color.clear : Look.line), lineWidth: 1))
                 .opacity(enabled ? (configuration.isPressed ? 0.78 : 1) : 0.45)
                 .onHover { over = $0 }
                 .animation(.easeOut(duration: 0.15), value: over)
@@ -68,24 +70,30 @@ enum Motion { static var still = false }
 struct ClueCard: View {
     let block: Block; let index: Int; let big: CGFloat; let reduceMotion: Bool
     @State private var shown = Motion.still
+    private var isPattern: Bool { block.title.lowercased().hasPrefix("looks like") }
     private var style: (String, Color) {
         let t = block.title.lowercased()
         let blue = Color(red: 0.42, green: 0.58, blue: 1), amber = Color(red: 0.95, green: 0.72, blue: 0.32), rose = Color(red: 0.94, green: 0.50, blue: 0.55), teal = Color(red: 0.35, green: 0.78, blue: 0.74)
-        if t.hasPrefix("looks like") { return ("lightbulb.fill", Look.gold) }
+        if isPattern { return ("lightbulb.fill", blue) }
         if t.hasPrefix("pause") { return ("hand.raised.fill", teal) }
-        if t.contains("alarm") || t.contains("scary") { return ("bell.badge.fill", rose) }
+        if t.contains("signed by apple") || t.contains("nothing changed") || t.contains("apple checked") || t.contains("app store") { return ("checkmark.shield.fill", teal) }
+        if t.contains("hidden") { return ("eye.slash.fill", rose) }
+        if t.contains("rejects") || t.contains("changed after") || t.contains("not signed") || t.contains("no one in particular") || t.contains("certificate") || t.contains("reach outside") || t.contains("disguised") || t.contains("look like something else") { return ("exclamationmark.shield.fill", rose) }
+        if t.contains("not notarized") || t.contains("programs or scripts") || t.contains("apps inside") || t.contains("locked with a password") { return ("doc.badge.gearshape.fill", amber) }
+        if t.contains("what the details say") { return ("envelope.open.fill", blue) }
+        if t.contains("alarm") || t.contains("scary") || t.contains("threat") { return ("bell.badge.fill", rose) }
         if t.contains("hurry") { return ("clock.fill", amber) }
-        if t.contains("pay") || t.contains("money") || t.contains("gift") { return ("creditcard.fill", amber) }
+        if t.contains("pay") || t.contains("money") || t.contains("gift") || t.contains("charge") || t.contains("refund") || t.contains("toll") { return ("creditcard.fill", amber) }
         if t.contains("secret") { return ("lock.fill", rose) }
-        if t.contains("code") || t.contains("password") { return ("key.fill", rose) }
-        if t.contains("trouble") || t.contains("someone") { return ("person.fill.questionmark", amber) }
+        if t.contains("code") || t.contains("password") || t.contains("sign-in") { return ("key.fill", rose) }
+        if t.contains("trouble") || t.contains("someone") || t.contains("authority") || t.contains("stranger") { return ("person.fill.questionmark", amber) }
         if t.contains("conversation") || t.contains("call") || t.contains("number") { return ("phone.fill", blue) }
-        if t.contains(".") && !t.contains(" ") || t.hasPrefix("http") { return ("link", blue) }
+        if t.contains("download address") || (t.contains(".") && !t.contains(" ")) || t.hasPrefix("http") { return ("link", blue) }
         return ("magnifyingglass", blue)
     }
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: style.0).font(.system(size: 13)).foregroundColor(style.1).frame(width: 30, height: 30).background(Circle().fill(style.1.opacity(0.16))).accessibilityHidden(true)
+            Image(systemName: style.0).font(.system(size: 13)).foregroundColor(style.1).frame(width: 30, height: 30).background(Circle().fill(style.1.opacity(isPattern ? 0.22 : 0.16))).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 Text(block.title).font(.system(size: 13.5 + big, weight: .semibold))
                 if let ph = block.phrases, !ph.isEmpty {
@@ -99,8 +107,8 @@ struct ClueCard: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.notice))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(style.1.opacity(0.28), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(isPattern ? Look.surface : Look.notice))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(style.1.opacity(isPattern ? 0.42 : 0.28), lineWidth: 1))
         .opacity(shown ? 1 : 0).offset(y: shown ? 0 : 10)
         .onAppear { if reduceMotion { shown = true } else { withAnimation(.spring(response: 0.4, dampingFraction: 0.82).delay(Double(min(index, 6)) * 0.08)) { shown = true } } }
         .accessibilityElement(children: .combine)
@@ -126,17 +134,18 @@ struct ExampleCard: View {
 }
 
 struct FootButton: View {
-    let icon: String; let title: String; let help: String; let run: () -> Void
+    let icon: String; let title: String; let help: String; var active = false; let run: () -> Void
     @Environment(\.isEnabled) private var enabled
     @State private var over = false
     var body: some View {
         Button(action: run) {
             VStack(spacing: 2) {
                 Image(systemName: icon).font(.system(size: 13)).frame(height: 15)
-                Text(title).font(.system(size: 9.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(title).font(.system(size: 9.5, weight: active ? .semibold : .medium)).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .foregroundColor(over && enabled ? Look.ink : Look.muted).frame(maxWidth: .infinity).padding(.vertical, 3).contentShape(Rectangle())
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(over && enabled ? 0.07 : 0)))
+            .foregroundColor((active || (over && enabled)) ? Look.ink : Look.muted).frame(maxWidth: .infinity).padding(.vertical, 3).contentShape(Rectangle())
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(active ? Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.24) : Color.white.opacity(over && enabled ? 0.07 : 0)))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(active ? Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.55) : Color.clear, lineWidth: 1))
             .opacity(enabled ? 1 : 0.34)
         }
         .buttonStyle(.plain).onHover { over = $0 }.help(help).accessibilityLabel(help)

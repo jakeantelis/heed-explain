@@ -36,8 +36,8 @@ assert.match(r.headline, /Nothing stood out/); assert.match(r.notes[0], /does no
 r = check(read([{ name: 'invoice.pdf.exe' }, { name: 'photo.jpg                    .scr' }]));
 assert.equal(r.flagged, 1); assert.match(fact(r, 'Names made to look like something else'), /invoice\.pdf\.exe/); assert.match(all(r), /photo\.jpg \.scr/);
 
-r = check(read([{ name: 'ann‮gpj.exe' }]));
-assert.match(all(r), /hidden characters/); assert.doesNotMatch(all(r), /‮/);
+r = check(read([{ name: 'ann\u202egpj.exe' }]));
+assert.match(all(r), /hidden characters/); assert.doesNotMatch(all(r), /\u202e/);
 
 r = check(read([{ name: 'setup.msi' }, { name: 'a.js' }, { name: 'b.js' }, { name: 'c.sh' }, { name: 'd.vbs' }, { name: 'e.bat' }, { name: 'Tool.app/Contents/MacOS/run.sh' }]));
 assert.equal(r.flagged, 2); assert.match(fact(r, 'Programs or scripts inside'), /and 2 more$/); assert.equal(fact(r, 'Apps inside'), 'Tool.app');
