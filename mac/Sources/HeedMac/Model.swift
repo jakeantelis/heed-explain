@@ -11,6 +11,7 @@ extension Notification.Name {
     static let heedClosePanel = Notification.Name("heedClosePanel")
     static let heedPopOut = Notification.Name("heedPopOut")
     static let heedAbout = Notification.Name("heedAbout")
+    static let heedClearNudge = Notification.Name("heedClearNudge")
 }
 
 /// Made-up practice messages (example numbers and addresses only), so people can see how Heed works safely.
@@ -77,6 +78,7 @@ final class Model: ObservableObject {
 
     /// Reads the clipboard only when you press the button. Copied files first, then words, then a copied picture such as a screenshot.
     func checkClipboard() {
+        NotificationCenter.default.post(name: .heedClearNudge, object: nil)
         note = ""
         if let files = NSPasteboard.general.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], let file = files.first {
             checkAnything(url: file); return
@@ -545,9 +547,11 @@ final class Model: ObservableObject {
         NSApp.setActivationPolicy(dockOn ? .regular : .accessory)
         if dockOn { NSApp.activate(ignoringOtherApps: true) }
     } }
+    private var syncingLogin = false
     @Published var loginOn: Bool = SMAppService.mainApp.status == .enabled { didSet {
+        guard !syncingLogin else { return }
         do { if loginOn { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
-        catch { DispatchQueue.main.async { self.loginOn = SMAppService.mainApp.status == .enabled; self.note = "Heed could not change this. You can also do it in System Settings, General, Login Items." } }
+        catch { DispatchQueue.main.async { self.syncingLogin = true; self.loginOn = SMAppService.mainApp.status == .enabled; self.syncingLogin = false; self.note = "Heed could not change this. You can also do it in System Settings, General, Login Items." } }
     } }
     /// How big the panel under the menu bar icon is. Picked in Settings, or dragged by its corner.
     @Published var panelSize: NSSize = UserDefaults.standard.string(forKey: "heed-panel-size").map(NSSizeFromString).flatMap { $0.width >= 400 ? $0 : nil } ?? Model.panelSizes[1].size {
@@ -590,7 +594,12 @@ final class Model: ObservableObject {
     @Published var nudgeOn = UserDefaults.standard.bool(forKey: "heed-nudge-on") { didSet { UserDefaults.standard.set(nudgeOn, forKey: "heed-nudge-on") } }
     @Published var screenOK = Access.screen
     @Published var micOK = Access.microphone
-    func refreshAccess() { screenOK = Access.screen; micOK = Access.microphone }
+    func refreshAccess() {
+        screenOK = Access.screen
+        micOK = Access.microphone
+        let curLogin = SMAppService.mainApp.status == .enabled
+        if curLogin != loginOn { syncingLogin = true; loginOn = curLogin; syncingLogin = false }
+    }
 
     private var copiedGen = 0
     func copySummary() {

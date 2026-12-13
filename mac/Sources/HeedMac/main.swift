@@ -350,7 +350,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private var watch: ClipboardWatch?
     private var nudgeWatcher: AnyCancellable?
     private var sizeWatcher: AnyCancellable?
+    private var listenWatcher: AnyCancellable?
     private var nudged: Int? // the clipboard change that put the dot there
+    private var returnToPopover = false
+    private static let windowBG = NSColor(srgbRed: 0.055, green: 0.059, blue: 0.067, alpha: 1)
 
     private func setNudging(_ on: Bool) {
         watch = nil; showNudge(false)
@@ -387,18 +390,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         DispatchQueue.main.async { if !self.openNudged() { self.showWindow() }; done() }
     }
 
+    private func updateStatusIcon() {
+        if model.listening {
+            item.button?.image = Self.listeningIcon()
+            item.button?.toolTip = "Heed is listening live — click to open, right-click to stop."
+            item.button?.setAccessibilityLabel("Heed. Listening live")
+        } else if nudged != nil {
+            item.button?.image = Self.nudgeIcon()
+            item.button?.toolTip = "Something you copied is worth a pause. Click to look."
+            item.button?.setAccessibilityLabel("Heed. Something you copied is worth a pause")
+        } else {
+            item.button?.image = Self.menuIcon()
+            item.button?.toolTip = "Heed. Click to open, right-click for quick actions."
+            item.button?.setAccessibilityLabel("Heed")
+        }
+    }
+
     private func showNudge(_ yes: Bool) {
         notify(yes)
         nudged = yes ? NSPasteboard.general.changeCount : nil
-        item.button?.image = yes ? Self.nudgeIcon() : Self.menuIcon()
-        item.button?.toolTip = yes ? "Something you copied is worth a pause. Click to look." : "Heed. Click to open, right-click for more."
-        item.button?.setAccessibilityLabel(yes ? "Heed. Something you copied is worth a pause" : "Heed")
+        updateStatusIcon()
     }
 
     static func nudgeIcon() -> NSImage {
         NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
             NSColor.labelColor.setFill(); HeedMark.glyph(in: rect, scale: 1.0)
             NSColor(red: 0.271, green: 0.455, blue: 0.961, alpha: 1).setFill()
+            NSBezierPath(ovalIn: NSRect(x: rect.maxX - 8, y: rect.maxY - 8, width: 8, height: 8)).fill()
+            return true
+        }
+    }
+
+    static func listeningIcon() -> NSImage {
+        NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+            NSColor.labelColor.setFill(); HeedMark.glyph(in: rect, scale: 1.0)
+            NSColor(red: 0.90, green: 0.28, blue: 0.33, alpha: 1).setFill()
             NSBezierPath(ovalIn: NSRect(x: rect.maxX - 8, y: rect.maxY - 8, width: 8, height: 8)).fill()
             return true
         }
@@ -416,12 +442,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         notices?.delegate = self
         sizeWatcher = model.$panelSize.dropFirst().sink { [weak self] size in if let p = self?.popover, p.isShown { p.contentSize = size } }
         nudgeWatcher = model.$nudgeOn.removeDuplicates().sink { [weak self] on in self?.setNudging(on) }
+        listenWatcher = model.$listening.removeDuplicates().sink { [weak self] _ in self?.updateStatusIcon() }
+        NotificationCenter.default.addObserver(forName: .heedClearNudge, object: nil, queue: .main) { [weak self] _ in self?.showNudge(false) }
         NotificationCenter.default.addObserver(forName: .heedAbout, object: nil, queue: .main) { [weak self] _ in self?.showAbout() }
         NotificationCenter.default.addObserver(forName: .heedPopOut, object: nil, queue: .main) { [weak self] _ in self?.showWindow() }
         Self.buildMenu()
         registerHotKey()
-        NotificationCenter.default.addObserver(forName: .heedWillCapture, object: nil, queue: .main) { [weak self] _ in self?.window?.orderOut(nil); self?.popover.performClose(nil) }
-        NotificationCenter.default.addObserver(forName: .heedPickerDone, object: nil, queue: .main) { [weak self] _ in self?.window?.makeKeyAndOrderFront(nil) }
+        NotificationCenter.default.addObserver(forName: .heedWillCapture, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            self.returnToPopover = self.popover.isShown && self.window?.isVisible != true
+            self.window?.orderOut(nil); self.popover.performClose(nil)
+        }
+        NotificationCenter.default.addObserver(forName: .heedPickerDone, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            if self.returnToPopover { self.returnToPopover = false; self.showPopover() }
+            else if self.window?.isVisible == true { self.present(self.window) }
+            else if self.popover.isShown { self.popover.contentViewController?.view.window?.makeKey() }
+            else { self.showWindow() }
+        }
         NotificationCenter.default.addObserver(forName: .heedOpenSettings, object: nil, queue: .main) { [weak self] _ in self?.showSettings() }
         NotificationCenter.default.addObserver(forName: .heedClosePanel, object: nil, queue: .main) { [weak self] _ in self?.popover.performClose(nil) }
         NotificationCenter.default.addObserver(forName: .heedCloseSettings, object: nil, queue: .main) { [weak self] _ in self?.settingsWindow?.orderOut(nil) }
@@ -448,15 +486,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     /// The Settings window (Command-comma): permissions and the easier-to-use switches, out of the main window.
     @objc func showSettings() {
+        popover.performClose(nil)
         if settingsWindow == nil {
             let host = NSHostingController(rootView: ContentView(model: model, settingsOnly: true))
             let w = NSWindow(contentViewController: host)
             w.title = "Heed Settings"
             w.styleMask = [.titled, .closable, .resizable]
             w.appearance = NSAppearance(named: .darkAqua)
+            w.backgroundColor = Self.windowBG
             w.isReleasedWhenClosed = false
+            w.contentMinSize = NSSize(width: 440, height: 520)
             w.setContentSize(NSSize(width: 460, height: 640))
-            w.center()
+            if !w.setFrameUsingName("HeedSettingsWindow") { w.center() }
+            w.setFrameAutosaveName("HeedSettingsWindow")
             settingsWindow = w
         }
         present(settingsWindow)
@@ -484,7 +526,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             w.titlebarAppearsTransparent = true; w.titleVisibility = .hidden
             w.isMovableByWindowBackground = true
             w.appearance = NSAppearance(named: .darkAqua)
-            w.backgroundColor = NSColor(calibratedRed: 0.043, green: 0.055, blue: 0.051, alpha: 1)
+            w.backgroundColor = Self.windowBG
             w.isReleasedWhenClosed = false
             w.contentMinSize = NSSize(width: 440, height: 560)
             w.setContentSize(NSSize(width: 500, height: 760))
@@ -520,13 +562,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         return p
     }()
 
-    @objc private func toggle() {
+    private func showPopover() {
         guard let button = item.button else { return showWindow() }
-        let event = NSApp.currentEvent
-        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true { return showStatusMenu() }
-        if openNudged() { return } // a click on the dot opens Heed with that copy
-        if popover.isShown { popover.performClose(nil); return }
-        if let w = window, w.isVisible { if NSApp.isActive && w.isKeyWindow { w.orderOut(nil) } else { showWindow() }; return }
         NSApp.activate(ignoringOtherApps: true)
         var size = model.panelSize
         if let screen = button.window?.screen { size.height = min(size.height, screen.visibleFrame.height - 24) } // never taller than the screen
@@ -535,8 +572,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         popover.contentViewController?.view.window?.makeKey()
     }
 
+    @objc private func toggle() {
+        guard item.button != nil else { return showWindow() }
+        let event = NSApp.currentEvent
+        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true { return showStatusMenu() }
+        if openNudged() { return } // a click on the dot opens Heed with that copy
+        if popover.isShown { popover.performClose(nil); return }
+        if let w = window, w.isVisible { if NSApp.isActive && w.isKeyWindow { w.orderOut(nil) } else { showWindow() }; return }
+        showPopover()
+    }
+
     private func showStatusMenu() {
         let m = NSMenu()
+        if model.listening {
+            m.addItem(withTitle: "● Stop Listening", action: #selector(listenLive), keyEquivalent: "").target = self
+            m.addItem(.separator())
+        }
+        m.addItem(withTitle: "Paste and Check", action: #selector(pasteAndCheck), keyEquivalent: "").target = self
+        m.addItem(withTitle: "Look at Screen Area…", action: #selector(lookAtArea), keyEquivalent: "").target = self
+        m.addItem(withTitle: "Choose File…", action: #selector(openFile), keyEquivalent: "").target = self
+        if !model.listening { m.addItem(withTitle: "Listen Live", action: #selector(listenLive), keyEquivalent: "").target = self }
+        m.addItem(.separator())
         m.addItem(withTitle: "Open Heed in a Window", action: #selector(openWindow), keyEquivalent: "").target = self
         m.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: "").target = self
         Updates.addMenuItem(to: m)
@@ -551,11 +607,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private var aboutWindow: NSWindow?
 
     @objc func showAbout() {
+        popover.performClose(nil)
         if aboutWindow == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: AboutView()))
             w.title = "About Heed"; w.styleMask = [.titled, .closable, .fullSizeContentView]
             w.titlebarAppearsTransparent = true; w.titleVisibility = .hidden
-            w.appearance = NSAppearance(named: .darkAqua); w.isReleasedWhenClosed = false; w.center()
+            w.appearance = NSAppearance(named: .darkAqua); w.backgroundColor = Self.windowBG; w.isReleasedWhenClosed = false; w.center()
             aboutWindow = w
         }
         present(aboutWindow)
@@ -579,7 +636,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     @objc func newCheck() { showWindow(); model.clear() }
     @objc func pasteAndCheck() { showWindow(); model.checkClipboard() }
     @objc func openFile() { showWindow(); model.chooseFile() }
+    @objc func lookAtArea() { showWindow(); model.lookAtScreen(.part) }
+    @objc func lookAtWindow() { showWindow(); model.lookAtScreen(.window) }
+    @objc func lookAtWholeScreen() { showWindow(); model.lookAtScreen(.whole) }
     @objc func listenLive() { showWindow(); model.toggleListening() }
+    @objc func openPrivacy() { showWindow(); model.showPrivacy = true; model.showAfter = false; model.showSetup = false }
     @objc func openLearn() { NSWorkspace.shared.open(URL(string: "https://stillsentry.com/learn/")!) }
     @objc func openTraining() { NSWorkspace.shared.open(URL(string: "https://stillsentry.com/training/")!) }
 
@@ -595,7 +656,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                      ("-", #selector(AppDelegate.showAbout), ""), ("Hide Heed", #selector(NSApplication.hide(_:)), "h"), ("Quit Heed", #selector(NSApplication.terminate(_:)), "q")])
         if let heed = main.items.first?.submenu { Updates.addMenuItem(to: heed, at: 1) }
         add("File", [("New Check", #selector(AppDelegate.newCheck), "n"), ("Choose File…", #selector(AppDelegate.openFile), "o"), ("Paste and Check", #selector(AppDelegate.pasteAndCheck), "V"),
-                     ("Listen Live", #selector(AppDelegate.listenLive), "l"), ("-", #selector(AppDelegate.showAbout), ""), ("Close Window", #selector(NSWindow.performClose(_:)), "w")])
+                     ("-", #selector(AppDelegate.showAbout), ""),
+                     ("Look at Screen Area", #selector(AppDelegate.lookAtArea), "S"), ("Look at a Window", #selector(AppDelegate.lookAtWindow), ""), ("Look at Whole Screen", #selector(AppDelegate.lookAtWholeScreen), ""),
+                     ("Listen Live", #selector(AppDelegate.listenLive), "l"),
+                     ("-", #selector(AppDelegate.showAbout), ""), ("Who Can See or Hear This Mac?", #selector(AppDelegate.openPrivacy), ""), ("Close Window", #selector(NSWindow.performClose(_:)), "w")])
         add("Edit", [("Undo", Selector(("undo:")), "z"), ("Redo", Selector(("redo:")), "Z"), ("Cut", #selector(NSText.cut(_:)), "x"),
                      ("Copy", #selector(NSText.copy(_:)), "c"), ("Paste", #selector(NSText.paste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")])
         add("Window", [("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"), ("Zoom", #selector(NSWindow.performZoom(_:)), "")])

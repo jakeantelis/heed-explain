@@ -67,7 +67,7 @@ struct ContentView: View {
         .overlay { if dropping { DropOverlay(reduceMotion: reduceMotion) } }
         .overlay { if showIntro { PauseIntro { showIntro = false } } }
         .animation(.easeOut(duration: 0.18), value: dropping)
-        .onChange(of: model.clearToken) { _ in pending = ""; expandedText = false }
+        .onChange(of: model.clearToken) { _ in pending = ""; expandedText = false; typing = true }
         .onChange(of: model.text) { _ in expandedText = false; if model.showingFile && model.text.isEmpty { return }; model.showingFile = false; model.check() }
         .onDrop(of: [.fileURL, .url, .utf8PlainText], isTargeted: $dropping) { providers in
             guard let provider = providers.first else { return false }
@@ -473,7 +473,13 @@ struct ContentView: View {
                 Text(why).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            if ok { Label("On", systemImage: "checkmark.circle.fill").font(.system(size: 12, weight: .semibold)).foregroundColor(Look.accent) }
+            if ok {
+                Label("On", systemImage: "checkmark.circle.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Color(red: 0.35, green: 0.78, blue: 0.74))
+                    .padding(.horizontal, 9).padding(.vertical, 4)
+                    .background(Capsule().fill(Color(red: 0.35, green: 0.78, blue: 0.74).opacity(0.14)))
+            }
             else { Button(action, action: run).buttonStyle(HeedButton(compact: true)) }
         }
         .padding(13).frame(maxWidth: .infinity, alignment: .leading)
@@ -517,6 +523,7 @@ struct ContentView: View {
                     toggleRow("dock.rectangle", "Show Heed in the Dock", "Keep it in the Dock even when the window is closed.", $model.dockOn)
                     toggleRow("power", "Open Heed when I log in", "So it is already there when something feels off.", $model.loginOn)
                     setupRow("keyboard", "Check copied from anywhere", "Press Control-Option-H in any app to check what you just copied. No permission needed.", ok: true, action: "") {}
+                    let extrasOnCount = (model.callAudioOn ? 1 : 0) + (model.nudgeOn ? 1 : 0) + (model.redirectsOn ? 1 : 0)
                     DisclosureGroup(isExpanded: $showExtras) {
                         VStack(alignment: .leading, spacing: 12) {
                             toggleRow("phone.arrow.down.left", "Listen to a call (the other side)", SpeechEngine.supportsOnDevice ? "Writes down the sound playing on this Mac, like the other person on a call. Needs Screen Recording. Nothing is saved or sent. Some places have rules about recording calls, so tell the people you talk to." : "On-device speech recognition isn’t available on this Mac.", $model.callAudioOn)
@@ -524,7 +531,18 @@ struct ContentView: View {
                             toggleRow("doc.on.clipboard", "Nudge me about copied text", "While this is on, Heed looks at text you copy, on this Mac, and tells you with a notification and a blue dot on its menu bar icon when it mentions money, codes or a look-alike link. Nothing is saved or sent. If macOS keeps asking about it, turn this off.", $model.nudgeOn)
                             toggleRow("arrow.triangle.turn.up.right.diamond", "Show where a link goes", "A button that follows a link's redirects and shows each stop, without opening the page. It does contact the site, only when you press it.", $model.redirectsOn)
                         }.padding(.top, 10)
-                    } label: { Text("Extras (off unless you turn them on)").font(.system(size: 13, weight: .semibold)).foregroundColor(Look.accent) }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text("Extras (off unless you turn them on)").font(.system(size: 13, weight: .semibold)).foregroundColor(Look.accent)
+                            if extrasOnCount > 0 {
+                                Text("\(extrasOnCount) on")
+                                    .font(.system(size: 10.5, weight: .semibold))
+                                    .foregroundColor(Color(red: 0.42, green: 0.58, blue: 1))
+                                    .padding(.horizontal, 7).padding(.vertical, 2)
+                                    .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.20)))
+                            }
+                        }
+                    }
                     .tint(Look.accent)
                     if settingsOnly {
                         VStack(alignment: .leading, spacing: 8) {
@@ -547,10 +565,24 @@ struct ContentView: View {
                     if settingsOnly { NotificationCenter.default.post(name: .heedCloseSettings, object: nil) }
                     else { model.showSetup = false; showIntro = !reduceMotion }
                 }.buttonStyle(HeedButton(prominent: true, compact: true))
+                    .keyboardShortcut(.escape, modifiers: [])
             }
         }
         .frame(maxHeight: .infinity)
-        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in model.refreshAccess() }
+        .onAppear {
+            model.refreshAccess()
+            if model.screenOK { screenAsked = false }
+            if model.callAudioOn || model.nudgeOn || model.redirectsOn { showExtras = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.refreshAccess()
+            if model.screenOK { screenAsked = false }
+        }
+        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
+            guard NSApp.isActive || screenAsked else { return }
+            model.refreshAccess()
+            if model.screenOK { screenAsked = false }
+        }
     }
 
     private static let privacyItems: [(icon: String, name: String, what: String, look: String, pane: String)] = [
