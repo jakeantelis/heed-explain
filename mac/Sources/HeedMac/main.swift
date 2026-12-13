@@ -874,6 +874,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     @objc func newCheck() { showWindow(); model.clear() }
     @objc func pasteAndCheck() { showWindow(); model.checkClipboard() }
+    /// Smart Command-V: if the clipboard holds a Finder-copied file or screenshot image (and no plain text),
+    /// inspect it right away instead of doing nothing inside the text field; otherwise paste text normally.
+    @objc func smartPaste(_ sender: Any?) {
+        let pb = NSPasteboard.general
+        let hasFile = (pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.first != nil
+        let hasText = !(pb.string(forType: .string) ?? "").isEmpty
+        if hasFile || (!hasText && NSImage(pasteboard: pb) != nil) {
+            model.checkClipboard()
+            return
+        }
+        NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: sender)
+    }
     @objc func openFile() { showWindow(); model.chooseFile() }
     @objc func lookAtArea() { showWindow(); model.lookAtScreen(.part) }
     @objc func lookAtWindow() { showWindow(); model.lookAtScreen(.window) }
@@ -902,7 +914,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                      ("Save Family Safety Card (PDF)…", #selector(AppDelegate.saveFamilyCard), ""),
                      ("-", #selector(AppDelegate.showAbout), ""), ("Who Can See or Hear This Mac?", #selector(AppDelegate.openPrivacy), ""), ("Close Window", #selector(NSWindow.performClose(_:)), "w")])
         add("Edit", [("Undo", Selector(("undo:")), "z"), ("Redo", Selector(("redo:")), "Z"), ("Cut", #selector(NSText.cut(_:)), "x"),
-                     ("Copy", #selector(NSText.copy(_:)), "c"), ("Paste", #selector(NSText.paste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")])
+                     ("Copy", #selector(NSText.copy(_:)), "c"), ("Paste", #selector(AppDelegate.smartPaste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")])
         add("Window", [("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"), ("Zoom", #selector(NSWindow.performZoom(_:)), "")])
         add("Help", [("Learn the Tricks", #selector(AppDelegate.openLearn), ""), ("Free Training", #selector(AppDelegate.openTraining), "")])
         NSApp.mainMenu = main

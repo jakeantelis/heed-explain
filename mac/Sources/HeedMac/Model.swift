@@ -247,14 +247,43 @@ final class Model: ObservableObject {
         }
         if ["png", "jpg", "jpeg", "heic", "gif", "tiff", "tif", "bmp", "webp"].contains(ext) { checkPicture(url: url) }
         else if ext == "pdf" { checkPDF(url: url) }
+        else if ext == "rtf" { checkRTFFile(url: url) }
         else if ["webloc", "url"].contains(ext) { checkWebShortcut(url: url) }
-        else if ["html", "htm"].contains(ext) { checkHTMLFile(url: url) }
+        else if ["html", "htm", "svg"].contains(ext) { checkHTMLFile(url: url) }
         else if ext == "ics" { checkCalendarFile(url: url) }
         else if ["command", "sh", "zsh", "bash", "scpt", "applescript"].contains(ext) { checkScriptFile(url: url) }
         else if ext == "mobileconfig" { checkMobileConfig(url: url) }
         else if ["m4a", "mp3", "wav", "aif", "aiff", "caf", "aac", "flac", "mp4", "mov", "m4v"].contains(ext) { transcribeFile(url: url) }
         else if ["eml", "txt"].contains(ext) { checkTextFile(url: url) }
         else { checkFile(url: url) }
+    }
+
+    /// Reads a Rich Text (.rtf) file locally via Apple's NSAttributedString (never opens Word/TextEdit) and checks its words and links.
+    func checkRTFFile(url: URL) {
+        let op = nextOperation(busy: true)
+        showingFile = false; text = ""; outcome = nil
+        note = "Reading " + url.lastPathComponent + " on this Mac…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            var extracted = ""
+            if let handle = try? FileHandle(forReadingFrom: url),
+               let data = try? handle.read(upToCount: 512_000), !data.isEmpty {
+                try? handle.close()
+                if let attr = try? NSAttributedString(data: data, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil) {
+                    extracted = attr.string.trimmingCharacters(in: .whitespacesAndNewlines)
+                }
+            }
+            DispatchQueue.main.async {
+                guard self.operationToken == op else { return }
+                self.busy = false
+                guard extracted.filter({ $0.isLetter || $0.isNumber }).count >= 3 else {
+                    self.note = "Heed could not find readable words in " + url.lastPathComponent + "."
+                    return
+                }
+                self.text = String(extracted.prefix(20_000)); self.check()
+                self.note = "Read " + url.lastPathComponent + " as plain text on this Mac. Nothing was opened or run."
+                self.announce(self.outcome?.headline ?? self.note)
+            }
+        }
     }
 
     /// Reads a shell/AppleScript file (.command, .sh, .scpt, .applescript) as plain text (never running it) and explains its commands.
@@ -405,7 +434,7 @@ final class Model: ObservableObject {
         guard let raw = readTextFile(url: url, limit: 200_000) else { return nil }
         let sample = String(raw.prefix(60_000))
         let hasPasswordForm = sample.range(of: #"<input\b[^>]{0,300}\btype\s*=\s*["']?password\b"#, options: [.regularExpression, .caseInsensitive]) != nil
-        let hasScript = sample.range(of: #"<script\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+        let hasScript = sample.range(of: #"<script\b|\bonload\s*=|\bjavascript:"#, options: [.regularExpression, .caseInsensitive]) != nil
         var formActions: [String] = []
         if let re = try? NSRegularExpression(pattern: #"<form\b[^>]{0,400}\baction\s*=\s*["']([^"']{1,500})["']"#, options: [.caseInsensitive]) {
             let range = NSRange(sample.startIndex..., in: sample)
@@ -431,8 +460,9 @@ final class Model: ObservableObject {
     }
 
     func checkHTMLFile(url: URL) {
-        operationToken += 1; let op = operationToken
-        busy = true; showingFile = false; text = ""; outcome = nil
+        let op = nextOperation(busy: true)
+        showingFile = false; text = ""; outcome = nil
+        let kind = url.pathExtension.lowercased() == "svg" ? "SVG" : "HTML"
         note = "Reading " + url.lastPathComponent + " as plain text on this Mac…"
         let checker = self.engine
         DispatchQueue.global(qos: .userInitiated).async {
@@ -446,11 +476,11 @@ final class Model: ObservableObject {
                 var extraFlags = 0
                 if html.hasPasswordForm {
                     let target = html.formActions.first.map { " Its form sends what you type to " + $0 + "." } ?? ""
-                    blocks.append(Block(title: "Password form inside a saved web page", body: "This attached HTML file contains a password box." + target + " Real sign-in pages live on the company’s own website, not inside a file sent to you."))
+                    blocks.append(Block(title: "Password form inside a saved " + kind + " file", body: "This attached " + kind + " file contains a password box." + target + " Real sign-in pages live on the company’s own website, not inside a file sent to you."))
                     extraFlags += 1
                 }
                 if html.hasScript {
-                    blocks.append(Block(title: "Embedded script inside this HTML file", body: "Opening an HTML attachment in a browser lets its scripts run automatically. Be careful with HTML files you were not expecting."))
+                    blocks.append(Block(title: "Embedded script inside this " + kind + " file", body: "Opening an " + kind + " attachment in a browser lets its scripts run automatically. Be careful with " + kind + " files you were not expecting."))
                     extraFlags += 1
                 }
                 if let b = base, let baseBlocks = b.blocks {

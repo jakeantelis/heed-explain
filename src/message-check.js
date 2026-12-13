@@ -86,7 +86,7 @@
       re: /\b(this is (the |your )?(fraud|security) (department|team)|(irs|tax (office|agency)|social security|police|sheriff|fbi|customs|medicare)\b[^.]{0,60}\b(warrant|arrest|owe|unpaid|suspended|case number)|(missed|skipped) jury duty[^.]{0,80}(warrant|fine|pay|arrest|court|sheriff)|warrant (has been |was |is )?(issued|out)|to avoid (being )?arrest(ed)?|(social security|ssn)( number)?\b[^.]{0,40}\b(linked|connected|tied|used) (to|in)\b[^.]{0,30}\b(illegal|crime|criminal|fraud|suspicious)|(bank'?s?|bank) (fraud|security) (team|department)|(ceo|boss|manager)\b[^.]{0,40}\b(gift cards?|urgent task|are you available))\b/gi },
     { id: 'renewal', label: 'A charge you don’t recognize', learn: 'attack-vishing',
       note: 'Messages about a charge you don’t recognize sometimes ask you to call a number to cancel it. Check your own account or card statement instead of calling the number in the message.',
-      re: /\b((charged|billed|debited)\s+\$?\d+[^.]{0,80}(call|phone|contact us)|call\b[^.]{0,40}to (cancel|dispute|refund)|to (cancel|dispute) (this |the )?(charge|payment|order|subscription)[^.]{0,40}call)/gi },
+      re: /\b((charged|billed|debited|auto-?renew(al|ed)?)\s+(of\s+)?\$?\d+[^.]{0,80}(call|phone|contact us)|call\b[^.]{0,40}to (cancel|dispute|refund)|to (cancel|dispute) (this |the )?(charge|payment|order|subscription|invoice|transaction)[^.]{0,40}call|(did not|didn'?t) authori[sz]e this (charge|payment|transaction|order|purchase)[^.]{0,60}(call|phone|contact))\b/gi },
     { id: 'job', label: 'A job that sounds easy', learn: 'web-job-scams',
       note: 'Easy money for little work, no experience needed, or moving the chat to a messaging app can be signs of a job-offer scam. Real jobs sometimes pay well too, so check the company yourself.',
       re: /\b((work(ing)? from home|online interview|extra income)[^.]{0,80}(\$\s?\d+|hourly|per hr|per hour)|\$\s?\d+ (hourly|per hour|an hour)[^.]{0,30}(home|job|work)|(earn|make) \$?\d[\d,]*\+?\s*(a|per|\/) ?(day|hour|week)|no experience (needed|required|necessary)|(simple|easy) (online )?tasks?|(contact|message|text|reach) (me|us|our (hr|recruiter|manager)) (on|via) (whatsapp|telegram|signal))/gi },
@@ -117,6 +117,9 @@
     { id: 'qr', label: 'Scan this code', learn: 'web-qr',
       note: 'A QR code hides the address it opens. Be careful with codes that ask you to verify, pay or sign in.',
       re: /\b(scan (this|the) (qr )?code[^.]{0,40}(verify|confirm|pay|payment|log.?in|sign.?in|account|refund|claim))/gi },
+    { id: 'activate', label: 'Asks you to reply to activate a link', learn: 'attack-smishing',
+      note: 'Phones disable links from unknown senders until you reply. Asking you to reply “Y” or “1” and reopen the message is a common way to turn a link clickable.',
+      re: /\b(reply\s+["“']?(?:y|yes|1)["”']?\s*(?:,|then|and|to)[^.!?\n]{0,80}\b(reopen|activate|enable|click|open)\b[^.!?\n]{0,30}\b(link|url|message|text)|exit (the )?(text )?message[^.!?\n]{0,40}reopen[^.!?\n]{0,40}(link|activate))\b/gi },
     { id: 'attachment', label: 'An attachment you didn’t expect', learn: 'attack-malware',
       note: 'Don’t open attachments you were not expecting, even if they look like a bill or a document.',
       re: /\b((open|see|view|download) (the )?attach(ed|ment)s?|\w+\.(zip|exe|dmg|pkg|scr|js|iso|jar))\b/gi }

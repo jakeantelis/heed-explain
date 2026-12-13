@@ -98,6 +98,7 @@
     if (!/\b(spf|dkim|dmarc)=/i.test(auth) && !recSpf) note('No results from the sender checks (SPF, DKIM, DMARC) were found in these details. They may have been left out when copying.', false);
     else if (!out.notes.some(n => /: (fail|softfail|permerror|temperror|none|neutral)\b/.test(n))) note('The sender checks passed. That only shows the message was not forged to look like it came from that domain.', false);
     if (fd && typeof lookalike === 'function') { try { const l = lookalike(fd); if (l && l.flagged) note('The sending domain ' + (l.site ? '(really ' + l.site + ') ' : '') + 'is worth a second look: ' + l.notes.join(' '), true); } catch (e) {} }
+    if (rpd && rpd !== fd && typeof lookalike === 'function') { try { const l = lookalike(rpd); if (l && l.flagged) note('The reply-to domain ' + (l.site ? '(really ' + l.site + ') ' : '') + 'is worth a second look: ' + l.notes.join(' '), true); } catch (e) {} }
     return out;
   }
 

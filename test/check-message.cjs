@@ -46,7 +46,8 @@ const scams = [
   ['sendback', 'Oh no, I accidentally sent you $400. Can you send it back?'],
   ['deposit', 'I am out of town, but send a deposit to hold the apartment before viewing.'],
   ['favor', 'Are you available? I need a favor, please keep it discreet.'],
-  ['newbank', 'This is your bank. Move your money to a safe account.']
+  ['newbank', 'This is your bank. Move your money to a safe account.'],
+  ['activate', 'Please reply Y, then exit the text message and reopen to activate the link.']
 ];
 for (const t of ['I just sent you $200 on Zelle by accident, can you send it back?', 'Sorry I sent you money by mistake, please return it', 'I think I Venmoed you $150 by accident!']) assert.ok(ids(checkMessage(t)).includes('sendback'), 'should flag: ' + t);
 assert.equal(checkMessage('You accidentally sent me the wrong file, can you send it back?').matches.length, 0);
@@ -301,5 +302,9 @@ console.log('PASS: after-help for people who already clicked, paid or shared som
   assert.match(link('https://wa.me/15550100').notes.join(' '), /WhatsApp or Telegram/);
   const freeReply = require('../src/header-check.js').checkHeaders('From: Billing <billing@acme-corp.example>\r\nReply-To: acme.billing99@gmail.com\r\nReceived: by mail.example\r\nAuthentication-Results: spf=pass\r\n');
   assert.match(freeReply.notes.join(' '), /free webmail address/);
-  console.log('PASS: sublink redirect unwrapping, tunnel links, free-hosting phishing, wallet/notification lures, and brand-in-path checks');
+  const replyY = checkMessage('Please reply Y, then exit the text message and reopen to activate the link.');
+  assert.ok(replyY.matches.some(m => m.id === 'activate'), 'iMessage reply-Y link activation trick should be flagged');
+  const vishRenewal = checkMessage('Auto-renewal of $399.99 complete. If you did not authorize this transaction call 555-0199.');
+  assert.ok(vishRenewal.matches.some(m => m.id === 'renewal'), 'fake renewal transaction vishing should be flagged');
+  console.log('PASS: sublink redirect unwrapping, tunnel links, free-hosting phishing, wallet/notification/reply-Y lures, and brand-in-path checks');
 }

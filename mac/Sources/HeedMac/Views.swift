@@ -221,22 +221,33 @@ struct ContentView: View {
 
     private var liveMeterStrip: some View {
         let hearing = model.micLevel > 0.06
-        return HStack(spacing: 10) {
-            Circle()
-                .fill(Color(red: 0.94, green: 0.27, blue: 0.36))
-                .frame(width: 8, height: 8)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(model.listeningCall ? "Listening to Mac audio" : "Listening through microphone")
-                    .font(.system(size: 12, weight: .semibold))
-                Text(hearing ? "Hearing sound · nothing is saved" : (model.text.isEmpty ? "Quiet — move phone closer or turn up speaker" : "Waiting for more words…"))
-                    .font(.system(size: 11)).foregroundColor(Look.muted).lineLimit(1)
+        let tailWords = model.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(Color(red: 0.94, green: 0.27, blue: 0.36))
+                    .frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(model.listeningCall ? "Listening to Mac audio" : "Listening through microphone")
+                        .font(.system(size: 12, weight: .semibold))
+                    Text(hearing ? "Hearing sound · nothing is saved" : (tailWords.isEmpty ? "Quiet — move phone closer or turn up speaker" : "Waiting for more words…"))
+                        .font(.system(size: 11)).foregroundColor(Look.muted).lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                AudioLevelBars(level: model.micLevel, reduceMotion: reduceMotion)
+                Button("Stop") { model.stopListening() }
+                    .buttonStyle(HeedButton(compact: true, tight: true, active: true))
+                    .help("Stop listening (Command-L)")
             }
-            Spacer(minLength: 4)
-            AudioLevelBars(level: model.micLevel, reduceMotion: reduceMotion)
-            Button("Stop") { model.stopListening() }
-                .buttonStyle(HeedButton(compact: true, tight: true, active: true))
-                .help("Stop listening (Command-L)")
+            if !tailWords.isEmpty {
+                let liveSnippet = tailWords.count > 120 ? "…" + String(tailWords.suffix(118)) : tailWords
+                Text(liveSnippet)
+                    .font(.system(size: 11.5)).foregroundColor(Look.ink.opacity(0.88))
+                    .lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8).padding(.vertical, 5)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.black.opacity(0.24)))
+            }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(red: 0.88, green: 0.22, blue: 0.30).opacity(0.14)))

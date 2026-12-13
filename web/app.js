@@ -398,7 +398,7 @@
   function readHtmlAttachment(raw) {
     const sample = raw.slice(0, 60000);
     const hasPassword = /<input\b[^>]{0,300}\btype\s*=\s*["']?password\b/i.test(sample);
-    const hasScript = /<script\b/i.test(sample);
+    const hasScript = /<script\b|\bonload\s*=|\bjavascript:/i.test(sample);
     const actions = [];
     for (const m of sample.matchAll(/<form\b[^>]{0,400}\baction\s*=\s*["']([^"']{1,500})["']/gi)) {
       const a = m[1].trim();
@@ -435,7 +435,7 @@
   async function showFile(file) {
     if (!file) return;
     const ext = (file.name.split('.').pop() || '').toLowerCase();
-    if (['eml', 'txt', 'webloc', 'url', 'ics', 'html', 'htm', 'command', 'sh', 'zsh', 'bash', 'scpt', 'applescript', 'mobileconfig'].includes(ext)) {
+    if (['eml', 'txt', 'webloc', 'url', 'ics', 'html', 'htm', 'svg', 'command', 'sh', 'zsh', 'bash', 'scpt', 'applescript', 'mobileconfig'].includes(ext)) {
       reset();
       const seq = ++fileSeq;
       let raw = '';
@@ -457,12 +457,12 @@
           result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
           return;
         }
-      } else if (ext === 'html' || ext === 'htm') {
+      } else if (ext === 'html' || ext === 'htm' || ext === 'svg') {
         const h = readHtmlAttachment(raw);
         manual = false; input.value = h.text || file.name; showText();
-        if (h.hasScript) warnings.insertBefore(make('li', 'This HTML file contains embedded scripts. Opening an attached HTML file in a browser lets its scripts run automatically.'), warnings.firstChild);
-        if (h.hasPassword) warnings.insertBefore(make('li', 'This attached HTML file contains a password box' + (h.actions[0] ? ' whose form sends data to ' + h.actions[0] : '') + '. Real sign-in pages live on the company’s own website, not inside a file sent to you.'), warnings.firstChild);
-        if (h.hasPassword || h.hasScript) $('headline').textContent = 'Worth a second look — saved web page with active form or script';
+        if (h.hasScript) warnings.insertBefore(make('li', 'This ' + ext.toUpperCase() + ' file contains embedded scripts. Opening it in a browser lets its scripts run automatically.'), warnings.firstChild);
+        if (h.hasPassword) warnings.insertBefore(make('li', 'This attached ' + ext.toUpperCase() + ' file contains a password box' + (h.actions[0] ? ' whose form sends data to ' + h.actions[0] : '') + '. Real sign-in pages live on the company’s own website, not inside a file sent to you.'), warnings.firstChild);
+        if (h.hasPassword || h.hasScript) $('headline').textContent = 'Worth a second look — saved page/vector file with active form or script';
         result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
         return;
       } else if (['command', 'sh', 'zsh', 'bash', 'scpt', 'applescript'].includes(ext)) {
