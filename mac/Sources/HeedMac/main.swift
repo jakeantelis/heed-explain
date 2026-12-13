@@ -325,6 +325,16 @@ if CommandLine.arguments.contains("--selftest") {
         let okES = (esOut?.headline ?? "").contains("things worth a second look")
         print((okES ? "ok   " : "FAIL ") + "multilingual Spanish scam detection in Mac engine")
         if !okES { failed = true }
+        // heed:// URL scheme validation: accepts valid text & existing files, rejects empty/relative/missing files
+        let existingPath = spoken.path
+        let encPath = existingPath.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? existingPath
+        let okURLText: Bool = { if case .text(let s) = AppDelegate.parseHeedURL(URL(string: "heed://check?text=Hello%20world")!) { return s == "Hello world" }; return false }()
+        let okURLFile: Bool = { if case .file(let u) = AppDelegate.parseHeedURL(URL(string: "heed://check?file=" + encPath)!) { return u.path == existingPath }; return false }()
+        let okURLMissing: Bool = { if case .missingFile = AppDelegate.parseHeedURL(URL(string: "heed://check?file=/nonexistent/path/heed-nope.dmg")!) { return true }; return false }()
+        let okURLRel: Bool = { if case .missingFile = AppDelegate.parseHeedURL(URL(string: "heed://check?file=relative/path.txt")!) { return true }; return false }()
+        let okURL = okURLText && okURLFile && okURLMissing && okURLRel
+        print((okURL ? "ok   " : "FAIL ") + "heed:// URL scheme validation and missing-file guard")
+        if !okURL { failed = true }
     }
     // Reset and uninstall must only remove Heed's own items: tried here in a made-up home folder, with neighbors that have to survive.
     do {
@@ -627,22 +637,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         showWindow(); return true
     }
 
+    enum HeedURLAction { case text(String), file(URL), missingFile, none }
+
+    /// Parses heed://check?text=... or heed://check?file=... strictly for read-only inspection (never opens/mounts/executes).
+    static func parseHeedURL(_ url: URL) -> HeedURLAction {
+        guard url.scheme?.lowercased() == "heed",
+              let comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return .none }
+        if let val = comps.queryItems?.first(where: { $0.name == "text" || $0.name == "url" })?.value {
+            let trimmed = val.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty { return .text(String(trimmed.prefix(50_000))) }
+        }
+        if let file = comps.queryItems?.first(where: { $0.name == "file" })?.value {
+            let trimmed = file.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, trimmed.hasPrefix("/") else { return .missingFile }
+            let fileURL = URL(fileURLWithPath: trimmed).standardizedFileURL
+            guard FileManager.default.fileExists(atPath: fileURL.path) else { return .missingFile }
+            return .file(fileURL)
+        }
+        return .none
+    }
+
     /// Dragging a file onto Heed's Dock icon, choosing Open With -> Heed, or opening a heed://check?text=... URL from Shortcuts or StillSentry.
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let first = urls.first else { return }
         if first.scheme?.lowercased() == "heed" {
-            let comps = URLComponents(url: first, resolvingAgainstBaseURL: false)
-            if let val = comps?.queryItems?.first(where: { $0.name == "text" || $0.name == "url" })?.value,
-               !val.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            switch Self.parseHeedURL(first) {
+            case .text(let val):
                 model.note = ""; model.showingFile = false; model.text = val; model.check(); showWindow()
-                return
+            case .file(let fileURL):
+                showWindow(); model.checkAnything(url: fileURL)
+            case .missingFile:
+                showWindow(); model.note = "Heed could not find that file to inspect."
+            case .none:
+                showWindow()
             }
-            if let file = comps?.queryItems?.first(where: { $0.name == "file" })?.value, !file.isEmpty {
-                showWindow(); model.checkAnything(url: URL(fileURLWithPath: file))
-                return
-            }
-            showWindow(); return
+            return
         }
+        guard first.isFileURL, FileManager.default.fileExists(atPath: first.path) else { showWindow(); return }
         showWindow(); model.checkAnything(url: first)
     }
 

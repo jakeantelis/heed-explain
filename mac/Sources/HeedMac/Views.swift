@@ -634,7 +634,7 @@ struct ContentView: View {
                     let extrasOnCount = (model.callAudioOn ? 1 : 0) + (model.nudgeOn ? 1 : 0) + (model.watchDownloadsOn ? 1 : 0) + (model.redirectsOn ? 1 : 0) + (model.domainAgeOn ? 1 : 0)
                     DisclosureGroup(isExpanded: $showExtras) {
                         VStack(alignment: .leading, spacing: 12) {
-                            toggleRow("arrow.down.circle", "Watch Downloads for new files", "Notifies you with a blue dot when a new installer, zip, PDF, Office doc, or script lands in Downloads. Click to check it without opening it. Existing files are ignored.", $model.watchDownloadsOn)
+                            toggleRow("arrow.down.circle", "Watch Downloads for new files", "Notifies you with a blue dot when a new installer, zip, PDF, Office doc, or script lands in Downloads. Click to check it without opening it. Existing files are ignored. If StillSentry’s new-download check is already on, you only need one.", $model.watchDownloadsOn)
                             toggleRow("phone.arrow.down.left", "Listen to a call (the other side)", SpeechEngine.supportsOnDevice ? "Writes down the sound playing on this Mac, like the other person on a call. Needs Screen Recording. Nothing is saved or sent. Some places have rules about recording calls, so tell the people you talk to." : "On-device speech recognition isn’t available on this Mac.", $model.callAudioOn)
                                 .disabled(!SpeechEngine.supportsOnDevice)
                             toggleRow("doc.on.clipboard", "Nudge me about copied text", "While this is on, Heed looks at text you copy, on this Mac, and tells you with a notification and a blue dot on its menu bar icon when it mentions money, codes or a look-alike link. Nothing is saved or sent. If macOS keeps asking about it, turn this off.", $model.nudgeOn)
@@ -746,7 +746,7 @@ struct ContentView: View {
                         Image(systemName: "shield.lefthalf.filled").font(.system(size: 16)).foregroundColor(Color(red: 0.42, green: 0.58, blue: 1)).frame(width: 26).padding(.top, 2).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
                             Text("See live access in StillSentry").font(.system(size: 13.5, weight: .semibold))
-                            Text("StillSentry is installed on this Mac. It shows which apps are using your microphone, camera, or screen right now — locally, with no network.")
+                            Text("StillSentry is installed on this Mac. It shows which apps are using your microphone, camera, or system audio right now, and which apps have Screen Recording permission — locally, with no network.")
                                 .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                             Button("Open StillSentry") { Access.openStillSentry() }
                                 .buttonStyle(HeedButton(compact: true)).padding(.top, 2)
@@ -775,7 +775,7 @@ struct ContentView: View {
                     .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
                 }
                 if Access.stillSentryAppURL == nil {
-                    Text("Want to see which apps are actively using your mic, camera or screen? [StillSentry](https://stillsentry.com/) watches your Mac locally.")
+                    Text("Want to see which apps are using your microphone, camera, or system audio right now, and which apps have Screen Recording permission? [StillSentry](https://stillsentry.com/) watches your Mac locally.")
                         .font(.system(size: 12)).foregroundColor(Look.muted).tint(Look.accent).fixedSize(horizontal: false, vertical: true)
                 }
                 Text("An app being on a list does not mean it is doing anything wrong, and an empty list does not prove nothing is watching. This is a way to check for yourself.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
