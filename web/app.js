@@ -131,6 +131,12 @@
     }
     msg.appendChild(document.createTextNode(found.text.slice(at)));
     left.appendChild(msg);
+    if (found.pattern) {
+      const pcard = make('div', '', 'facts pattern-card');
+      pcard.appendChild(make('h3', 'Looks like: ' + found.pattern.name));
+      pcard.appendChild(make('p', found.pattern.how + ' Go to the source: ' + found.pattern.source + ' This is a best guess, not a verdict.'));
+      left.appendChild(pcard);
+    }
     for (const l of found.links) left.appendChild(linkCard(l));
     found.matches.forEach((m, i) => {
       const li = make('li'); const head = make('strong'); head.appendChild(make('span', String(i + 1), 'n')); head.appendChild(document.createTextNode(m.label));

@@ -38,7 +38,7 @@ Heed is a mix of education and awareness. It is not a cloud service: nothing is 
 | You give it | Heed points out |
 | --- | --- |
 | **A message** (text, email, chat) | Hurry-ups, secrecy, unusual ways to pay, scary alarms, requests for codes or passwords, fake "verify you're human" command-paste lures (ClickFix), someone "in trouble", too-good-to-be-true offers, and core patterns in **English, Spanish, French, and German**. Each one is underlined in your own text. |
-| **A link** | The site it really belongs to, lookalike letters, shortened links (including QR shorteners), number/IPv6 addresses. |
+| **A link** | The site it really belongs to, hidden redirect wrappers (`?url=`, `?q=`, Google/Facebook/Outlook SafeLinks), temporary tunnels (`trycloudflare`, `ngrok`), free-host login/form pages (`sites.google.com`, `pages.dev`, `forms.gle`), lookalike letters, shortened links (including QR shorteners), and number/IPv6 addresses. |
 | **A Terminal command or script** (`.command`, `.sh`, `.scpt`) | What it does in plain words, and common tricks such as piping a download straight into a shell — read as plain text without running it. |
 | **A phone number** | Which country it is from, line type, and well-known patterns such as island area codes that look like US numbers. |
 | **An email (`.eml` or "show original")** | Headers (where replies really go, SPF/DKIM/DMARC, RFC 2047 display-name mismatches) **plus** the Subject, decoded MIME/base64 body text, and hidden HTML `<a href>` links. |

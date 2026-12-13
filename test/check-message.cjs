@@ -278,3 +278,23 @@ console.log('PASS: after-help for people who already clicked, paid or shared som
   }
   console.log('PASS: multilingual scam patterns (ES/FR/DE) flagged and everyday messages quiet');
 }
+
+// Sublink redirect unwrapping, tunnel links, free-hosting phishing, and brand-in-path detection.
+{
+  const gWrap = link('https://www.google.com/url?q=https://paypal-verify.evil.example/login');
+  assert.equal(gWrap.flagged, true, 'Google redirect wrapper should be flagged');
+  assert.match(gWrap.notes.join(' '), /passes through google\.com, then sends you onward to evil\.example/);
+  const msWrap = link('https://nam12.safelinks.protection.outlook.com/?url=https%3A%2F%2Fchase-reset.evil.example%2Fpay');
+  assert.equal(msWrap.flagged, true, 'Outlook SafeLinks wrapper should unwrap destination');
+  assert.match(msWrap.notes.join(' '), /evil\.example/);
+  const freePhish = link('https://sites.google.com/view/paypal-account-verify');
+  assert.equal(freePhish.flagged, true, 'free host with account/verify path should be flagged');
+  assert.match(freePhish.notes.join(' '), /free website or form service/);
+  const tunnel = link('https://quick-billing.trycloudflare.com/login');
+  assert.equal(tunnel.flagged, true, 'temporary tunnel link should be flagged');
+  const quietSite = link('https://myportfolio.pages.dev/photos');
+  assert.equal(quietSite.flagged, false, 'ordinary free-host portfolio must stay quiet');
+  const brandInPath = checkMessage('Please review https://sites.google.com/view/usps-redelivery-check');
+  assert.ok(brandInPath.links[0].flagged && /USPS/.test(brandInPath.links[0].notes.join(' ')), 'brand impersonation in URL path should be flagged');
+  console.log('PASS: sublink redirect unwrapping, tunnel links, free-hosting phishing, and brand-in-path checks');
+}

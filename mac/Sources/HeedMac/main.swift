@@ -409,6 +409,41 @@ if let i = CommandLine.arguments.firstIndex(of: "--appicon"), i + 1 < CommandLin
     print("wrote app icon"); exit(0)
 }
 
+// `HeedMac --dmg-bg file.png` renders the 560x360 @2x (1120x720) installer DMG background image.
+if let i = CommandLine.arguments.firstIndex(of: "--dmg-bg"), i + 1 < CommandLine.arguments.count {
+    _ = NSApplication.shared
+    let w = 1120, h = 720
+    guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { exit(1) }
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    let ctx = NSGraphicsContext.current!.cgContext
+    // Dark graphite gradient background matching Heed's UI
+    let grad = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [
+        NSColor(srgbRed: 0.055, green: 0.062, blue: 0.078, alpha: 1).cgColor,
+        NSColor(srgbRed: 0.082, green: 0.094, blue: 0.120, alpha: 1).cgColor
+    ] as CFArray, locations: [0, 1])!
+    ctx.drawLinearGradient(grad, start: CGPoint(x: 0, y: CGFloat(h)), end: CGPoint(x: CGFloat(w), y: 0), options: [])
+    // Subtle header: brand title + tagline
+    let centerP = NSMutableParagraphStyle(); centerP.alignment = .center
+    let titleAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 40, weight: .bold), .foregroundColor: NSColor(white: 0.96, alpha: 1), .kern: 6.0, .paragraphStyle: centerP]
+    ("HEED" as NSString).draw(in: CGRect(x: 0, y: CGFloat(h) - 110, width: CGFloat(w), height: 52), withAttributes: titleAttrs)
+    let subAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 22, weight: .medium), .foregroundColor: NSColor(white: 0.64, alpha: 1), .paragraphStyle: centerP]
+    ("Pause. Look closer.  ·  Everything stays on this Mac." as NSString).draw(in: CGRect(x: 0, y: CGFloat(h) - 150, width: CGFloat(w), height: 34), withAttributes: subAttrs)
+    // Clean centered arrow from Heed (left) -> Applications (right)
+    let arrowY: CGFloat = 335
+    let arrow = NSBezierPath()
+    arrow.move(to: NSPoint(x: 475, y: arrowY)); arrow.line(to: NSPoint(x: 645, y: arrowY))
+    arrow.move(to: NSPoint(x: 618, y: arrowY + 24)); arrow.line(to: NSPoint(x: 648, y: arrowY)); arrow.line(to: NSPoint(x: 618, y: arrowY - 24))
+    NSColor(srgbRed: 0.32, green: 0.50, blue: 0.98, alpha: 0.85).setStroke()
+    arrow.lineWidth = 7; arrow.lineCapStyle = .round; arrow.lineJoinStyle = .round; arrow.stroke()
+    // Friendly bottom install hint
+    let hintAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 21, weight: .regular), .foregroundColor: NSColor(white: 0.66, alpha: 1), .paragraphStyle: centerP]
+    ("Drag Heed into Applications, then open it from Applications or Spotlight." as NSString).draw(in: CGRect(x: 40, y: 54, width: CGFloat(w) - 80, height: 34), withAttributes: hintAttrs)
+    NSGraphicsContext.restoreGraphicsState()
+    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: CommandLine.arguments[i + 1]))
+    print("wrote dmg bg"); exit(0)
+}
+
 // `HeedMac --card-pdf file.pdf` writes the printable Family Safety Card PDF directly (useful for QC or printing).
 if let i = CommandLine.arguments.firstIndex(of: "--card-pdf"), i + 1 < CommandLine.arguments.count {
     _ = NSApplication.shared

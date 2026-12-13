@@ -804,6 +804,22 @@ final class Model: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if self.planGen == gen { self.planCopied = false } }
     }
 
+    @Published var afterCopied = false
+    private var afterGen = 0
+    func copyAfterSteps() {
+        guard let h = engine?.afterHelp() else { return }
+        let body = h.groups.map { g in
+            g.when + "\n" + g.steps.enumerated().map { "  \($0.offset + 1). \($0.element)" }.joined(separator: "\n")
+        }.joined(separator: "\n\n")
+        let full = "\(h.title)\n\n\(h.intro)\n\n\(body)\n\n\(h.report.text)\n\(h.elsewhere)"
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(full, forType: .string)
+        afterCopied = true
+        afterGen += 1; let gen = afterGen
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if self.afterGen == gen { self.afterCopied = false } }
+        announce("Recovery steps copied.")
+    }
+
     @Published var answer: HeedAnswer?  // a built-in reply about Heed; Clear and New Check drop it too
     @Published var showHelp = false     // quick-tour help card; Clear and New Check drop it too
     @Published var clearToken = 0

@@ -7,6 +7,10 @@
   const Psl = typeof module !== 'undefined' ? require('./psl.js') : root.HeedPsl;
   const Lookalike = typeof module !== 'undefined' ? require('./lookalike.js') : root.HeedLookalike;
   const SHORTENERS = new Set(['bit.ly', 't.co', 'tinyurl.com', 'goo.gl', 'ow.ly', 'is.gd', 'buff.ly', 'cutt.ly', 'tiny.cc', 'shorturl.at', 'rb.gy', 't.ly', 'lnkd.in', 'rebrand.ly', 'qrco.de', 'me-qr.com', 'short.gy', 's.id', 'bl.ink', 'bit.do', 'v.gd', 'clck.ru', 'dub.sh', 'l.ead.me']);
+  const FREE_HOSTS = new Set(['sites.google.com', 'forms.gle', 'pages.dev', 'vercel.app', 'netlify.app', 'web.app', 'firebaseapp.com', 'weebly.com', 'wixsite.com', 'blogspot.com', 'notion.site', 'canva.site', 'carrd.co', 'linktr.ee']);
+  const TUNNEL_HOSTS = new Set(['trycloudflare.com', 'ngrok.io', 'ngrok-free.app', 'duckdns.org', 'loca.lt']);
+  const REDIRECT_PARAMS = ['url', 'u', 'q', 'redirect', 'redirect_url', 'redirect_uri', 'target', 'dest', 'destination', 'next', 'to', 'r', 'link', 'goto', 'out'];
+  const RISKY_PATH_RE = /(?:login|log-?in|sign-?in|verify|verification|account|billing|payment|pay|wallet|secure|update|confirm|password|passcode|support|helpdesk|invoice|refund|claim|suspend|unlock|apple|paypal|amazon|chase|bank|usps|fedex|ups|dhl|irs|netflix|microsoft|icloud|venmo|zelle|coinbase)/i;
   const LIMITS = 'This describes the text of the link. It cannot tell you whether a link is real or fake, and it gives no guarantee either way. Heed never opens the link, so it cannot see where it really leads. Finding nothing does not mean it is all right, and finding something does not prove it is a trap. If a message told you to click it, you can go to the company’s own website by typing the address yourself.';
 
   const SHORTENER_RE = [...SHORTENERS].map(d => d.replace(/\./g, '\\.')).join('|');
@@ -23,7 +27,8 @@
   function parseUrl(full) {
     if (typeof URL === 'function') return new URL(full);
     // Browsers treat a backslash like a slash, so this must too: otherwise "site\@bank" would read as the bank.
-    const m = /^https?:\/\/([^/?#]*)/i.exec(full.replace(/\\/g, '/'));
+    const clean = full.replace(/\\/g, '/');
+    const m = /^https?:\/\/([^/?#]*)([^?#]*)(?:\?([^#]*))?/i.exec(clean);
     if (!m) throw new Error('not a web address');
     let auth = m[1], username = '', password = '';
     const at = auth.lastIndexOf('@');
@@ -41,12 +46,41 @@
       hostname = pm[1].toLowerCase(); port = pm[2] || '';
     }
     if (!hostname || /[\s<>\\^|{}]/.test(hostname)) throw new Error('not a web address');
-    return { hostname, username, password, port };
+    return { hostname, username, password, port, pathname: m[2] || '/', search: m[3] ? '?' + m[3] : '' };
   }
 
-  function checkOne(raw) {
+  function safeDecode(s) {
+    let out = String(s || '');
+    for (let i = 0; i < 2; i++) {
+      try { const d = decodeURIComponent(out.replace(/\+/g, '%20')); if (d === out) break; out = d; } catch (e) { break; }
+    }
+    return out;
+  }
+
+  // Finds a hidden destination URL tucked inside a redirect wrapper query parameter (?url=, ?q=, ?u=, ?next=, Outlook SafeLinks, Google/Facebook redirects).
+  function findWrappedTarget(search) {
+    if (!search || search.length < 4) return '';
+    const qs = search.startsWith('?') ? search.slice(1) : search;
+    for (const pair of qs.split('&').slice(0, 20)) {
+      const eq = pair.indexOf('=');
+      if (eq < 1) continue;
+      const key = pair.slice(0, eq).toLowerCase();
+      if (!REDIRECT_PARAMS.includes(key)) continue;
+      const val = safeDecode(pair.slice(eq + 1)).trim();
+      if (/^https?:\/\/[^\s"'<>]+/i.test(val)) return trimEnd(val);
+    }
+    return '';
+  }
+
+  function matchHostSet(host, set) {
+    for (const d of set) if (host === d || host.endsWith('.' + d)) return d;
+    return '';
+  }
+
+  function checkOne(raw, depth) {
+    const d = depth || 0;
     const text = trimEnd(raw);
-    const item = { text: clip(text, 160), host: '', site: '', notes: [], flagged: false };
+    const item = { text: clip(text, 160), host: '', site: '', path: '', notes: [], flagged: false };
     const lower = text.toLowerCase();
     const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(text);
     if (scheme && !/^https?$/i.test(scheme[1])) {
@@ -57,8 +91,10 @@
     let url;
     try { url = parseUrl(/^https?:\/\//i.test(text) ? text : 'https://' + text); } catch (e) { item.notes.push('Heed could not read this as a web address.'); item.flagged = true; return item; }
     const host = url.hostname.toLowerCase();
+    const pathname = (url.pathname || '/') + (url.search || '');
     item.host = host;
     item.site = realSite(host);
+    item.path = pathname;
     const authority = text.replace(/^[a-z]+:\/\//i, '').split(/[/?#]/)[0];
     const numeric = isNumericHost(host);
     if (numeric) item.notes.push('It uses a bare number address instead of a named website. Real companies almost always use their name.');
@@ -74,7 +110,30 @@
     if (url.port && !['80', '443'].includes(url.port)) item.notes.push('It uses an unusual connection number (' + url.port + '), which ordinary websites rarely do.');
     const front = item.site !== host && !numeric ? host.slice(0, host.length - item.site.length - 1).split('.') : [];
     if (front.some(l => ['com', 'net', 'org', 'gov', 'edu', 'co', 'io'].includes(l)) || front.length >= 3) { item.notes.push('The start of this address looks like a well-known website, but it is only a name placed in front. The real website is ' + item.site + '.'); item.lookalike = true; }
-    if (item.site !== host && !item.lookalike && !SHORTENERS.has(host) && !numeric) item.notes.push('The website really belongs to ' + item.site + '. Everything in front of that is just a name its owner picked, and it can say anything, even the name of a company you know.');
+    // Temporary tunnel links (trycloudflare, ngrok, duckdns): rarely used by official banks/services.
+    const tunnel = matchHostSet(host, TUNNEL_HOSTS);
+    if (tunnel) item.notes.push('This uses a temporary tunnel or dynamic address (' + tunnel + ') that anyone can spin up in seconds. Real companies do not send bills or sign-in pages from temporary tunnels.');
+    // Free web-hosting / form builders when paired with login/account/brand terms in the URL.
+    const freeHost = matchHostSet(host, FREE_HOSTS) || (host === 'docs.google.com' && /^\/forms\b/i.test(url.pathname || '') ? 'docs.google.com/forms' : '');
+    if (freeHost && RISKY_PATH_RE.test(host + ' ' + pathname)) {
+      item.notes.push('This page sits on a free website or form service (' + freeHost + ') that anyone can publish on. Real banks, carriers, and agencies do not ask for sign-ins or payments on free forms or pages.');
+    }
+    // Unwrap hidden redirect targets inside ?url=, ?q=, ?u=, ?next= (e.g., google.com/url?q=..., Outlook SafeLinks, open redirects).
+    if (d < 1) {
+      const wrapped = findWrappedTarget(url.search || '');
+      if (wrapped) {
+        const inner = checkOne(wrapped, d + 1);
+        if (inner.site && inner.site !== item.site) {
+          item.wrappedSite = inner.site;
+          item.wrappedHost = inner.host;
+          item.notes.unshift('This link passes through ' + item.site + ', then sends you onward to ' + inner.site + '. Look at the final destination, not the first website name.');
+          for (const n of inner.notes) {
+            if (!n.startsWith('Heed did not spot') && !item.notes.includes(n)) item.notes.push('About the destination (' + inner.site + '): ' + n);
+          }
+        }
+      }
+    }
+    if (item.site !== host && !item.lookalike && !SHORTENERS.has(host) && !numeric && !tunnel && !freeHost) item.notes.push('The website really belongs to ' + item.site + '. Everything in front of that is just a name its owner picked, and it can say anything, even the name of a company you know.');
     if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(raw)) item.notes.push('It contains invisible or control characters, which can make it read differently from how it looks.');
     item.flagged = item.notes.length > 0 && item.notes.some(n => !n.startsWith('The website really belongs'));
     if (!item.notes.length) item.notes.push('Heed did not spot a pattern it knows. That does not mean the link is all right to open.');

@@ -234,11 +234,16 @@
       for (const l of result.links) {
         if (!l.site || l.lookalike) continue;
         const shortener = linkApi && linkApi.isShortener ? linkApi.isShortener(l.host) : false;
+        const targetSite = l.wrappedSite || l.site;
+        const targetHost = l.wrappedHost || l.host;
+        const pathWords = String(l.path || '').replace(/[-_/.?=&]+/g, ' ');
         for (const [name, re, sites] of BRANDS) {
-          const mm = re.exec(early), inName = !!mm && (mm.index <= 12 || /^[\s\])]*[:|–—-]/.test(early.slice(mm.index + mm[0].length))), inHost = !shortener && re.test(l.host.replace(/[-.]/g, ' ')) || (!shortener && re.test(l.host.replace(/\./g, '')));
-          if (!inName && !inHost) continue;
-          if (sites.some(d => l.site === d || l.site.endsWith('.' + d)) || (name === 'Amazon' && /^amazon\.[a-z.]+$/.test(l.site))) break;
-          l.notes.unshift('The message sounds like it is from ' + name + ', but this link goes to ' + l.site + ', which is not a website Heed knows ' + name + ' uses. To reach ' + name + ', type its own address yourself.');
+          const mm = re.exec(early), inName = !!mm && (mm.index <= 12 || /^[\s\])]*[:|–—-]/.test(early.slice(mm.index + mm[0].length)));
+          const inHost = !shortener && (re.test(targetHost.replace(/[-.]/g, ' ')) || re.test(targetHost.replace(/\./g, '')));
+          const inPath = !shortener && re.test(pathWords) && /\b(login|signin|sign|verify|verification|account|billing|payment|pay|redelivery|update|confirm|unlock|support|security|wallet|refund|claim|password)\b/i.test(pathWords);
+          if (!inName && !inHost && !inPath) continue;
+          if (sites.some(d => targetSite === d || targetSite.endsWith('.' + d)) || (name === 'Amazon' && /^amazon\.[a-z.]+$/.test(targetSite))) break;
+          l.notes.unshift('The message sounds like it is from ' + name + ', but this link goes to ' + targetSite + ', which is not a website Heed knows ' + name + ' uses. To reach ' + name + ', type its own address yourself.');
           l.flagged = true; break;
         }
       }

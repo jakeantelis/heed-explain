@@ -33,9 +33,52 @@ if [ -n "$SIGN" ]; then
   xcrun stapler staple "$APP"
 fi
 DMG="dist/Heed-$VERSION.dmg"
-rm -f "$DMG"; STAGE=$(mktemp -d); cp -R "$APP" "$STAGE/"; ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname "Heed" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+RW_DMG="dist/Heed-$VERSION-rw.dmg"
+rm -f "$DMG" "$RW_DMG"
+STAGE=$(mktemp -d)
+cp -R "$APP" "$STAGE/"
+ln -s /Applications "$STAGE/Applications"
+mkdir -p "$STAGE/.background"
+"$APP/Contents/MacOS/Heed" --dmg-bg "$STAGE/.background/bg.png" >/dev/null 2>&1 || true
+cp "$APP/Contents/Resources/Heed.icns" "$STAGE/.VolumeIcon.icns" 2>/dev/null || true
+hdiutil create -volname "Heed" -srcfolder "$STAGE" -ov -format UDRW -fs HFS+ "$RW_DMG" >/dev/null
 rm -rf "$STAGE"
+
+# Apply clean Finder window size, icon positions, and background (best-effort; skips cleanly on headless CI).
+MNT=$(hdiutil attach -readwrite -noverify -noautoopen "$RW_DMG" | awk -F'\t' '/\/Volumes\//{print $NF; exit}')
+if [ -n "$MNT" ] && [ -d "$MNT" ]; then
+  if command -v SetFile >/dev/null 2>&1 && [ -f "$MNT/.VolumeIcon.icns" ]; then
+    SetFile -a C "$MNT" 2>/dev/null || true
+  fi
+  osascript <<APPLESCRIPT 2>/dev/null || true
+tell application "Finder"
+  tell disk "Heed"
+    open
+    set current view of container window to icon view
+    set toolbar visible of container window to false
+    set statusbar visible of container window to false
+    set bounds of container window to {200, 140, 760, 500}
+    set opts to the icon view options of container window
+    set arrangement of opts to not arranged
+    set icon size of opts to 104
+    try
+      set background picture of opts to file ".background:bg.png"
+    end try
+    set position of item "Heed.app" of container window to {155, 195}
+    set position of item "Applications" of container window to {405, 195}
+    close
+    open
+    update without registering applications
+    delay 1
+    close
+  end tell
+end tell
+APPLESCRIPT
+  sync
+  hdiutil detach "$MNT" -quiet || hdiutil detach "$MNT" -force -quiet || true
+fi
+hdiutil convert "$RW_DMG" -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null
+rm -f "$RW_DMG"
 if [ -n "$SIGN" ]; then
   codesign --force --timestamp --sign "$SIGN" "$DMG"
   xcrun notarytool submit "$DMG" --keychain-profile "$PROFILE" --wait

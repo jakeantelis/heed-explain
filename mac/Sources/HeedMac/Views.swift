@@ -52,12 +52,13 @@ struct ContentView: View {
                 footer
                 Rectangle().fill(Look.line).frame(height: 1)
                 if panelOpen {
-                    Button(action: {
-                        if model.showSetup { UserDefaults.standard.set(true, forKey: "heed-setup-seen") }
-                        model.showSetup = false; model.showAfter = false; model.showPrivacy = false
-                    }) { Label("Back", systemImage: "chevron.left") }
-                        .buttonStyle(.plain).foregroundColor(Look.accent).font(.system(size: 13, weight: .medium)).keyboardShortcut(.escape, modifiers: [])
-                    if model.showSetup { setupView } else if model.showAfter { afterView } else { privacyView }
+                    if !model.showSetup {
+                        Button(action: {
+                            model.showAfter = false; model.showPrivacy = false
+                        }) { Label("Back", systemImage: "chevron.left") }
+                            .buttonStyle(.plain).foregroundColor(Look.accent).font(.system(size: 13, weight: .medium)).keyboardShortcut(.escape, modifiers: [])
+                    }
+                    if model.showSetup { onboardingView } else if model.showAfter { afterView } else { privacyView }
                 } else {
                     conversation
                     chips
@@ -130,16 +131,16 @@ struct ContentView: View {
                 .help(model.keepOnTop ? "Unpin window from top" : "Keep Heed floating above other windows")
                 .accessibilityLabel(model.keepOnTop ? "Pinned on top. Click to unpin" : "Keep window on top")
             }
-            if !model.showSetup {
+            if canClear && !model.showSetup {
                 Button("Clear") { pending = ""; model.clear() }
                     .buttonStyle(.plain)
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(canClear ? Look.ink : Look.muted)
+                    .foregroundColor(Look.ink)
                     .padding(.horizontal, 9).padding(.vertical, 4)
-                    .background(Capsule().fill(Color.white.opacity(canClear ? 0.07 : 0.02)))
-                    .overlay(Capsule().stroke(Look.line.opacity(canClear ? 1 : 0.5), lineWidth: 1))
-                    .opacity(canClear ? 1 : 0.45).disabled(!canClear)
+                    .background(Capsule().fill(Color.white.opacity(0.08)))
+                    .overlay(Capsule().stroke(Look.line, lineWidth: 1))
                     .accessibilityLabel("Clear everything").keyboardShortcut("k", modifiers: .command)
+                    .transition(.opacity)
             }
             if inPopover {
                 Button { NotificationCenter.default.post(name: .heedPopOut, object: nil) } label: {
@@ -306,15 +307,15 @@ struct ContentView: View {
 
     private var dropCard: some View {
         Button(action: { showPick = true }) {
-            HStack(spacing: 13) {
-                BobbingIcon(name: "arrow.down.doc.fill", size: 19, reduceMotion: reduceMotion)
-                VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 12) {
+                BobbingIcon(name: "arrow.down.doc.fill", size: 18, reduceMotion: reduceMotion)
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Got something that feels off?").font(.system(size: 13.5, weight: .semibold))
-                    Text("Drop a picture, PDF, email, voice note or download — or click for more ways. Never opened or sent.").font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                    Text("Drop a screenshot, PDF, email, voice note or download — or click here. Never opened or sent.").font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(13).contentShape(Rectangle())
+            .padding(11).contentShape(Rectangle())
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.03)))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [6, 5])))
         }
@@ -347,6 +348,7 @@ struct ContentView: View {
             row("doc.on.clipboard", "Paste what I copied", "Text, a link, a picture or a copied file") { model.checkClipboard() }
             row("viewfinder", "Grab part of the screen", "Drag a box around it") { model.lookAtScreen(.part) }
             row("macwindow", "Read a window", "Pick the window") { model.lookAtScreen(.window) }
+            row("mic.fill", "Listen live", "Hear a call or voicemail on speaker (⌘L)") { model.toggleListening() }
         }
         .padding(14).frame(width: 290).foregroundColor(Look.ink).background(Look.canvas).preferredColorScheme(.dark)
     }
@@ -472,16 +474,17 @@ struct ContentView: View {
     }
 
     @ViewBuilder private var welcome: some View {
+        let tints: [Color] = [Color(red: 0.94, green: 0.50, blue: 0.55), Color(red: 0.95, green: 0.72, blue: 0.32), Color(red: 0.35, green: 0.78, blue: 0.74)]
         dropCard
-        Text("TRY ONE").font(.system(size: 11, weight: .semibold)).tracking(1.4).foregroundColor(Look.accent).padding(.top, 4)
+        Text("TRY ONE").font(.system(size: 10.5, weight: .semibold)).tracking(1.4).foregroundColor(Look.muted).padding(.top, 2)
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
             ForEach(Array(HeedExamples.all.enumerated()), id: \.offset) { n, ex in
-                ExampleCard(icon: ["building.columns", "shippingbox", "person.wave.2"][n % 3], title: ex.title, detail: "Made-up message") { model.note = ""; model.showHelp = false; model.text = ex.text; model.check() }
+                ExampleCard(icon: ["building.columns", "shippingbox", "person.wave.2"][n % 3], title: ex.title, detail: "Made-up message", tint: tints[n % tints.count]) { model.note = ""; model.showHelp = false; model.text = ex.text; model.check() }
             }
-            ExampleCard(icon: "questionmark.circle", title: "What can Heed do?", detail: "Quick tour") { model.showHelp = true }
+            ExampleCard(icon: "questionmark.circle", title: "What can Heed do?", detail: "Quick tour", tint: Color(red: 0.42, green: 0.58, blue: 1)) { model.showHelp = true }
         }
-        Text("Please don’t paste passwords, codes or card numbers — Heed never needs them.")
-            .font(.system(size: 11)).foregroundColor(Look.muted.opacity(0.85)).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
+        Text("Never paste passwords, codes, or card numbers.")
+            .font(.system(size: 10.5)).foregroundColor(Look.muted.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.9)
     }
 
     private func results(_ out: Outcome) -> some View {
@@ -534,6 +537,18 @@ struct ContentView: View {
                     if model.easyOn && (out.blocks ?? []).count > 3 {
                         Text("Showing the first 3 things. Turn off Easy reading in Settings to see all \((out.blocks ?? []).count).").font(.system(size: 12 + big)).foregroundColor(Look.muted)
                     }
+                    if (out.blocks ?? []).count >= 2 {
+                        HStack(spacing: 8) {
+                            Button { model.copyAskNote() } label: {
+                                Label(model.askCopied ? "Note copied" : "Ask someone you trust", systemImage: model.askCopied ? "checkmark" : "person.2")
+                            }.buttonStyle(HeedButton(compact: true))
+                            Button { model.showAfter = true; model.showPrivacy = false; model.showSetup = false } label: {
+                                Label("Already clicked?", systemImage: "exclamationmark.circle")
+                            }.buttonStyle(HeedButton(compact: true))
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.top, 2)
+                    }
                     Text("Clues, not a verdict — check another way using a number or website you already have.")
                         .font(.system(size: 11 + big)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
                 }
@@ -583,6 +598,83 @@ struct ContentView: View {
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.notice))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Look.line, lineWidth: 1))
         .accessibilityElement(children: .combine)
+    }
+
+    /// Warm, zero-scroll first-time welcome shown once on initial launch. Everything here is optional.
+    private var onboardingView: some View {
+        let pill: (String, String) -> AnyView = { icon, text in
+            AnyView(
+                HStack(spacing: 4) {
+                    Image(systemName: icon).font(.system(size: 10, weight: .semibold)).foregroundColor(Color(red: 0.35, green: 0.78, blue: 0.74))
+                    Text(text).font(.system(size: 10.5, weight: .medium)).foregroundColor(Look.ink.opacity(0.9))
+                }
+                .padding(.horizontal, 8).padding(.vertical, 4)
+                .background(Capsule().fill(Color.white.opacity(0.05)))
+                .overlay(Capsule().stroke(Look.line, lineWidth: 1))
+            )
+        }
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Welcome to Heed").font(.system(size: 18, weight: .semibold)).foregroundColor(Look.ink).accessibilityAddTraits(.isHeader)
+                Text("Hand Heed a message, link, screenshot, PDF, email, or download. It points out what to notice in plain words so you can decide calmly.")
+                    .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 6) {
+                    pill("lock.shield.fill", "100% on this Mac")
+                    pill("magnifyingglass", "Clues, not verdicts")
+                    pill("eye.slash.fill", "Nothing saved")
+                }
+                .padding(.top, 2)
+            }
+            sectionLabel("Optional extras (you can skip these)")
+            setupRow("magnifyingglass", "Look at part of my screen", "Lets Heed read a box you draw on the screen, once, and keep nothing.", ok: model.screenOK, action: "Turn on") {
+                screenAsked = true
+                if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
+            }
+            if !model.screenOK && screenAsked {
+                HStack(spacing: 10) {
+                    Text("Switched it on in System Settings? Heed needs to restart once.").font(.system(size: 12)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Button("Restart Heed") { Access.restart() }.buttonStyle(HeedButton(compact: true))
+                }
+                .padding(.horizontal, 13).padding(.top, -4)
+            }
+            if SpeechEngine.supportsOnDevice {
+                setupRow("mic", "Listen live", "Lets Heed hear a call or voicemail on speaker and write it down on this Mac.", ok: model.micOK, action: Access.microphoneAsked ? "Open Settings" : "Turn on") {
+                    if Access.microphoneAsked { Access.openMicrophoneSettings() }
+                    else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
+                }
+            }
+            Text("More options — like Watch Downloads, speech language, Easy reading, and shortcuts — are anytime in Settings (⌘,).")
+                .font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Rectangle().fill(Look.line).frame(height: 1)
+            HStack {
+                Button("Skip for now") {
+                    UserDefaults.standard.set(true, forKey: "heed-setup-seen")
+                    model.showSetup = false
+                }
+                .buttonStyle(.plain).font(.system(size: 12, weight: .medium)).foregroundColor(Look.muted)
+                .keyboardShortcut(.escape, modifiers: [])
+                Spacer()
+                Button("Start using Heed") {
+                    UserDefaults.standard.set(true, forKey: "heed-setup-seen")
+                    model.showSetup = false; showIntro = !reduceMotion
+                }.buttonStyle(HeedButton(prominent: true, compact: true))
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .onAppear {
+            model.refreshAccess()
+            if model.screenOK { screenAsked = false }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.refreshAccess()
+            if model.screenOK { screenAsked = false }
+        }
+        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
+            model.refreshAccess()
+            if model.screenOK { screenAsked = false }
+        }
     }
 
     private var setupView: some View {
@@ -829,7 +921,15 @@ struct ContentView: View {
         let help = model.engine?.afterHelp()
         return MoreBelow {
             VStack(alignment: .leading, spacing: 12) {
-                Text(help?.title ?? "Already clicked, paid or shared something?").font(.system(size: 15, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(help?.title ?? "Already clicked, paid or shared something?").font(.system(size: 15, weight: .semibold)).foregroundColor(Look.accent).accessibilityAddTraits(.isHeader).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Button { model.copyAfterSteps() } label: {
+                        Label(model.afterCopied ? "Copied" : "Copy steps", systemImage: model.afterCopied ? "checkmark" : "doc.on.doc")
+                    }
+                    .buttonStyle(HeedButton(compact: true))
+                    .help("Copy these recovery steps so you can save or share them")
+                }
                 Text(help?.intro ?? "").font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                 ForEach(help?.groups ?? []) { g in
                     VStack(alignment: .leading, spacing: 5) {

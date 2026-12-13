@@ -200,6 +200,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 @media (prefers-reduced-motion:reduce){.notice li,.logo path{animation:none!important}}
 /* Printable Family Safety Card */
 .family-card-cta{margin-top:28px;padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--card);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.pattern-card{margin-top:14px;border-color:rgba(77,124,255,.45)!important;background:rgba(77,124,255,.10)!important}
+.pattern-card h3{color:var(--ink)}
 .family-card-cta h2{margin:0 0 4px;font-size:17px}
 .family-card-cta p{margin:0;color:var(--muted);font-size:13.5px;max-width:58ch}
 .print-only{display:none}

@@ -102,11 +102,25 @@ struct ClueCard: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(block.title).font(.system(size: 13.5 + big, weight: .semibold))
                 if let ph = block.phrases, !ph.isEmpty {
-                    Text("Your words: " + ph.map { "“" + $0 + "”" }.joined(separator: ", ")).font(.system(size: 12.5 + big, weight: .medium)).foregroundColor(Look.words).fixedSize(horizontal: false, vertical: true)
+                    (Text("Your words: ").foregroundColor(Look.muted) + Text(ph.map { "“" + $0 + "”" }.joined(separator: ", ")).foregroundColor(style.1))
+                        .font(.system(size: 12 + big, weight: .medium))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Text(block.body).font(.system(size: 12.5 + big)).foregroundColor(Look.ink.opacity(0.82)).fixedSize(horizontal: false, vertical: true)
+                Text(block.body).font(.system(size: 12.5 + big)).foregroundColor(Look.ink.opacity(0.84)).fixedSize(horizontal: false, vertical: true)
                 if let learn = block.learn, let url = URL(string: "https://stillsentry.com/learn/#" + learn) {
-                    Link("Learn more", destination: url).font(.system(size: 12, weight: .semibold)).underline().foregroundColor(Look.gold).accessibilityLabel("Learn more about " + block.title)
+                    Link(destination: url) {
+                        HStack(spacing: 4) {
+                            Text("Learn more")
+                            Image(systemName: "arrow.up.right").font(.system(size: 9.5, weight: .semibold))
+                        }
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundColor(Look.ink.opacity(0.9))
+                        .padding(.horizontal, 9).padding(.vertical, 3.5)
+                        .background(Capsule().fill(Color.white.opacity(0.06)))
+                        .overlay(Capsule().stroke(Look.line, lineWidth: 1))
+                    }
+                    .padding(.top, 2)
+                    .accessibilityLabel("Learn more about " + block.title)
                 }
             }
             Spacer(minLength: 0)
@@ -121,18 +135,23 @@ struct ClueCard: View {
 }
 
 struct ExampleCard: View {
-    let icon: String; let title: String; let detail: String; let run: () -> Void
+    let icon: String; let title: String; let detail: String; var tint: Color = Color(red: 0.42, green: 0.58, blue: 1); let run: () -> Void
     @State private var over = false
     var body: some View {
         Button(action: run) {
-            VStack(alignment: .leading, spacing: 6) {
-                Image(systemName: icon).font(.system(size: 14)).foregroundColor(Look.accent).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(tint)
+                    .frame(width: 24, height: 24)
+                    .background(Circle().fill(tint.opacity(0.16)))
+                    .accessibilityHidden(true)
                 Text(title).font(.system(size: 12.5, weight: .semibold)).multilineTextAlignment(.leading).lineLimit(2)
-                Text(detail).font(.system(size: 11)).foregroundColor(Look.muted)
+                Text(detail).font(.system(size: 10.5)).foregroundColor(Look.muted)
             }
-            .padding(12).frame(maxWidth: .infinity, minHeight: 82, alignment: .topLeading).contentShape(Rectangle())
+            .padding(10.5).frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading).contentShape(Rectangle())
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(over ? 0.08 : 0.03)))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Look.line, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(over ? Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.45) : Look.line, lineWidth: 1))
         }
         .buttonStyle(.plain).onHover { over = $0 }.animation(.easeOut(duration: 0.15), value: over)
     }
