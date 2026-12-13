@@ -494,7 +494,7 @@ struct ContentView: View {
                 }
             }
             if (model.redirectsOn || model.domainAgeOn) && model.firstLink != nil {
-                HStack(spacing: 8) {
+                let linkButtons = Group {
                     if model.redirectsOn {
                         Button { model.traceLink() } label: {
                             Label(model.tracing ? "Following redirects…" : "Where does this link go?", systemImage: "arrow.triangle.turn.up.right.diamond")
@@ -511,6 +511,10 @@ struct ContentView: View {
                         .disabled(model.checkingAge)
                         .help("Checks public RDAP registration records to see when this domain was created. Contacts rdap.org only when you press this.")
                     }
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { linkButtons }
+                    VStack(alignment: .leading, spacing: 6) { linkButtons }
                 }
             }
             MoreBelow {

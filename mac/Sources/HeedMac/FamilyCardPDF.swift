@@ -28,45 +28,47 @@ enum FamilyCardPDF {
         let warnBg = NSColor(srgbRed: 0.99, green: 0.96, blue: 0.93, alpha: 1)
         let warnBorder = NSColor(srgbRed: 0.90, green: 0.72, blue: 0.48, alpha: 1)
 
-        func drawText(_ text: String, in rect: CGRect, font: NSFont, color: NSColor = ink, align: NSTextAlignment = .left) {
-            let p = NSMutableParagraphStyle(); p.alignment = align; p.lineSpacing = 3
+        @discardableResult
+        func drawWrapped(_ text: String, x: CGFloat, y: CGFloat, width: CGFloat, font: NSFont, color: NSColor = ink, align: NSTextAlignment = .left) -> CGFloat {
+            let p = NSMutableParagraphStyle(); p.alignment = align; p.lineSpacing = 2.5
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: p]
-            (text as NSString).draw(in: rect, withAttributes: attrs)
+            let measured = (text as NSString).boundingRect(with: CGSize(width: width, height: 400), options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: attrs)
+            let h = ceil(measured.height) + 2
+            (text as NSString).draw(with: CGRect(x: x, y: y, width: width, height: h), options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: attrs)
+            return h
         }
 
-        func fillCard(_ rect: CGRect, fill: NSColor, stroke: NSColor, radius: CGFloat = 12, dashed: Bool = false) {
+        func fillCard(_ rect: CGRect, fill: NSColor, stroke: NSColor, radius: CGFloat = 11, dashed: Bool = false) {
             let path = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
             fill.setFill(); path.fill()
-            stroke.setStroke(); path.lineWidth = 1.2
+            stroke.setStroke(); path.lineWidth = 1.1
             if dashed { path.setLineDash([5, 4], count: 2, phase: 0) }
             path.stroke()
         }
 
-        let m: CGFloat = 46
+        let m: CGFloat = 44
         let w = page.width - m * 2
 
         // Header bar
-        let iconRect = CGRect(x: m, y: 40, width: 38, height: 38)
-        HeedMark.tile(pixels: 128).draw(in: iconRect)
-        drawText("HEED  ·  Family Safety Card", in: CGRect(x: m + 50, y: 40, width: w - 50, height: 26), font: .systemFont(ofSize: 20, weight: .bold))
-        drawText("Pause. Look closer.  ·  Keep this card by your phone or on the fridge.", in: CGRect(x: m + 50, y: 64, width: w - 50, height: 18), font: .systemFont(ofSize: 11, weight: .regular), color: muted)
+        HeedMark.tile(pixels: 128).draw(in: CGRect(x: m, y: 36, width: 38, height: 38))
+        drawWrapped("HEED  ·  Family Safety Card", x: m + 48, y: 36, width: w - 48, font: .systemFont(ofSize: 19, weight: .bold))
+        drawWrapped("Pause. Look closer.  ·  Keep this card by your phone or on the fridge.", x: m + 48, y: 60, width: w - 48, font: .systemFont(ofSize: 10.5), color: muted)
 
-        // Divider
         border.setStroke()
-        let div = NSBezierPath(); div.move(to: NSPoint(x: m, y: 92)); div.line(to: NSPoint(x: m + w, y: 92)); div.lineWidth = 1; div.stroke()
+        let div = NSBezierPath(); div.move(to: NSPoint(x: m, y: 86)); div.line(to: NSPoint(x: m + w, y: 86)); div.lineWidth = 1; div.stroke()
 
         // 1. Family Code Word box
-        let codeRect = CGRect(x: m, y: 108, width: w, height: 102)
+        let codeRect = CGRect(x: m, y: 100, width: w, height: 104)
         fillCard(codeRect, fill: softBg, stroke: accent.withAlphaComponent(0.45), dashed: true)
-        drawText("1. OUR FAMILY CODE WORD", in: CGRect(x: m + 16, y: 120, width: w - 32, height: 18), font: .systemFont(ofSize: 11, weight: .bold), color: accent)
-        drawText("Agree on a word in person. Write it below by hand — never text it or post it online. Change it after using it.", in: CGRect(x: m + 16, y: 138, width: w - 32, height: 22), font: .systemFont(ofSize: 10.5), color: muted)
+        drawWrapped("1. OUR FAMILY CODE WORD", x: m + 16, y: 112, width: w - 32, font: .systemFont(ofSize: 10.5, weight: .bold), color: accent)
+        drawWrapped("Agree on a word in person. Write it below by hand — never text it or post it online. Change it after using it.", x: m + 16, y: 129, width: w - 32, font: .systemFont(ofSize: 10), color: muted)
         let writeLine = NSBezierPath()
-        writeLine.move(to: NSPoint(x: m + 16, y: 188)); writeLine.line(to: NSPoint(x: m + w - 16, y: 188))
+        writeLine.move(to: NSPoint(x: m + 16, y: 180)); writeLine.line(to: NSPoint(x: m + w - 16, y: 180))
         border.setStroke(); writeLine.lineWidth = 1.2; writeLine.stroke()
-        drawText("Code word (write by hand):", in: CGRect(x: m + 16, y: 192, width: 220, height: 14), font: .systemFont(ofSize: 9.5), color: muted)
+        drawWrapped("Code word (write by hand):", x: m + 16, y: 184, width: 260, font: .systemFont(ofSize: 9), color: muted)
 
         // 2. Trusted Callback Numbers
-        drawText("2. TRUSTED CALLBACK NUMBERS (USE THESE, NEVER A NUMBER FROM A CALL OR TEXT)", in: CGRect(x: m, y: 228, width: w, height: 18), font: .systemFont(ofSize: 11, weight: .bold), color: accent)
+        drawWrapped("2. TRUSTED CALLBACK NUMBERS (USE THESE, NEVER A NUMBER FROM A CALL OR TEXT)", x: m, y: 218, width: w, font: .systemFont(ofSize: 10, weight: .bold), color: accent)
         let labels = [
             "Family member / partner:",
             "Backup family / trusted friend:",
@@ -75,47 +77,49 @@ enum FamilyCardPDF {
             "Local police (non-emergency):",
             "IT / workplace / doctor:"
         ]
-        let colW = (w - 16) / 2
+        let colW = (w - 14) / 2
         for (idx, label) in labels.enumerated() {
             let col = CGFloat(idx % 2)
             let row = CGFloat(idx / 2)
-            let x = m + col * (colW + 16)
-            let y = 252 + row * 56
-            fillCard(CGRect(x: x, y: y, width: colW, height: 46), fill: .white, stroke: border, radius: 8)
-            drawText(label, in: CGRect(x: x + 10, y: y + 6, width: colW - 20, height: 16), font: .systemFont(ofSize: 10, weight: .semibold), color: muted)
+            let x = m + col * (colW + 14)
+            let y = 238 + row * 50
+            fillCard(CGRect(x: x, y: y, width: colW, height: 42), fill: .white, stroke: border, radius: 8)
+            drawWrapped(label, x: x + 10, y: y + 6, width: colW - 20, font: .systemFont(ofSize: 9.5, weight: .semibold), color: muted)
         }
 
         // 3. Pause Before You Act
-        let pauseRect = CGRect(x: m, y: 432, width: w, height: 122)
+        let pauseRect = CGRect(x: m, y: 398, width: w, height: 122)
         fillCard(pauseRect, fill: warnBg, stroke: warnBorder)
-        drawText("3. IF SOMEONE RUSHES YOU FOR MONEY, CODES, OR REMOTE ACCESS", in: CGRect(x: m + 16, y: 444, width: w - 32, height: 18), font: .systemFont(ofSize: 11, weight: .bold), color: NSColor(srgbRed: 0.56, green: 0.31, blue: 0.04, alpha: 1))
+        drawWrapped("3. IF SOMEONE RUSHES YOU FOR MONEY, CODES, OR REMOTE ACCESS", x: m + 16, y: 410, width: w - 32, font: .systemFont(ofSize: 10.5, weight: .bold), color: NSColor(srgbRed: 0.56, green: 0.31, blue: 0.04, alpha: 1))
         let steps = [
-            "1. Pause and hang up.  Real banks, family, and agencies never mind if you say “I’ll call you right back.”",
-            "2. Go to the source.  Call the saved number above, or type the company’s official address yourself.",
+            "1. Pause and hang up. Real banks, family, and agencies never mind if you say “I’ll call you right back.”",
+            "2. Go to the source. Call a saved number above, or type the company’s official website yourself.",
             "3. Never read back 6-digit codes, share passwords, or pay with gift cards, crypto, or wire transfers.",
-            "4. Ask someone you trust first.  People who care about you will be glad you checked."
+            "4. Ask someone you trust first. People who care about you will be glad you checked."
         ]
-        for (i, s) in steps.enumerated() {
-            drawText(s, in: CGRect(x: m + 16, y: 466 + CGFloat(i) * 20, width: w - 32, height: 20), font: .systemFont(ofSize: 10.5), color: ink)
+        var sy: CGFloat = 430
+        for s in steps {
+            sy += drawWrapped(s, x: m + 16, y: sy, width: w - 32, font: .systemFont(ofSize: 10), color: ink) + 4
         }
 
         // 4. Already Clicked or Paid
-        let afterRect = CGRect(x: m, y: 572, width: w, height: 146)
+        let afterRect = CGRect(x: m, y: 536, width: w, height: 176)
         fillCard(afterRect, fill: .white, stroke: border)
-        drawText("4. ALREADY CLICKED, PAID, OR SHARED A CODE? ACT CALMLY AND QUICKLY", in: CGRect(x: m + 16, y: 584, width: w - 32, height: 18), font: .systemFont(ofSize: 11, weight: .bold), color: accent)
+        drawWrapped("4. ALREADY CLICKED, PAID, OR SHARED A CODE? ACT CALMLY AND QUICKLY", x: m + 16, y: 548, width: w - 32, font: .systemFont(ofSize: 10.5, weight: .bold), color: accent)
         let afterSteps = [
-            "• Sent money or gift cards: Call your bank using the number on your card right away. Keep receipts and messages.",
+            "• Sent money or gift cards: Call your bank right away using the number on your card. Keep receipts and messages.",
             "• Shared a password or code: Change it now on the real site (from a trusted device) and turn on two-step sign-in.",
             "• Let someone onto your computer: Disconnect from Wi-Fi/internet, stop the remote app, and run updates.",
-            "• Report it (US): reportfraud.ftc.gov  ·  Identity theft recovery: identitytheft.gov  ·  Free guides: stillsentry.com/learn/"
+            "• Report (US): reportfraud.ftc.gov  ·  Recovery: identitytheft.gov  ·  Free guides: stillsentry.com/learn/"
         ]
-        for (i, s) in afterSteps.enumerated() {
-            drawText(s, in: CGRect(x: m + 16, y: 606 + CGFloat(i) * 26, width: w - 32, height: 26), font: .systemFont(ofSize: 10.5), color: ink)
+        var ay: CGFloat = 568
+        for s in afterSteps {
+            ay += drawWrapped(s, x: m + 16, y: ay, width: w - 32, font: .systemFont(ofSize: 10), color: ink) + 6
         }
 
         // Footer
-        drawText("Made with Heed by StillSentry (stillsentry.com)  ·  Nothing here was saved or sent. General tips, not legal or financial advice.",
-                 in: CGRect(x: m, y: 742, width: w, height: 20), font: .systemFont(ofSize: 9.5), color: muted, align: .center)
+        drawWrapped("Made with Heed by StillSentry (stillsentry.com)  ·  Nothing here was saved or sent. General tips, not legal or financial advice.",
+                    x: m, y: 734, width: w, font: .systemFont(ofSize: 9), color: muted, align: .center)
 
         NSGraphicsContext.restoreGraphicsState()
         ctx.endPDFPage()

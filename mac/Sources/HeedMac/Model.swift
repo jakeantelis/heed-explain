@@ -62,6 +62,14 @@ final class Model: ObservableObject {
     private var listener: (any SpeechListener)?
     private var operationToken = 0
     private var lastCheckedText: String?
+    /// Advances the async cancellation token and clears any superseded in-flight link/age/busy state.
+    private func nextOperation(busy: Bool = false) -> Int {
+        operationToken += 1
+        self.busy = busy
+        self.tracing = false
+        self.checkingAge = false
+        return operationToken
+    }
     var pickerOpen = false
     let engine = Engine()
     func worthANudge(_ text: String) -> Bool { engine?.nudge(text) ?? false }
@@ -87,9 +95,9 @@ final class Model: ObservableObject {
         if let files = NSPasteboard.general.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], let file = files.first {
             checkAnything(url: file); return
         }
-        if let s = NSPasteboard.general.string(forType: .string), !s.isEmpty { operationToken += 1; busy = false; text = s; check(); announce(outcome?.headline ?? "Checked. Nothing stood out."); return }
+        if let s = NSPasteboard.general.string(forType: .string), !s.isEmpty { _ = nextOperation(); text = s; check(); announce(outcome?.headline ?? "Checked. Nothing stood out."); return }
         if let image = NSImage(pasteboard: NSPasteboard.general) { checkPicture(image); return }
-        operationToken += 1; busy = false; text = ""; check()
+        _ = nextOperation(); text = ""; check()
         note = "There is nothing copied that Heed can read."
     }
 
@@ -115,8 +123,8 @@ final class Model: ObservableObject {
     }
 
     func checkPicture(_ image: NSImage, sourceURL: URL? = nil) {
-        operationToken += 1; let op = operationToken
-        busy = true; note = "Reading the picture on this Mac…"
+        let op = nextOperation(busy: true)
+        note = "Reading the picture on this Mac…"
         DispatchQueue.global(qos: .userInitiated).async {
             let reading = PictureReader.read(image)
             let details = sourceURL.flatMap { PictureReader.readPhotoDetails(url: $0) }
@@ -243,8 +251,8 @@ final class Model: ObservableObject {
 
     /// Reads a shell/AppleScript file (.command, .sh, .scpt, .applescript) as plain text (never running it) and explains its commands.
     func checkScriptFile(url: URL) {
-        operationToken += 1; let op = operationToken
-        busy = true; showingFile = true; lastCheckedText = nil; text = ""; outcome = nil
+        let op = nextOperation(busy: true)
+        showingFile = true; lastCheckedText = nil; text = ""; outcome = nil
         note = "Reading script " + url.lastPathComponent + " as plain text on this Mac…"
         let checker = self.engine
         let ext = url.pathExtension.lowercased()
@@ -322,8 +330,8 @@ final class Model: ObservableObject {
     }
 
     func checkMobileConfig(url: URL) {
-        operationToken += 1; let op = operationToken
-        busy = true; showingFile = true; lastCheckedText = nil; text = ""; outcome = nil
+        let op = nextOperation(busy: true)
+        showingFile = true; lastCheckedText = nil; text = ""; outcome = nil
         note = "Reading configuration profile " + url.lastPathComponent + " on this Mac…"
         DispatchQueue.global(qos: .userInitiated).async {
             let result = Self.inspectMobileConfig(url: url)
@@ -499,8 +507,8 @@ final class Model: ObservableObject {
     }
 
     func checkPDF(url: URL) {
-        operationToken += 1; let op = operationToken
-        busy = true; showingFile = false; text = ""; outcome = nil
+        let op = nextOperation(busy: true)
+        showingFile = false; text = ""; outcome = nil
         note = "Reading " + url.lastPathComponent + " on this Mac…"
         DispatchQueue.global(qos: .userInitiated).async {
             let reading = PictureReader.readPDF(url: url)
@@ -545,8 +553,8 @@ final class Model: ObservableObject {
     }
 
     func checkTextFile(url: URL) {
-        operationToken += 1; let op = operationToken
-        busy = true; showingFile = false; text = ""; outcome = nil
+        let op = nextOperation(busy: true)
+        showingFile = false; text = ""; outcome = nil
         note = "Reading " + url.lastPathComponent + " on this Mac…"
         DispatchQueue.global(qos: .userInitiated).async {
             let content = Self.readTextFile(url: url)
@@ -567,8 +575,8 @@ final class Model: ObservableObject {
             note = "On-device speech recognition isn’t available on this Mac, so Heed cannot write down voice notes here. The rest of Heed still works."
             return
         }
-        operationToken += 1; let op = operationToken
-        busy = true; showingFile = false; text = ""; outcome = nil
+        let op = nextOperation(busy: true)
+        showingFile = false; text = ""; outcome = nil
         note = "Writing down " + url.lastPathComponent + " on this Mac… this can take a little while."
         Task {
             do {
@@ -603,9 +611,8 @@ final class Model: ObservableObject {
     enum LookTarget { case part, window, whole }
     func lookAtScreen(_ target: LookTarget = .part) {
         if !Access.screen { note = ""; showSetup = true; return }
-        operationToken += 1; let op = operationToken
+        let op = nextOperation(busy: true)
         let path = NSTemporaryDirectory() + "heed-look-" + UUID().uuidString + ".png"
-        busy = true
         switch target {
         case .part: note = "Drag a box around what you want Heed to look at. Press Esc to cancel."
         case .window: note = "Click the window you want Heed to look at (for a browser tab, click the window showing that tab). Press Esc to cancel."
@@ -635,8 +642,8 @@ final class Model: ObservableObject {
 
     /// Looks at a downloaded app, installer or disk image with Apple's own tools. Nothing is opened or run.
     func checkFile(url: URL) {
-        operationToken += 1; let op = operationToken
-        busy = true; copied = false; showingFile = true; text = ""; outcome = nil
+        let op = nextOperation(busy: true)
+        copied = false; showingFile = true; text = ""; outcome = nil
         note = "Looking at " + url.lastPathComponent + " on this Mac…"
         let checker = self.engine
         DispatchQueue.global(qos: .userInitiated).async {
@@ -696,7 +703,7 @@ final class Model: ObservableObject {
     /// Only when you press "How old is this site?" and have switched on RDAP domain-age lookup in Settings -> Extras.
     func checkDomainAge() {
         guard let url = firstLink, !checkingAge else { return }
-        operationToken += 1; let op = operationToken
+        let op = nextOperation()
         checkingAge = true; note = "Checking public registration age (RDAP)…"
         Task {
             let summary = await DomainAgeChecker().lookup(url: url)
@@ -730,7 +737,7 @@ final class Model: ObservableObject {
     /// Only when you press the button and have switched this on in Setup.
     func traceLink() {
         guard let url = firstLink, !tracing else { return }
-        operationToken += 1; let op = operationToken
+        let op = nextOperation()
         tracing = true; note = "Following the link's redirects…"
         Task {
             let stops = await RedirectTracer().trace(url)

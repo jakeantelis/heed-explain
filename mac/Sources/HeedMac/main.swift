@@ -382,6 +382,14 @@ if let i = CommandLine.arguments.firstIndex(of: "--appicon"), i + 1 < CommandLin
     print("wrote app icon"); exit(0)
 }
 
+// `HeedMac --card-pdf file.pdf` writes the printable Family Safety Card PDF directly (useful for QC or printing).
+if let i = CommandLine.arguments.firstIndex(of: "--card-pdf"), i + 1 < CommandLine.arguments.count {
+    _ = NSApplication.shared
+    guard let data = FamilyCardPDF.render() else { print("FAIL: could not render PDF"); exit(1) }
+    try? data.write(to: URL(fileURLWithPath: CommandLine.arguments[i + 1]))
+    print("wrote card pdf"); exit(0)
+}
+
 // `HeedMac --icon file.png` draws the menu-bar icon large, black on white, to check how it reads.
 if let i = CommandLine.arguments.firstIndex(of: "--icon"), i + 1 < CommandLine.arguments.count {
     _ = NSApplication.shared
