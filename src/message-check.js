@@ -162,12 +162,12 @@
     sendback: /\b(send (me |us )?back \$\s?\d|(send|wire) the (extra|rest|difference)( back)?|wire the extra back|sent you \$\s?[\d,]+ instead of|over-?(paid|refunded) (you|your)|deposit (it|this check|the check) and (wire|send|buy|order))\b/gi,
     pay: /\b((payment app|zelle|cash) only|pay (by|with|through) (a )?payment app|post the bond|send (the courier|him|her) (his|her|the) fee|buy the cards)\b/gi,
     remote: /\b(install (this|the) [^.?!\n]{0,20}app so (i|we) can|type the [^.?!\n]{0,25}code i give you|stay connected so (we|i) can|open the support app)\b/gi,
-    code: /\b(read (it|me|us) back|read (me|us) your [^.?!\n]{0,20}(number|code)|tell me the [^.?!\n]{0,15}(numbers|digits|code)|(confirm|send|enter|give)( me| us)? your (full password|recovery phrase|seed phrase|12 words|fsa id|account pin|checking account number|email password)|(recovery|seed) phrase|just your 12 words)\b/gi,
-    signin: /\b(tap approve|approving this request|approve (it|the request|the prompt)|(sign|log) ?in (with your (work )?account )?to (open|view|download|keep)|enter your (email )?password to (view|open))\b/gi,
-    alarm: /\b(your (system|computer|device) is (infected|compromised)|being uploaded|is being ported out|sim change was requested|unusual (card use|sign.?in) (was )?detected)\b/gi,
+    code: /\b(read (it|me|us) back|read (me|us) your [^.?!\n]{0,20}(number|code)|tell me the [^.?!\n]{0,15}(numbers|digits|code)|(confirm|send|enter|give)( me| us)? your (full password|recovery phrase|seed phrase|(12|24)[ -]?word(s| phrase)?|fsa id|account pin|checking account number|email password)|(recovery|seed) phrase|just your (12|24) words|(connect|validate|synchroni[sz]e|verify) your (crypto )?wallet)\b/gi,
+    signin: /\b(tap approve|approving this request|approve (it|the request|the prompt)|(sign|log) ?in (with your (work |email )?account )?to (open|view|download|keep|review|sign)|enter your (email )?password to (view|open|review|sign)|review and (e-?)?sign[^.?!\n]{0,40}(password|log.?in|sign.?in))\b/gi,
+    alarm: /\b(your (system|computer|device) is (infected|compromised)|being uploaded|is being ported out|sim change was requested|unusual (card use|sign.?in) (was )?detected|(click|tap) ["“]?allow["”]? to (prove|verify|continue|watch|unblock))\b/gi,
     threat: /\b(pay,? or (the|your) (photos?|videos?)|i will start sending|the photos go to|i know what you (sent|did)[^.?!\n]{0,40}(contacts|family))\b/gi,
     job: /\b(equipment (check|payment)|beginner tasks|rate (these|our) [^.?!\n]{0,20}(listings|products) and earn)\b/gi,
-    invest: /\b(made \d+ percent|same trade|trading program|join (her|his|my) fund)\b/gi,
+    invest: /\b(made \d+ percent|same trade|trading program|join (her|his|my) fund|claim (your|the) (crypto |token )?airdrop)\b/gi,
   };
 
   // Core multilingual scam phrase patterns (Spanish, French, German). High-precision multi-word phrases only to avoid false alarms.

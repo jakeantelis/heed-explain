@@ -573,6 +573,7 @@
   });
   for (const t of document.querySelectorAll('.tab')) t.addEventListener('click', () => { setMode(t.dataset.mode, true); if (input.value.trim()) showText(); input.focus(); });
   $('clear').addEventListener('click', () => { input.value = ''; manual = false; setMode('message'); reset(); result.hidden = true; last = null; input.focus(); });
+  input.addEventListener('keydown', e => { if (e.key === 'Escape' && input.value) { $('clear').click(); } });
 
   // Files: choose, drop, or paste.
   const pick = $('pick'), fileInput = $('file'), zone = $('dropzone');

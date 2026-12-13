@@ -72,7 +72,14 @@
     const hops = (h.received || []).length; if (hops) out.facts.push(['Passed through', hops + (hops === 1 ? ' mail server' : ' mail servers')]);
     const note = (s, flag) => { out.notes.push(s); if (flag) out.flagged++; };
 
-    if (fd && rpd && fd !== rpd && !rpd.endsWith('.' + fd) && !fd.endsWith('.' + rpd)) note('Replies would go to a different address (' + rp + ') than the one it came from (' + fa + '). Some real services do this, and it is also a way to collect replies somewhere else.', true);
+    const FREE_MAIL = new Set(['gmail.com', 'googlemail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'live.com', 'aol.com', 'icloud.com', 'me.com', 'proton.me', 'protonmail.com', 'gmx.com', 'mail.com']);
+    if (fd && rpd && fd !== rpd && !rpd.endsWith('.' + fd) && !fd.endsWith('.' + rpd)) {
+      if (!FREE_MAIL.has(fd) && FREE_MAIL.has(rpd)) {
+        note('Replies would go to a free webmail address (' + rp + ') even though the message came from ' + fd + ' — a common pattern in invoice and boss impersonation.', true);
+      } else {
+        note('Replies would go to a different address (' + rp + ') than the one it came from (' + fa + '). Some real services do this, and it is also a way to collect replies somewhere else.', true);
+      }
+    }
     if (fn && /[\w-]+\.[a-z]{2,}|@/i.test(fn)) {
       const shown = (/[\w.+-]+@[\w.-]+|[\w-]+(?:\.[\w-]+)+/.exec(fn) || [''])[0].toLowerCase();
       const shownDom = shown.replace(/^.*@/, '');

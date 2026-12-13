@@ -134,8 +134,11 @@
       }
     }
     if (item.site !== host && !item.lookalike && !SHORTENERS.has(host) && !numeric && !tunnel && !freeHost) item.notes.push('The website really belongs to ' + item.site + '. Everything in front of that is just a name its owner picked, and it can say anything, even the name of a company you know.');
+    if (host === 'wa.me' || host === 't.me' || (host === 'api.whatsapp.com' && /^\/send\b/i.test(url.pathname || ''))) {
+      item.notes.push('This link opens a direct chat in WhatsApp or Telegram. Scammers often try to move conversations onto private messaging apps away from the original site.');
+    }
     if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(raw)) item.notes.push('It contains invisible or control characters, which can make it read differently from how it looks.');
-    item.flagged = item.notes.length > 0 && item.notes.some(n => !n.startsWith('The website really belongs'));
+    item.flagged = item.notes.length > 0 && item.notes.some(n => !n.startsWith('The website really belongs') && !n.startsWith('This link opens a direct chat'));
     if (!item.notes.length) item.notes.push('Heed did not spot a pattern it knows. That does not mean the link is all right to open.');
     return item;
   }

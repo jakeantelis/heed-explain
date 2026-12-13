@@ -296,5 +296,10 @@ console.log('PASS: after-help for people who already clicked, paid or shared som
   assert.equal(quietSite.flagged, false, 'ordinary free-host portfolio must stay quiet');
   const brandInPath = checkMessage('Please review https://sites.google.com/view/usps-redelivery-check');
   assert.ok(brandInPath.links[0].flagged && /USPS/.test(brandInPath.links[0].notes.join(' ')), 'brand impersonation in URL path should be flagged');
-  console.log('PASS: sublink redirect unwrapping, tunnel links, free-hosting phishing, and brand-in-path checks');
+  assert.ok(checkMessage('Connect your wallet to claim your crypto airdrop using your 24-word recovery phrase.').matches.length >= 2, 'wallet drainer should be flagged');
+  assert.ok(checkMessage('Click Allow to prove you are not a robot and continue watching.').matches.length >= 1, 'fake browser notification prompt should be flagged');
+  assert.match(link('https://wa.me/15550100').notes.join(' '), /WhatsApp or Telegram/);
+  const freeReply = require('../src/header-check.js').checkHeaders('From: Billing <billing@acme-corp.example>\r\nReply-To: acme.billing99@gmail.com\r\nReceived: by mail.example\r\nAuthentication-Results: spf=pass\r\n');
+  assert.match(freeReply.notes.join(' '), /free webmail address/);
+  console.log('PASS: sublink redirect unwrapping, tunnel links, free-hosting phishing, wallet/notification lures, and brand-in-path checks');
 }

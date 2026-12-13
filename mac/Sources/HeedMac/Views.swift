@@ -183,21 +183,38 @@ struct ContentView: View {
     }
 
     private var helpBubble: some View {
-        bubble {
+        let items: [(String, String, String, () -> Void)] = [
+            ("doc.on.clipboard", "Check what you copied", "Message, link, phone number, command, or copied file (⌃⌥H)", { model.showHelp = false; model.checkClipboard() }),
+            ("folder", "Check a file without opening it", "Picture, PDF, email, Office doc, script, Apple profile, zip, or download", { model.showHelp = false; model.chooseFile() }),
+            ("viewfinder", "Look at part of your screen", "Drag a box around a message, QR code, or pop-up (⇧⌘S)", { model.showHelp = false; model.lookAtScreen(.part) }),
+            ("mic.fill", "Listen live to a call or voicemail", "Put your phone on speaker — see live sound bars on this Mac (⌘L)", { model.showHelp = false; model.toggleListening() }),
+            ("gearshape", "Open Settings & optional helpers", "Watch Downloads, speech language, Auto-clear, and shortcuts (⌘,)", { model.showHelp = false; NotificationCenter.default.post(name: .heedOpenSettings, object: nil) }),
+        ]
+        return bubble {
             VStack(alignment: .leading, spacing: 7) {
-                Text("Here’s what I can look at").font(.system(size: 14, weight: .semibold))
-                ForEach([("text.bubble", "A message, link, phone number or Terminal command: type or paste it below."),
-                         ("paperclip", "A picture, PDF, email, Office doc, script, Apple profile, voice note, zip or download: drop it on the window or Dock icon."),
-                         ("viewfinder", "Something on your screen: use Area, Window or Screen."),
-                         ("mic", "A call or voicemail: press Listen (with a live sound-level meter)."),
-                         ("keyboard", "From any app: copy it, then press Control-Option-H. Use Pin to keep Heed on top, or Settings for optional Watch Downloads and Auto-clear.")], id: \.1) { icon, text in
-                    HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: icon).font(.system(size: 12)).foregroundColor(Look.accent).frame(width: 18)
-                        Text(text).font(.system(size: 12.5)).fixedSize(horizontal: false, vertical: true)
-                    }.accessibilityElement(children: .combine)
+                Text("What Heed can do — tap any to try").font(.system(size: 13.5, weight: .semibold))
+                ForEach(items, id: \.1) { icon, title, detail, run in
+                    Button(action: run) {
+                        HStack(spacing: 9) {
+                            Image(systemName: icon).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(red: 0.42, green: 0.58, blue: 1)).frame(width: 22, height: 22).background(Circle().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.16))).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(title).font(.system(size: 12.5, weight: .semibold)).foregroundColor(Look.ink)
+                                Text(detail).font(.system(size: 11)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 4)
+                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundColor(Look.muted.opacity(0.7)).accessibilityHidden(true)
+                        }
+                        .padding(.horizontal, 8).padding(.vertical, 6).contentShape(Rectangle())
+                        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.white.opacity(0.03)))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
                 }
-                Text("I give clues, never a verdict, and everything stays on this Mac.").font(.system(size: 11.5)).foregroundColor(Look.muted)
-                Button("Back") { model.showHelp = false }.buttonStyle(HeedButton(compact: true)).keyboardShortcut(.escape, modifiers: [])
+                HStack {
+                    Text("Clues, never a verdict · 100% on this Mac.").font(.system(size: 11)).foregroundColor(Look.muted)
+                    Spacer()
+                    Button("Back") { model.showHelp = false }.buttonStyle(HeedButton(compact: true)).keyboardShortcut(.escape, modifiers: [])
+                }
             }
         }
     }
@@ -544,6 +561,14 @@ struct ContentView: View {
                             }.buttonStyle(HeedButton(compact: true))
                             Button { model.showAfter = true; model.showPrivacy = false; model.showSetup = false } label: {
                                 Label("Already clicked?", systemImage: "exclamationmark.circle")
+                            }.buttonStyle(HeedButton(compact: true))
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.top, 2)
+                    } else if (out.headline ?? "").lowercased().hasPrefix("nothing stood out") {
+                        HStack(spacing: 8) {
+                            Button { model.copyAskNote() } label: {
+                                Label(model.askCopied ? "Note copied" : "Still unsure? Ask someone you trust", systemImage: model.askCopied ? "checkmark" : "person.2")
                             }.buttonStyle(HeedButton(compact: true))
                             Spacer(minLength: 0)
                         }

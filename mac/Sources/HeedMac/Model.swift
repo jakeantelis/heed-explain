@@ -237,6 +237,14 @@ final class Model: ObservableObject {
     /// Pictures, PDFs, Office docs, emails, shortcuts, HTML pages, calendar invites, scripts, profiles, voice notes, zips, apps, disk images and installers are all read on this Mac without opening or running them.
     func checkAnything(url: URL) {
         let ext = url.pathExtension.lowercased()
+        var isDir: ObjCBool = false
+        if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue, !["app", "pkg", "mpkg", "bundle", "prefpane"].contains(ext) {
+            _ = nextOperation()
+            showingFile = false; text = ""; outcome = nil; showSetup = false; showAfter = false; showPrivacy = false; showHelp = false
+            note = "That’s a folder (“" + url.lastPathComponent + "”). Drop a single file from inside it — like a PDF, screenshot, email, zip, or installer — and Heed will inspect it without opening it."
+            announce(note)
+            return
+        }
         if ["png", "jpg", "jpeg", "heic", "gif", "tiff", "tif", "bmp", "webp"].contains(ext) { checkPicture(url: url) }
         else if ext == "pdf" { checkPDF(url: url) }
         else if ["webloc", "url"].contains(ext) { checkWebShortcut(url: url) }
