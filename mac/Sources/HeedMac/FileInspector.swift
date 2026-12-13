@@ -66,7 +66,14 @@ enum FileInspector {
                 urls = list.filter { !$0.isEmpty }
             }
         }
-        let q = run("/usr/bin/xattr", ["-p", "com.apple.quarantine", path], timeout: 8).trimmingCharacters(in: .whitespacesAndNewlines)
+        var q = ""
+        let qSize = getxattr(path, "com.apple.quarantine", nil, 0, 0, 0)
+        if qSize > 0 {
+            var qBuf = [UInt8](repeating: 0, count: qSize)
+            if getxattr(path, "com.apple.quarantine", &qBuf, qSize, 0, 0) == qSize {
+                q = String(decoding: qBuf, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        }
         let parts = q.split(separator: ";", omittingEmptySubsequences: false).map(String.init)
         var app: String?, when: Date?
         if parts.count >= 3 {
@@ -74,6 +81,27 @@ enum FileInspector {
             if let secs = UInt64(parts[1], radix: 16) { when = Date(timeIntervalSince1970: TimeInterval(secs)) }
         }
         return (urls, app, when)
+    }
+
+    private static let decoyDocExts: Set<String> = ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "rtf", "csv", "jpg", "jpeg", "png", "gif", "heic", "webp", "mp3", "mp4", "mov", "wav"]
+    private static let activeEndExts: Set<String> = ["command", "sh", "zsh", "bash", "scpt", "applescript", "html", "htm", "svg", "mobileconfig", "webloc", "url", "app", "dmg", "pkg", "mpkg", "exe", "scr", "bat", "cmd", "js", "vbs", "hta", "msi", "jar", "apk", "lnk"]
+
+    /// Shared filename-level warnings (invisible/BiDi spoofing and double extensions like Invoice.pdf.command) for all file types.
+    static func filenameWarnings(for url: URL, skipHidden: Bool = false) -> [Block] {
+        var out: [Block] = []
+        if !skipHidden && hidesCharacters(url.path) {
+            out.append(Block(title: "Hidden characters in the name", body: "The name or folder contains invisible characters, which can be used to disguise what a file is.", learn: nil))
+        }
+        let name = url.lastPathComponent
+        let segs = name.split(separator: ".", omittingEmptySubsequences: true).map { String($0).lowercased() }
+        if segs.count >= 3 {
+            let last = segs[segs.count - 1]
+            let prev = segs[segs.count - 2]
+            if activeEndExts.contains(last) && decoyDocExts.contains(prev) {
+                out.append(Block(title: "File name looks like a document, but isn’t", body: "“\(name)” ends in .\(last), not .\(prev). Putting a document ending before a script, app, or web-file ending is a classic disguise.", learn: nil))
+            }
+        }
+        return out
     }
 
     /// `addressCheck` runs the shared link check on the download address (supplied by the app so this file stays on its own).
@@ -108,6 +136,7 @@ enum FileInspector {
         }
 
         let hiddenName = hidesCharacters(path)
+        let doubleExtWarnings = filenameWarnings(for: url, skipHidden: true)
         var zip: ZipOutcome?
         if !isDir.boolValue, !signable.contains(ext), (zipBacked.contains(ext) || looksLikeZip(url)), let part = zipTail(url) {
             zip = zipCheck?(part.tail, part.size)
@@ -117,12 +146,15 @@ enum FileInspector {
             if hiddenName {
                 add("Hidden characters in the name", "The name or folder contains invisible characters, which can be used to disguise what a file is.", true)
             }
+            for w in doubleExtWarnings { add(w.title, w.body, true) }
             for fact in zip.facts where fact.count == 2 && fact[0] != "Kind of file" { add(fact[0], fact[1], false) }
             for note in zip.notes { add("What to notice", note, false) }
             flagged += zip.flagged
         } else if signable.contains(ext) && hiddenName {
             add("Hidden characters in the name", "The name or folder contains invisible characters, which can be used to disguise what a file is. Heed did not ask macOS about its signature.", true)
+            for w in doubleExtWarnings { add(w.title, w.body, true) }
         } else if signable.contains(ext) {
+            for w in doubleExtWarnings { add(w.title, w.body, true) }
             if ext == "pkg" || ext == "mpkg" {
                 inspectInstaller(path, add: add)
             } else {
@@ -132,6 +164,7 @@ enum FileInspector {
             if hiddenName {
                 add("Hidden characters in the name", "The name or folder contains invisible characters, which can be used to disguise what a file is.", true)
             }
+            for w in doubleExtWarnings { add(w.title, w.body, true) }
             add("Kind of file", isDir.boolValue
                 ? "This is a folder or bundle Heed does not know how to read. It only shows where it came from, below."
                 : "Heed does not read inside this kind of file " + (ext.isEmpty ? "(no extension)" : "(." + ext + ")") + ". Pictures, PDFs, Office documents, emails, web shortcuts, HTML pages, calendar invites, voice notes, zips, apps, disk images (.dmg) and installers (.pkg) can be checked. It only shows where the file came from, below.", false)

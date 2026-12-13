@@ -76,11 +76,12 @@ struct ClueCard: View {
         let blue = Color(red: 0.42, green: 0.58, blue: 1), amber = Color(red: 0.95, green: 0.72, blue: 0.32), rose = Color(red: 0.94, green: 0.50, blue: 0.55), teal = Color(red: 0.35, green: 0.78, blue: 0.74)
         if isPattern { return ("lightbulb.fill", blue) }
         if t.hasPrefix("pause") { return ("hand.raised.fill", teal) }
+        if t.hasPrefix("http://") || t.hasPrefix("https://") || t.hasPrefix("hxxp://") || t.hasPrefix("hxxps://") || t.contains("download address") || (t.contains(".") && !t.contains(" ") && !t.hasPrefix("1.") && !t.hasPrefix("2.")) { return ("link", blue) }
         if t.contains("signed by apple") || t.contains("nothing changed") || t.contains("apple checked") || t.contains("app store") { return ("checkmark.shield.fill", teal) }
         if t.contains("location stored") { return ("location.fill", rose) }
         if t.contains("editing or creation") { return ("wand.and.stars", amber) }
         if t.contains("stored picture") { return ("camera.fill", blue) }
-        if t.contains("password form") || t.contains("embedded script") || t.contains("double-clicking") || t.contains("trusted certificate") || t.contains("remote management") { return ("exclamationmark.shield.fill", rose) }
+        if t.contains("password form") || t.contains("embedded script") || t.contains("double-clicking") || t.contains("trusted certificate") || t.contains("remote management") || t.contains("looks like a document") { return ("exclamationmark.shield.fill", rose) }
         if t.contains("configuration profile") || t.contains("changes your network") || t.contains("changes mac settings") { return ("gearshape.2.fill", amber) }
         if t.contains("hidden") { return ("eye.slash.fill", rose) }
         if t.contains("rejects") || t.contains("changed after") || t.contains("not signed") || t.contains("no one in particular") || t.contains("certificate") || t.contains("reach outside") || t.contains("disguised") || t.contains("look like something else") { return ("exclamationmark.shield.fill", rose) }
@@ -93,7 +94,6 @@ struct ClueCard: View {
         if t.contains("code") || t.contains("password") || t.contains("sign-in") { return ("key.fill", rose) }
         if t.contains("trouble") || t.contains("someone") || t.contains("authority") || t.contains("stranger") { return ("person.fill.questionmark", amber) }
         if t.contains("conversation") || t.contains("call") || t.contains("number") { return ("phone.fill", blue) }
-        if t.contains("download address") || (t.contains(".") && !t.contains(" ")) || t.hasPrefix("http") { return ("link", blue) }
         return ("magnifyingglass", blue)
     }
     var body: some View {
@@ -107,7 +107,7 @@ struct ClueCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(block.body).font(.system(size: 12.5 + big)).foregroundColor(Look.ink.opacity(0.84)).fixedSize(horizontal: false, vertical: true)
-                if block.title.lowercased().contains("take over the conversation") || block.title.lowercased().contains("about the number") {
+                if block.title.lowercased().contains("take over the conversation") || block.title.lowercased().hasPrefix("the number ") || block.title.lowercased().contains("about the number") {
                     HStack(spacing: 6) {
                         Image(systemName: "phone.down.fill").font(.system(size: 10.5, weight: .semibold)).foregroundColor(Color(red: 0.95, green: 0.72, blue: 0.32)).accessibilityHidden(true)
                         Text("Use a number on your card or in your contacts — not the one in this message.")

@@ -184,6 +184,7 @@ final class Model: ObservableObject {
     }
 
     private func beginListening(call: Bool = false) {
+        stopReadAloud()
         let live = SpeechEngine.make(localeId: speechLocaleId)
         live.onText = { [weak self] words in
             guard let self = self, self.listening else { return }
@@ -300,10 +301,11 @@ final class Model: ObservableObject {
         DispatchQueue.global(qos: .userInitiated).async {
             let raw = Self.readTextFile(url: url, limit: 20_000)
             let cmdOut = raw.flatMap { checker?.run($0, forced: "command") }
+            let nameWarns = FileInspector.filenameWarnings(for: url)
             DispatchQueue.main.async {
                 guard self.operationToken == op else { return }
                 self.busy = false
-                var blocks: [Block] = []
+                var blocks: [Block] = nameWarns
                 if ["command", "scpt", "applescript"].contains(ext) {
                     blocks.append(Block(title: "Double-clicking this file runs commands", body: "A ." + ext + " file is a script. Opening it can run commands on your Mac right away without asking. Only open scripts you wrote or clearly expect."))
                 }
@@ -311,7 +313,12 @@ final class Model: ObservableObject {
                 if blocks.isEmpty {
                     blocks.append(Block(title: "Could not read script text", body: "This file may be compiled or empty. Do not open scripts you did not expect."))
                 }
-                let headline = (cmdOut?.headline?.contains("be careful") == true) ? cmdOut!.headline! : "One thing worth a second look"
+                let headline: String
+                if cmdOut?.headline?.contains("be careful") == true { headline = cmdOut!.headline! }
+                else {
+                    let count = max(1, nameWarns.count + (["command", "scpt", "applescript"].contains(ext) ? 1 : 0))
+                    headline = count == 1 ? "One thing worth a second look" : "\(count) things worth a second look"
+                }
                 let limits = "Heed read this script as plain text without running it. Finding nothing does not mean it is safe to run."
                 let summary = "Heed looked at " + url.lastPathComponent + ":\n" + blocks.map { "- " + $0.title + ": " + $0.body }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
                 self.showSetup = false; self.showAfter = false; self.showPrivacy = false; self.showHelp = false
@@ -342,8 +349,8 @@ final class Model: ObservableObject {
         guard let dict = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any] else {
             return Outcome(empty: false, mode: "file", headline: "One thing worth a second look", blocks: [Block(title: "Configuration profile (could not read contents)", body: "A .mobileconfig file can change system settings, network routing, or trusted certificates on your Mac. Do not install it unless your workplace or school asked you to.")], limits: limits, summary: nil)
         }
-        var blocks: [Block] = []
-        var flagged = 0
+        var blocks: [Block] = FileInspector.filenameWarnings(for: url)
+        var flagged = blocks.count
         let display = (dict["PayloadDisplayName"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
         let org = (dict["PayloadOrganization"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
         var info: [String] = []
@@ -410,9 +417,10 @@ final class Model: ObservableObject {
     }
 
     func checkWebShortcut(url: URL) {
-        operationToken += 1; let op = operationToken
-        busy = true; showingFile = false; text = ""; outcome = nil
+        let op = nextOperation(busy: true)
+        showingFile = false; text = ""; outcome = nil
         note = "Reading shortcut " + url.lastPathComponent + " on this Mac…"
+        let nameWarns = FileInspector.filenameWarnings(for: url)
         DispatchQueue.global(qos: .userInitiated).async {
             let target = Self.readWebShortcut(url: url)
             DispatchQueue.main.async {
@@ -420,7 +428,8 @@ final class Model: ObservableObject {
                 self.busy = false
                 guard let target = target else { self.note = "Heed could not find a web address inside " + url.lastPathComponent + "."; return }
                 self.text = target; self.check()
-                self.note = "This shortcut file (" + url.lastPathComponent + ") points to this address. Heed read it locally and opened nothing."
+                let warnPrefix = nameWarns.isEmpty ? "" : "Notice: " + nameWarns.map(\.title).joined(separator: "; ") + ". "
+                self.note = warnPrefix + "This shortcut file (" + url.lastPathComponent + ") points to this address. Heed read it locally and opened nothing."
                 self.announce(self.outcome?.headline ?? self.note)
             }
         }
@@ -472,12 +481,13 @@ final class Model: ObservableObject {
         DispatchQueue.global(qos: .userInitiated).async {
             let html = Self.readHTMLFile(url: url)
             let base = html.flatMap { $0.text.isEmpty ? nil : checker?.run($0.text) }
+            let nameWarns = FileInspector.filenameWarnings(for: url)
             DispatchQueue.main.async {
                 guard self.operationToken == op else { return }
                 self.busy = false
                 guard let html = html else { self.note = "Heed could not read " + url.lastPathComponent + "."; return }
-                var blocks: [Block] = []
-                var extraFlags = 0
+                var blocks: [Block] = nameWarns
+                var extraFlags = nameWarns.count
                 if html.hasPasswordForm {
                     let target = html.formActions.first.map { " Its form sends what you type to " + $0 + "." } ?? ""
                     blocks.append(Block(title: "Password form inside a saved " + kind + " file", body: "This attached " + kind + " file contains a password box." + target + " Real sign-in pages live on the company’s own website, not inside a file sent to you."))
@@ -501,7 +511,7 @@ final class Model: ObservableObject {
                         let baseHasFlags = base != nil && !((base?.headline ?? "").contains("Nothing stood out") || (base?.headline ?? "").contains("need a bit more"))
                         headline = (extraFlags + (baseHasFlags ? 1 : 0)) == 1 ? "One thing worth a second look" : "\(extraFlags + (baseHasFlags ? 1 : 0)) things worth a second look"
                     } else { headline = base?.headline ?? "Nothing stood out. That doesn’t mean it’s genuine." }
-                    let limits = "Heed read this HTML file as plain text without opening it or running scripts. Finding nothing does not mean it is safe to open."
+                    let limits = "Heed read this " + kind + " file as plain text without opening it or running scripts. Finding nothing does not mean it is safe to open."
                     let summary = "Heed looked at " + url.lastPathComponent + ":\n" + blocks.map { "- " + $0.title + ": " + $0.body }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
                     self.outcome = Outcome(empty: false, mode: "file", headline: headline, blocks: blocks, limits: limits, summary: summary)
                     self.note = "Read " + url.lastPathComponent + " as plain text on this Mac. Nothing was opened or run."
@@ -532,8 +542,8 @@ final class Model: ObservableObject {
     }
 
     func checkCalendarFile(url: URL) {
-        operationToken += 1; let op = operationToken
-        busy = true; showingFile = false; text = ""; outcome = nil
+        let op = nextOperation(busy: true)
+        showingFile = false; text = ""; outcome = nil
         note = "Reading calendar invite " + url.lastPathComponent + " on this Mac…"
         DispatchQueue.global(qos: .userInitiated).async {
             let content = Self.readCalendarFile(url: url)
@@ -768,35 +778,79 @@ final class Model: ObservableObject {
         }
     }
 
-    /// The first web link in what you gave Heed, if any.
+    /// The first web link in what you gave Heed, if any (also recognizes pasted defanged hxxps://...[.]... links).
     var firstLink: URL? {
-        guard let det = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }
-        let r = NSRange(text.startIndex..., in: text)
-        for m in det.matches(in: text, options: [], range: r) { if let u = m.url, ["http", "https"].contains(u.scheme?.lowercased() ?? "") { return u } }
+        if let det = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) {
+            let r = NSRange(text.startIndex..., in: text)
+            for m in det.matches(in: text, options: [], range: r) { if let u = m.url, ["http", "https"].contains(u.scheme?.lowercased() ?? "") { return u } }
+        }
+        if let re = try? NSRegularExpression(pattern: #"\bhxxps?://[^\s"'<>)\]]+"#, options: [.caseInsensitive]),
+           let m = re.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+           let r = Range(m.range, in: text) {
+            var raw = String(text[r])
+            if raw.lowercased().hasPrefix("hxxps://") { raw = "https://" + raw.dropFirst(8) }
+            else if raw.lowercased().hasPrefix("hxxp://") { raw = "http://" + raw.dropFirst(7) }
+            raw = raw.replacingOccurrences(of: "[.]", with: ".").replacingOccurrences(of: "(.)", with: ".")
+            if let u = URL(string: raw) { return u }
+        }
         return nil
     }
 
-    /// Defangs a URL so messaging apps (iMessage, Mail, Slack) won't turn it into a clickable link when shared.
+    /// Defangs ALL http(s):// schemes and authority segments (including user@host and wrapped inner URLs)
+    /// so messaging apps (iMessage, Mail, Slack) won't turn any part of it into a clickable link.
     static func defang(_ url: URL) -> String {
         var s = url.absoluteString
-        if s.lowercased().hasPrefix("https://") { s = "hxxps://" + s.dropFirst(8) }
-        else if s.lowercased().hasPrefix("http://") { s = "hxxp://" + s.dropFirst(7) }
-        if let host = url.host, let range = s.range(of: host, options: .caseInsensitive) {
-            s.replaceSubrange(range, with: host.replacingOccurrences(of: ".", with: "[.]"))
+        if let re = try? NSRegularExpression(pattern: #"https?://([^/?#&\s]+)"#, options: [.caseInsensitive]) {
+            let matches = re.matches(in: s, range: NSRange(s.startIndex..., in: s))
+            for m in matches.reversed() {
+                guard let fullR = Range(m.range, in: s), let authR = Range(m.range(at: 1), in: s) else { continue }
+                let full = String(s[fullR])
+                let scheme = full.lowercased().hasPrefix("https://") ? "hxxps://" : "hxxp://"
+                let auth = String(s[authR]).replacingOccurrences(of: ".", with: "[.]")
+                s.replaceSubrange(fullR, with: scheme + auth)
+            }
         }
         return s
     }
 
-    /// Extracts the real owning site and any leading decoy prefix for the "Real site" address-bar card.
-    static func siteBreakdown(for url: URL) -> (prefix: String, site: String)? {
-        guard let rawHost = url.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")), !rawHost.isEmpty else { return nil }
+    private static func classifyHost(_ rawHost: String) -> (isIP: Bool, prefix: String, site: String) {
+        if rawHost.contains(":") || rawHost.range(of: #"^\d{1,3}(\.\d{1,3}){3}$"#, options: .regularExpression) != nil {
+            return (true, "", rawHost)
+        }
         let parts = rawHost.split(separator: ".")
-        guard parts.count >= 2 else { return ("", rawHost) }
+        guard parts.count >= 2 else { return (false, "", rawHost) }
         let last2 = parts.suffix(2).joined(separator: ".")
-        let twoPart = Set(["co.uk", "org.uk", "ac.uk", "gov.uk", "com.au", "net.au", "org.au", "co.nz", "co.jp", "com.br", "com.mx", "co.in"])
-        let site = (parts.count >= 3 && twoPart.contains(last2)) ? parts.suffix(3).joined(separator: ".") : last2
+        let twoPart = Set(["co.uk", "org.uk", "ac.uk", "gov.uk", "com.au", "net.au", "org.au", "co.nz", "co.jp", "com.br", "com.mx", "co.in", "co.za", "co.kr", "com.tw", "com.sg", "com.hk"])
+        let sharedHosts = Set(["pages.dev", "vercel.app", "netlify.app", "web.app", "firebaseapp.com", "github.io", "gitlab.io", "trycloudflare.com", "ngrok-free.app", "ngrok.io", "duckdns.org", "weebly.com", "wixsite.com", "blogspot.com", "notion.site", "canva.site", "carrd.co", "herokuapp.com", "azurewebsites.net", "workers.dev"])
+        let site = (parts.count >= 3 && (twoPart.contains(last2) || sharedHosts.contains(last2))) ? parts.suffix(3).joined(separator: ".") : last2
         let prefix = rawHost == site ? "" : String(rawHost.dropLast(site.count))
-        return (prefix, site)
+        return (false, prefix, site)
+    }
+
+    private static let redirectParamNames = Set(["url", "u", "q", "redirect", "redirect_url", "redirect_uri", "target", "dest", "destination", "next", "to", "r", "link", "goto", "out"])
+
+    /// Extracts the real owning site (unwrapping redirect query params and recognizing IP addresses & multi-tenant hosts).
+    static func siteBreakdown(for url: URL) -> (label: String, prefix: String, site: String, via: String?)? {
+        guard let rawHost = url.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")), !rawHost.isEmpty else { return nil }
+        let outer = classifyHost(rawHost)
+        if let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems {
+            for item in items.prefix(20) {
+                guard redirectParamNames.contains(item.name.lowercased()), let rawVal = item.value?.trimmingCharacters(in: .whitespacesAndNewlines), !rawVal.isEmpty else { continue }
+                let candidate = rawVal.lowercased().hasPrefix("http://") || rawVal.lowercased().hasPrefix("https://")
+                    ? rawVal : (rawVal.removingPercentEncoding ?? rawVal)
+                guard candidate.lowercased().hasPrefix("http://") || candidate.lowercased().hasPrefix("https://"),
+                      let innerURL = URL(string: candidate),
+                      let innerRaw = innerURL.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")),
+                      !innerRaw.isEmpty else { continue }
+                let inner = classifyHost(innerRaw)
+                if inner.site != outer.site {
+                    let label = inner.isIP ? "REDIRECTS TO NUMBER" : "REDIRECTS TO"
+                    return (label, inner.prefix, inner.site, outer.site)
+                }
+            }
+        }
+        if outer.isIP { return ("BARE NUMBER ADDRESS", "", outer.site, nil) }
+        return ("REAL WEBSITE", outer.prefix, outer.site, nil)
     }
 
     private var defangGen = 0

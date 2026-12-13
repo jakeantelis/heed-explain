@@ -308,3 +308,23 @@ console.log('PASS: after-help for people who already clicked, paid or shared som
   assert.ok(vishRenewal.matches.some(m => m.id === 'renewal'), 'fake renewal transaction vishing should be flagged');
   console.log('PASS: sublink redirect unwrapping, tunnel links, free-hosting phishing, wallet/notification/reply-Y lures, and brand-in-path checks');
 }
+
+// Adversarial obfuscation (zero-width word splitting, fullwidth/math-bold text) and defanged URL pasting.
+{
+  const zw = checkMessage('URGENT: Your ac\u200Bcount has been sus\u00ADpended. Buy g\u200Bift cards now.');
+  assert.ok(zw.matches.some(m => m.id === 'alarm') && zw.matches.some(m => m.id === 'pay'), 'zero-width split scam words must still be caught');
+  assert.ok(zw.general.some(g => /invisible/.test(g)), 'zero-width chars must still be noted');
+  const fw = checkMessage('\uff35\uff32\uff27\uff25\uff2e\uff34: \uff39\uff4f\uff55\uff52 \uff41\uff43\uff43\uff4f\uff55\uff4e\uff54 \uff48\uff41\uff53 \uff42\uff45\uff45\uff4e \uff53\uff55\uff53\uff50\uff45\uff4e\uff44\uff45\uff44. \uff21\uff43\uff54 \uff4e\uff4f\uff57.');
+  assert.ok(fw.matches.length >= 2, 'fullwidth Unicode scam message must still be caught');
+  assert.ok(fw.general.some(g => /full-width or stylized/.test(g)), 'stylized characters must be noted');
+  const mathBold = checkMessage('\ud835\udc14\ud835\udc11\ud835\udc06\ud835\udc04\ud835\udc0d\ud835\udc13: \ud835\udc18\ud835\udc28\ud835\udc2e\ud835\udc2b \ud835\udc1a\ud835\udc1c\ud835\udc1c\ud835\udc28\ud835\udc2e\ud835\udc27\ud835\udc2d \ud835\udc21\ud835\udc1a\ud835\udc2c \ud835\udc1b\ud835\udc1e\ud835\udc1e\ud835\udc27 \ud835\udc2c\ud835\udc2e\ud835\udc2c\ud835\udc29\ud835\udc1e\ud835\udc27\ud835\udc1d\ud835\udc1e\ud835\udc1d.');
+  assert.ok(mathBold.matches.some(m => m.id === 'alarm'), 'mathematical bold Unicode scam message must still be caught');
+  const defanged = link('hxxps://paypal[.]com[.]account-check[.]example/login');
+  assert.equal(defanged.flagged, true, 'pasted defanged URL should be inspected and flagged');
+  assert.equal(defanged.site, 'account-check.example', 'defanged URL should resolve real site');
+  const Runner = require('../src/runner.js');
+  assert.equal(Runner.detect('hxxps://paypal[.]com[.]account-check[.]example/login'), 'link', 'runner detect should treat defanged URL as link');
+  const wrappedRun = Runner.run('https://www.google.com/url?q=https://evil.example/login');
+  assert.ok(!(wrappedRun.blocks[0].body || '').startsWith('The website is really google.com.'), 'wrapped redirect block must not contradict itself with google.com as the real website');
+  console.log('PASS: zero-width word splitting, fullwidth/math-bold evasion, and defanged URL inspection');
+}

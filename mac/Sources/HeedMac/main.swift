@@ -306,13 +306,25 @@ if CommandLine.arguments.contains("--selftest") {
             && HeedHelp.answer("how do I listen to a call?")?.title == "Listening to a call or voice note"
         print((okKeys ? "ok   " : "FAIL ") + "HeedHelp keyboard shortcuts and How-do-I answers")
         if !okKeys { failed = true }
-        // Link defang + real-site breakdown
+        // Link defang + real-site breakdown (lookalike, IPv4, redirect wrapper, multi-tenant host, user@host + wrapped defang)
         let testLink = URL(string: "https://paypal.com.account-check.example/login")!
-        let defanged = Model.defang(testLink)
+        let ipLink = URL(string: "http://192.0.2.7/login")!
+        let wrapLink = URL(string: "https://www.google.com/url?q=https://usps-redelivery.pages.dev/pay")!
+        let userAtLink = URL(string: "https://paypal.com@evil.example/login")!
         let breakdown = Model.siteBreakdown(for: testLink)
-        let okDefang = defanged == "hxxps://paypal[.]com[.]account-check[.]example/login"
-            && breakdown?.prefix == "paypal.com." && breakdown?.site == "account-check.example"
-        print((okDefang ? "ok   " : "FAIL ") + "link defang and real-site breakdown")
+        let ipBreak = Model.siteBreakdown(for: ipLink)
+        let wrapBreak = Model.siteBreakdown(for: wrapLink)
+        let doubleExtWarn = FileInspector.filenameWarnings(for: tmp.appendingPathComponent("Invoice.pdf.command"))
+        let zwOut = engine.run("URGENT: Your ac\u{200B}count has been sus\u{00AD}pended. Buy g\u{200B}ift cards now.")
+        let okDefang = Model.defang(testLink) == "hxxps://paypal[.]com[.]account-check[.]example/login"
+            && Model.defang(userAtLink) == "hxxps://paypal[.]com@evil[.]example/login"
+            && Model.defang(wrapLink) == "hxxps://www[.]google[.]com/url?q=hxxps://usps-redelivery[.]pages[.]dev/pay"
+            && breakdown?.label == "REAL WEBSITE" && breakdown?.prefix == "paypal.com." && breakdown?.site == "account-check.example"
+            && ipBreak?.label == "BARE NUMBER ADDRESS" && ipBreak?.prefix == "" && ipBreak?.site == "192.0.2.7"
+            && wrapBreak?.label == "REDIRECTS TO" && wrapBreak?.site == "usps-redelivery.pages.dev" && wrapBreak?.via == "google.com"
+            && doubleExtWarn.contains(where: { $0.title.contains("looks like a document") })
+            && (zwOut?.headline ?? "").contains("things worth a second look")
+        print((okDefang ? "ok   " : "FAIL ") + "link defang (user@host + wrapped), IP/redirect/shared-host breakdown, double-ext spoofing, and zero-width evasion")
         if !okDefang { failed = true }
         // RDAP domain age parser & local-host guard (100% offline)
         let recentRDAP = Data(#"{"events":[{"eventAction":"registration","eventDate":"2026-12-10T00:00:00Z"}]}"#.utf8)
@@ -480,7 +492,9 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLi
     Motion.still = true
     let model = Model()
     if !CommandLine.arguments.contains("--empty") {
-        if CommandLine.arguments.contains("--link-sample") {
+        if CommandLine.arguments.contains("--redirect-sample") {
+            model.text = "USPS: Verify your delivery at https://www.google.com/url?q=https://usps-redelivery.pages.dev/pay or call 555-0100."
+        } else if CommandLine.arguments.contains("--link-sample") {
             model.text = "USPS: Your package is on hold. Pay now at https://paypal.com.account-check.example/login or call 555-0100."
         } else {
             model.text = "URGENT: Your account has been suspended. Act now to avoid closure. Call 555-0100 immediately and pay with gift cards. Do not tell anyone."
@@ -505,7 +519,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLi
     print("wrote snapshot"); exit(0)
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate, NSPopoverDelegate {
     private var item: NSStatusItem!
     private var window: NSWindow?
     private let model = Model()
@@ -805,6 +819,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     /// The small panel under the menu bar icon. It stays open while you drag a file in from somewhere else; click the icon to close it.
     private lazy var popover: NSPopover = {
         let p = NSPopover()
+        p.delegate = self
         p.behavior = .applicationDefined
         p.appearance = NSAppearance(named: .darkAqua)
         let host = NSHostingController(rootView: ContentView(model: model, inPopover: true))
@@ -878,7 +893,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         w?.makeKeyAndOrderFront(nil)
     }
 
+    func popoverDidClose(_ notification: Notification) {
+        if window?.isVisible != true { model.stopReadAloud() }
+    }
+
     private func afterClose(_ closing: NSWindow?) {
+        if closing === window && !popover.isShown { model.stopReadAloud() }
         DispatchQueue.main.async {
             if UserDefaults.standard.bool(forKey: "heed-dock") { return }
             if [self.window, self.settingsWindow, self.aboutWindow].contains(where: { $0 !== closing && ($0?.isVisible == true || $0?.isMiniaturized == true) }) { return }

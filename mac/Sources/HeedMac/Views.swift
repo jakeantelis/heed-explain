@@ -547,10 +547,18 @@ struct ContentView: View {
                 }
             }
             if let link = model.firstLink, let parts = Model.siteBreakdown(for: link) {
+                let isWarnHost = parts.via != nil || parts.label.contains("NUMBER")
+                let barAccent = isWarnHost ? Color(red: 0.96, green: 0.68, blue: 0.28) : Color(red: 0.42, green: 0.58, blue: 1)
                 HStack(spacing: 8) {
-                    Image(systemName: "globe").font(.system(size: 12, weight: .semibold)).foregroundColor(Color(red: 0.42, green: 0.58, blue: 1)).accessibilityHidden(true)
+                    Image(systemName: parts.via != nil ? "arrow.turn.up.right" : (isWarnHost ? "number.circle" : "globe"))
+                        .font(.system(size: 12, weight: .semibold)).foregroundColor(barAccent).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("REAL WEBSITE").font(.system(size: 9.5, weight: .semibold)).tracking(1.0).foregroundColor(Look.muted)
+                        HStack(spacing: 5) {
+                            Text(parts.label).font(.system(size: 9.5, weight: .semibold)).tracking(1.0).foregroundColor(isWarnHost ? barAccent : Look.muted)
+                            if let via = parts.via {
+                                Text("via " + via).font(.system(size: 9.5, weight: .medium)).foregroundColor(Look.muted.opacity(0.85)).lineLimit(1)
+                            }
+                        }
                         (Text(parts.prefix).foregroundColor(Look.muted.opacity(0.7)) + Text(parts.site).foregroundColor(Look.ink).fontWeight(.semibold))
                             .font(.system(size: 12.5))
                             .lineLimit(1).truncationMode(.middle)
@@ -565,7 +573,7 @@ struct ContentView: View {
                 }
                 .padding(.horizontal, 11).padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.surface))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.35), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(barAccent.opacity(0.42), lineWidth: 1))
             }
             if (model.redirectsOn || model.domainAgeOn) && model.firstLink != nil {
                 let linkButtons = Group {

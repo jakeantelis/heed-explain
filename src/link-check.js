@@ -15,10 +15,14 @@
 
   const SHORTENER_RE = [...SHORTENERS].map(d => d.replace(/\./g, '\\.')).join('|');
   const URL_PATTERN = new RegExp('\\b(?:https?:\\/\\/|www\\.)[^\\s"\'<>\\)\\]]+|\\b(?:' + SHORTENER_RE + ')\\/[^\\s"\'<>\\)\\]]+|\\b(?:javascript|data|file|vbscript):[^\\s"\'<>]+', 'gi');
+  const DEFANGED_PATTERN = /\bhxxps?:\/\/[^\s"'<>]+/gi;
   const BARE_PATTERN = /[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,24}\/[^\s"'<>)\]]*/gi;
   const isNumericHost = h => /^(?:\d{1,3}(?:\.\d{1,3}){3}|\d+|0x[0-9a-f]+|\[[0-9a-f:]+\])$/i.test(h);
   const RESERVED = new Set(['example', 'test', 'invalid', 'localhost']);
   const trimEnd = s => s.replace(/[.,;:!?]+$/, '');
+  const refang = s => (/^hxxps?:\/\//i.test(s) || /\[\.\]|\(\.\)/.test(s))
+    ? s.replace(/^hxxps:\/\//i, 'https://').replace(/^hxxp:\/\//i, 'http://').replace(/\[\.\]|\(\.\)/g, '.')
+    : s;
   const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
   const realSite = host => Psl.registrableDomain(host);
@@ -79,8 +83,8 @@
 
   function checkOne(raw, depth) {
     const d = depth || 0;
-    const text = trimEnd(raw);
-    const item = { text: clip(text, 160), host: '', site: '', path: '', notes: [], flagged: false };
+    const text = refang(trimEnd(raw));
+    const item = { text: clip(text, 160), raw: text, host: '', site: '', path: '', notes: [], flagged: false };
     const lower = text.toLowerCase();
     const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(text);
     if (scheme && !/^https?$/i.test(scheme[1])) {
@@ -146,6 +150,11 @@
   function extract(text) {
     const found = [];
     for (const m of text.matchAll(URL_PATTERN)) found.push({ text: trimEnd(m[0]), start: m.index, end: m.index + trimEnd(m[0]).length });
+    for (const m of text.matchAll(DEFANGED_PATTERN)) {
+      const t = trimEnd(m[0].replace(/[)\]]+$/, s => (m[0].endsWith('[.]') ? s : '')));
+      if (found.some(f => m.index < f.end && m.index + t.length > f.start)) continue;
+      found.push({ text: t, start: m.index, end: m.index + t.length });
+    }
     // Addresses written without https:// or www, such as "usps-help.example.com/pay". Needs a real ending (com, net, ...) and a slash, so file names and sentences are left alone.
     const taken = found.map(f => [f.start, f.end]);
     for (const m of text.matchAll(BARE_PATTERN)) {
@@ -165,7 +174,7 @@
     if (!text) { result.empty = true; return result; }
     if (text.length > LIMIT) { text = text.slice(0, LIMIT); result.truncated = true; }
     let found = extract(text).map(f => f.text);
-    if (!found.length && !/\s/.test(text) && text.includes('.')) found = [text];
+    if (!found.length && !/\s/.test(text) && (text.includes('.') || /\[\.\]|\(\.\)/.test(text))) found = [text];
     const seen = new Set();
     for (const f of found) { if (seen.has(f) || result.links.length >= 10) continue; seen.add(f); result.links.push(checkOne(f)); }
     return result;

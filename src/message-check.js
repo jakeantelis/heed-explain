@@ -186,31 +186,67 @@
     money: /(?:(?:env(?:í|i)ame|m(?:á|a)ndame|transfiere) dinero|necesito dinero urgente|necesito \d{2,}\s?(?:euros|d(?:ó|o)lares|\$|€)|(?:envoie-moi|transf(?:è|e)re) de l['’]argent|j['’]ai besoin d['’]argent|peux-tu m['’]envoyer \d{2,}\s?(?:euros|€)|(?:schick|überweis|ueberweis) mir (?:bitte )?geld|ich brauche dringend geld|kannst du mir \d{2,}\s?(?:euro|€))/gi,
   };
 
+  function buildNormalized(src) {
+    const hasInvis = /[\u00ad\u200b\u200c\u200e\u200f\u2060-\u2064\ufeff]/.test(src) || /[a-z0-9]\u200d[a-z0-9]/i.test(src);
+    const hasStylized = /[\uff01-\uff5e]|\ud835[\udc00-\udfff]/.test(src);
+    if (!hasInvis && !hasStylized) return null;
+    let clean = '';
+    const starts = [], ends = [];
+    let stylizedCount = 0;
+    for (let i = 0; i < src.length; ) {
+      const cp = src.codePointAt(i);
+      const step = cp > 0xffff ? 2 : 1;
+      const ch = src.slice(i, i + step);
+      if (/^[\u00ad\u200b\u200c\u200e\u200f\u2060-\u2064\ufeff]$/.test(ch)) { i += step; continue; }
+      if (ch === '\u200d' && i > 0 && i + 1 < src.length && /[a-z0-9]/i.test(src[i - 1]) && /[a-z0-9]/i.test(src[i + 1])) { i += step; continue; }
+      const isSty = (cp >= 0xff01 && cp <= 0xff5e) || (cp >= 0x1d400 && cp <= 0x1d7ff);
+      if (isSty) stylizedCount++;
+      const norm = isSty ? ch.normalize('NFKC') : ch;
+      for (let k = 0; k < norm.length; k++) { starts.push(i); ends.push(i + step); }
+      clean += norm;
+      i += step;
+    }
+    return { text: clean, starts, ends, stylizedCount };
+  }
+
   function checkMessage(input) {
     const result = { empty: false, truncated: false, matches: [], links: [], general: [], limits: LIMITS };
     let text = String(input == null ? '' : input);
     if (!text.trim()) { result.empty = true; return result; }
     if (text.length > LIMIT) { text = text.slice(0, LIMIT); result.truncated = true; }
     result.text = text;
+    const norm = buildNormalized(text);
+    const scanText = norm ? norm.text : text;
 
     for (const cat of CATEGORIES) {
       const phrases = [];
       cat.re.lastIndex = 0;
-      for (const m of [...text.matchAll(cat.re), ...(EXTRA[cat.id] ? text.matchAll(EXTRA[cat.id]) : []), ...(MULTILINGUAL[cat.id] ? text.matchAll(MULTILINGUAL[cat.id]) : [])]) {
-        if (phrases.length >= 5) break;
-        const t = m[0].replace(/\s+$/, '');
-        const end = m.index + t.length;
-        if (phrases.some(p => (p.start === m.index && p.end === end) || p.text.toLowerCase() === t.toLowerCase())) continue;
-        phrases.push({ text: t, start: m.index, end });
-      }
-      if (phrases.length) result.matches.push({ id: cat.id, label: cat.label, note: cat.note, learn: cat.learn, phrases });
+      const pushMatches = (src, map) => {
+        for (const m of [...src.matchAll(cat.re), ...(EXTRA[cat.id] ? src.matchAll(EXTRA[cat.id]) : []), ...(MULTILINGUAL[cat.id] ? src.matchAll(MULTILINGUAL[cat.id]) : [])]) {
+          if (phrases.length >= 5) break;
+          const t = m[0].replace(/\s+$/, '');
+          if (!t.length) continue;
+          const start = map ? map.starts[m.index] : m.index;
+          const end = map ? map.ends[m.index + t.length - 1] : m.index + t.length;
+          const shown = map ? text.slice(start, end) : t;
+          if (phrases.some(p => (p.start === start && p.end === end) || p.text.toLowerCase() === shown.toLowerCase() || p.norm === t.toLowerCase())) continue;
+          phrases.push({ text: shown, start, end, norm: t.toLowerCase() });
+        }
+      };
+      pushMatches(text, null);
+      if (norm && norm.text !== text && phrases.length < 5) pushMatches(norm.text, norm);
+      if (phrases.length) result.matches.push({ id: cat.id, label: cat.label, note: cat.note, learn: cat.learn, phrases: phrases.map(({ text: pt, start, end }) => ({ text: pt, start, end })) });
     }
 
     // Trouble told in the first person ("stuck abroad", "lost my wallet") or "don't tell mom" only counts when money comes into it too.
-    const moneyTalk = result.matches.some(m => m.id === 'money' || m.id === 'pay') || /\b(money|cash|funds|bail|western union|gift ?cards?|zelle|venmo|cash ?app)\b|[$£€]\s?\d/i.test(text);
+    const moneyTalk = result.matches.some(m => m.id === 'money' || m.id === 'pay') || /\b(money|cash|funds|bail|western union|gift ?cards?|zelle|venmo|cash ?app)\b|[$£€]\s?\d/i.test(scanText);
     const add = (id, re) => {
       if (result.matches.some(m => m.id === id)) return;
-      const phrases = [...text.matchAll(re)].slice(0, 5).map(m => ({ text: m[0], start: m.index, end: m.index + m[0].length }));
+      const phrases = [...scanText.matchAll(re)].slice(0, 5).map(m => {
+        const start = norm ? norm.starts[m.index] : m.index;
+        const end = norm ? norm.ends[m.index + m[0].length - 1] : m.index + m[0].length;
+        return { text: text.slice(start, end), start, end };
+      });
       const cat = CATEGORIES.find(c => c.id === id);
       if (phrases.length) result.matches.push({ id, label: cat.label, note: cat.note, learn: cat.learn, phrases });
     };
@@ -254,6 +290,7 @@
 
     if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(text) || /[a-z0-9]\u200d[a-z0-9]/i.test(text)) result.general.push('It contains invisible or control characters, which can make it read differently from how it looks.');
     else if (/[^\x00-\x7f]/.test(text) && /\b[a-z]*[Ѐ-ӿͰ-Ͽ][a-z]*\b/i.test(text)) result.general.push('Some letters are from other alphabets that look like ordinary ones. That can be used to imitate a name.');
+    if (norm && norm.stylizedCount >= 4) result.general.push('Some letters use decorative full-width or stylized characters instead of ordinary letters, which can be used to slip past filters.');
     result.pattern = guess(result);
     if (result.truncated) result.general.push('Only the first ' + LIMIT + ' characters were read. The rest was not checked.');
     return result;

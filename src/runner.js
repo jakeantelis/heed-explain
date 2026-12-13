@@ -15,7 +15,7 @@
     if (Headers.looksLikeHeaders(t)) return 'headers';
     const digits = (t.match(/\d/g) || []).length;
     if (/^\+?[\d\s().\-]{7,24}$/.test(t) && digits >= 7 && digits <= 15) return 'number';
-    if (/^(?:https?:\/\/|www\.)\S+$/i.test(t)) return 'link';
+    if (/^(?:hxxps?:\/\/|https?:\/\/|www\.)\S+$/i.test(t)) return 'link';
     if (/^\s*(sudo\s+)?(curl|wget|bash|sh|zsh|brew|npm|npx|pip3?|git|echo|eval|python3?|osascript|xattr|chmod|rm|sed|cat|ls|cd|tar|unzip)\b/.test(t) && /[|;&$`]|\s-{1,2}\w/.test(t)) return 'command';
     return 'message';
   }
@@ -28,7 +28,7 @@
     if (mode === 'message') {
       found.matches.sort((x, y) => Math.min(...x.phrases.map(p => p.start)) - Math.min(...y.phrases.map(p => p.start)));
       found.matches.forEach((m, i) => blocks.push({ title: (i + 1) + '. ' + m.label, body: m.note, learn: m.learn, phrases: m.phrases.map(p => p.text) }));
-      for (const l of found.links) blocks.push({ title: l.text, body: (l.site ? 'The website is really ' + safe(l.site) + '. ' : '') + l.notes.join(' ') });
+      for (const l of found.links) blocks.push({ title: l.text, body: (l.wrappedSite ? '' : (l.site ? 'The website is really ' + safe(l.site) + '. ' : '')) + l.notes.join(' ') });
       for (const g of found.general) blocks.push({ title: 'Also', body: g });
       if (found.pattern) blocks.unshift({ title: 'Looks like: ' + found.pattern.name, body: found.pattern.how + ' Go to the source: ' + found.pattern.source + ' This is a best guess, not a verdict.' });
       const flaggedNums = Phone.findNumbers(text).filter(x => x.flagged);
@@ -46,7 +46,7 @@
           : { title: 'What you can still do', body: 'If it asks for money, a code, a password or a click, check with the person or company using a number or website you already have.' });
       }
     } else if (mode === 'link') {
-      for (const l of found.links) blocks.push({ title: l.text, body: (l.site ? 'The website is really ' + safe(l.site) + '. ' : '') + l.notes.join(' ') });
+      for (const l of found.links) blocks.push({ title: l.text, body: (l.wrappedSite ? '' : (l.site ? 'The website is really ' + safe(l.site) + '. ' : '')) + l.notes.join(' ') });
       const flagged = found.links.filter(l => l.flagged).length;
       headline = flagged ? flagged + plural(flagged, ' thing to notice about this link', ' things to notice about these links') : 'Nothing stood out. That doesn’t mean it’s all right to open.';
       if (!found.links.length) { headline = 'Heed found no link in that text.'; }
@@ -68,7 +68,7 @@
           msg.matches.sort((x, y) => Math.min(...x.phrases.map(p => p.start)) - Math.min(...y.phrases.map(p => p.start)));
           if (msg.pattern) blocks.unshift({ title: 'Looks like: ' + msg.pattern.name, body: msg.pattern.how + ' Go to the source: ' + msg.pattern.source + ' This is a best guess, not a verdict.' });
           msg.matches.forEach((m, i) => blocks.push({ title: (i + 1) + '. ' + m.label, body: m.note, learn: m.learn, phrases: m.phrases.map(p => p.text) }));
-          for (const l of msg.links) blocks.push({ title: l.text, body: (l.site ? 'The website is really ' + safe(l.site) + '. ' : '') + l.notes.join(' ') });
+          for (const l of msg.links) blocks.push({ title: l.text, body: (l.wrappedSite ? '' : (l.site ? 'The website is really ' + safe(l.site) + '. ' : '')) + l.notes.join(' ') });
           for (const g of bodyGen) blocks.push({ title: 'Also', body: g });
           for (const num of bodyNums) blocks.push({ title: 'The number ' + num.text, body: num.notes.join(' ') });
           if (Guide && (bodyFlags >= 2 || msg.matches.some(m => ['money', 'newbank', 'sendback', 'code', 'deposit', 'fee'].includes(m.id)))) blocks.push({ title: Guide.PAUSE.title, body: Guide.PAUSE.steps.join(' ') });
