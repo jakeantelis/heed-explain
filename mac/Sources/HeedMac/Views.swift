@@ -180,10 +180,12 @@ struct ContentView: View {
                             ScrollView {
                                 Text(shownText).font(.system(size: 13)).textSelection(.enabled)
                                     .frame(maxWidth: .infinity, alignment: .leading)
+                                    .accessibilityLabel("What you gave Heed: " + shownText)
                             }
                             .frame(maxHeight: 160)
                         } else {
                             Text(shownText).font(.system(size: 13)).lineLimit(3).truncationMode(.tail).textSelection(.enabled)
+                                .accessibilityLabel("What you gave Heed: " + shownText)
                         }
                         if isLong {
                             Button(expandedText ? "Show less" : "Show more") {
@@ -200,7 +202,6 @@ struct ContentView: View {
                     .onTapGesture {
                         if isLong { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { expandedText.toggle() } }
                     }
-                    .accessibilityLabel("What you gave Heed: " + shownText)
                 }
             }
             if !pending.isEmpty {
@@ -325,7 +326,7 @@ struct ContentView: View {
 
     private func chipLabel(_ title: String, _ icon: String) -> some View {
         HStack(spacing: inPopover ? 4 : 5) {
-            Image(systemName: icon).font(.system(size: inPopover ? 11 : 12))
+            Image(systemName: icon).font(.system(size: inPopover ? 11 : 12)).accessibilityHidden(true)
             Text(title).fixedSize(horizontal: true, vertical: false)
         }
     }
@@ -452,7 +453,7 @@ struct ContentView: View {
 
     private func toggleRow(_ icon: String, _ title: String, _ detail: String, _ on: Binding<Bool>) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            Image(systemName: icon).font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26)
+            Image(systemName: icon).font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.system(size: 13.5, weight: .semibold))
                 Text(detail).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
@@ -467,7 +468,7 @@ struct ContentView: View {
 
     private func setupRow(_ icon: String, _ title: String, _ why: String, ok: Bool, action: String, run: @escaping () -> Void) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon).font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).padding(.top, 2)
+            Image(systemName: icon).font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).padding(.top, 2).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.system(size: 13.5, weight: .semibold))
                 Text(why).font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
@@ -602,7 +603,7 @@ struct ContentView: View {
                     .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                 if Access.stillSentryAppURL != nil {
                     HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: "shield.lefthalf.filled").font(.system(size: 16)).foregroundColor(Color(red: 0.42, green: 0.58, blue: 1)).frame(width: 26).padding(.top, 2)
+                        Image(systemName: "shield.lefthalf.filled").font(.system(size: 16)).foregroundColor(Color(red: 0.42, green: 0.58, blue: 1)).frame(width: 26).padding(.top, 2).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
                             Text("See live access in StillSentry").font(.system(size: 13.5, weight: .semibold))
                             Text("StillSentry is installed on this Mac. It shows which apps are using your microphone, camera, or screen right now — locally, with no network.")
@@ -618,7 +619,7 @@ struct ContentView: View {
                 }
                 ForEach(Array(Self.privacyItems.enumerated()), id: \.offset) { _, item in
                     HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: item.icon).font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).padding(.top, 2)
+                        Image(systemName: item.icon).font(.system(size: 16)).foregroundColor(Look.accent).frame(width: 26).padding(.top, 2).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(item.name).font(.system(size: 13.5, weight: .semibold))
                             Text(item.what).font(.system(size: 12.5)).foregroundColor(Look.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true)

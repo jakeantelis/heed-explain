@@ -125,7 +125,7 @@ struct ExampleCard: View {
     var body: some View {
         Button(action: run) {
             VStack(alignment: .leading, spacing: 6) {
-                Image(systemName: icon).font(.system(size: 14)).foregroundColor(Look.accent)
+                Image(systemName: icon).font(.system(size: 14)).foregroundColor(Look.accent).accessibilityHidden(true)
                 Text(title).font(.system(size: 12.5, weight: .semibold)).multilineTextAlignment(.leading).lineLimit(2)
                 Text(detail).font(.system(size: 11)).foregroundColor(Look.muted)
             }
@@ -144,7 +144,7 @@ struct FootButton: View {
     var body: some View {
         Button(action: run) {
             VStack(spacing: 2) {
-                Image(systemName: icon).font(.system(size: 13)).frame(height: 15)
+                Image(systemName: icon).font(.system(size: 13)).frame(height: 15).accessibilityHidden(true)
                 Text(title).font(.system(size: 9.5, weight: active ? .semibold : .medium)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundColor((active || (over && enabled)) ? Look.ink : Look.muted).frame(maxWidth: .infinity).padding(.vertical, 3).contentShape(Rectangle())
@@ -152,7 +152,7 @@ struct FootButton: View {
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(active ? Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.55) : Color.clear, lineWidth: 1))
             .opacity(enabled ? 1 : 0.34)
         }
-        .buttonStyle(.plain).onHover { over = $0 }.help(help).accessibilityLabel(help)
+        .buttonStyle(.plain).onHover { over = $0 }.help(help).accessibilityLabel(help).accessibilityAddTraits(active ? .isSelected : [])
     }
 }
 
