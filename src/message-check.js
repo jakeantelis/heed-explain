@@ -57,7 +57,7 @@
     { id: 'secret', label: 'Keep it secret', learn: 'attack-spear',
       note: 'Being asked to keep quiet stops the people who could help you check.',
       re: /\b(don'?t tell (anyone|anybody|your (family|bank|wife|husband|kids))|do not (tell|share this with) (anyone|anybody)|keep (this|it) (a )?(secret|between us|confidential)|don'?t (call|talk to|contact) (your )?(bank|family))\b/gi },
-    { id: 'pay', label: 'Unusual ways to pay', learn: 'attack-bec',
+    { id: 'pay', label: 'Unusual ways to pay', learn: 'web-giftcard',
       note: 'Few real bills or fees are paid this way, and payments made this way are hard to get back.',
       re: /\b(gift ?cards?|itunes cards?|google play cards?|steam cards?|prepaid cards?|wire (transfer|money|the money)(?!\s*(received|completed|posted|from your))|western union|moneygram|bitcoin|crypto(currency)?)\b/gi },
     { id: 'alarm', label: 'A scary alarm', learn: 'attack-phishing',
