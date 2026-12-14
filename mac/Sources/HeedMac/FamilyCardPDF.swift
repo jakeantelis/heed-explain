@@ -110,7 +110,8 @@ enum FamilyCardPDF {
             "• Sent money or gift cards: Call your bank right away using the number on your card. Keep receipts and messages.",
             "• Shared a password or code: Change it now on the real site (from a trusted device) and turn on two-step sign-in.",
             "• Let someone onto your computer: Disconnect from Wi-Fi/internet, stop the remote app, and run updates.",
-            "• Report (US): reportfraud.ftc.gov  ·  Recovery: identitytheft.gov  ·  Free guides: stillsentry.com/learn/"
+            "• Report (US): reportfraud.ftc.gov  ·  Recovery: identitytheft.gov",
+            "• Free guides & 2-min practice: stillsentry.com/learn/  ·  stillsentry.com/training/"
         ]
         var ay: CGFloat = 568
         for s in afterSteps {

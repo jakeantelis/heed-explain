@@ -134,6 +134,22 @@ struct ClueCard: View {
                 if let n = pp.note {
                     Text(n).font(.system(size: 11 + big)).foregroundColor(Look.muted)
                 }
+                if isPattern, let url = URL(string: "https://stillsentry.com/training/swipe/") {
+                    Link(destination: url) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "graduationcap.fill").font(.system(size: 10.5))
+                            Text("Practice spotting tricks like this")
+                            Image(systemName: "arrow.up.right").font(.system(size: 9.5, weight: .semibold))
+                        }
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundColor(Look.accent)
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.13)))
+                        .overlay(Capsule().stroke(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.30), lineWidth: 1))
+                    }
+                    .padding(.top, 2)
+                    .accessibilityLabel("Practice spotting tricks like this in free training at stillsentry.com")
+                }
                 if block.title.lowercased().contains("take over the conversation") || block.title.lowercased().hasPrefix("the number ") || block.title.lowercased().contains("about the number") {
                     HStack(spacing: 6) {
                         Image(systemName: "phone.down.fill").font(.system(size: 10.5, weight: .semibold)).foregroundColor(Color(red: 0.95, green: 0.72, blue: 0.32)).accessibilityHidden(true)

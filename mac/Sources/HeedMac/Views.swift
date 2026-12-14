@@ -917,8 +917,16 @@ struct ContentView: View {
                                     else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
                                 }
                                 groupDivider
-                                HStack(alignment: .center, spacing: 11) {
-                                    Image(systemName: "globe").font(.system(size: 14.5)).foregroundColor(Look.accent).frame(width: 24).accessibilityHidden(true)
+                                HStack(alignment: .center, spacing: 12) {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 8.5, style: .continuous)
+                                            .fill(Color(red: 0.42, green: 0.58, blue: 1).opacity(0.13))
+                                            .frame(width: 32, height: 32)
+                                        Image(systemName: "globe")
+                                            .font(.system(size: 14, weight: .semibold))
+                                            .foregroundColor(Color(red: 0.42, green: 0.58, blue: 1))
+                                    }
+                                    .accessibilityHidden(true)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text("Listen live language").font(.system(size: 13, weight: .semibold))
                                         Text("On-device speech language for calls and voice notes.").font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
@@ -931,7 +939,7 @@ struct ContentView: View {
                                     }
                                     .labelsHidden().frame(width: 142)
                                 }
-                                .padding(.horizontal, 12).padding(.vertical, 9.5)
+                                .padding(.horizontal, 12).padding(.vertical, 10.5)
                             } else {
                                 setupRow("mic", "Listen live", "Enable Dictation in System Settings → Keyboard to use on-device speech.", ok: false, action: "Unavailable") {}
                                     .disabled(true)
@@ -1183,6 +1191,23 @@ struct ContentView: View {
                 }
                 if let r = help?.report, let url = URL(string: r.href) { Link(r.text, destination: url).font(.system(size: 12 + big, weight: .semibold)).foregroundColor(Look.gold) }
                 Text(help?.elsewhere ?? "").font(.system(size: 11.5 + big)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .center, spacing: 10) {
+                    Image(systemName: "graduationcap.fill").font(.system(size: 13.5)).foregroundColor(Look.accent).frame(width: 22).accessibilityHidden(true)
+                    Text("Once you’re safe, practice spotting the latest tricks in 3 minutes — free for you and your family.")
+                        .font(.system(size: 11.5 + big)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 6)
+                    Link(destination: URL(string: "https://stillsentry.com/training/")!) {
+                        Label("Free training", systemImage: "arrow.up.right")
+                            .font(.system(size: 11.5, weight: .semibold)).foregroundColor(Look.accent)
+                            .padding(.horizontal, 10).padding(.vertical, 5)
+                            .background(Capsule().fill(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.14)))
+                            .overlay(Capsule().stroke(Color(red: 0.271, green: 0.455, blue: 0.961).opacity(0.32), lineWidth: 1))
+                    }
+                    .accessibilityLabel("Open free training at stillsentry.com")
+                }
+                .padding(11).frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.surface))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Look.line, lineWidth: 1))
             }
         }
         .frame(maxHeight: .infinity)
