@@ -374,6 +374,9 @@ if CommandLine.arguments.contains("--selftest") {
         let okKeys = HeedHelp.answer("keyboard shortcuts")?.title == "Keyboard shortcuts"
             && HeedHelp.answer("how do I check a PDF?")?.title == "Checking a file or picture"
             && HeedHelp.answer("how do I listen to a call?")?.title == "Listening to a call or voice note"
+            && HeedHelp.answer("help")?.title == "How to use Heed"
+            && HeedHelp.answer("what is a code word?")?.title == "Family code word"
+            && HeedHelp.answer("i clicked a link")?.title == "Already clicked, paid, or shared something?"
         print((okKeys ? "ok   " : "FAIL ") + "HeedHelp keyboard shortcuts and How-do-I answers")
         if !okKeys { failed = true }
         // Link defang + real-site breakdown (lookalike, IPv4, redirect wrapper, multi-tenant host, user@host + wrapped defang)

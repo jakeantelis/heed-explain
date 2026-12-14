@@ -18,10 +18,19 @@ enum HeedHelp {
             return more("Not an AI chatbot", "I’m not an AI that writes replies, and I wasn’t trained on your messages. My answers about Heed and StillSentry are written ahead of time, and messages are checked with fixed rules. To read pictures and speech, Heed uses Apple’s recognition on this Mac. Nothing you type is sent anywhere.")
         }
         if has(#"^(what (is|'s) still ?sentry|who is still ?sentry|about still ?sentry)\??$"#) {
-            return more("StillSentry", "StillSentry makes Heed and offers free lessons and guides on spotting scams.")
+            return more("StillSentry", "StillSentry makes Heed — plus a local Mac guard (for live mic, camera, and system-audio alerts and Screen Recording visibility) and free scam-spotting training and browser tools.")
         }
         if has(#"^(who (made|makes|built|created|owns) (you|heed|this( app)?)|who are you (made|built) by)\??$"#) {
             return more("Who made Heed", "StillSentry, from Antelis Labs LLC.")
+        }
+        if has(#"^(help|how do i use (this|heed)|get started|start)\??$"#) {
+            return more("How to use Heed", "Paste any message, link, number, or Terminal command below — or drop a screenshot, PDF, email, voice note, or download right onto this window. Heed points out what to notice on this Mac without opening or sending anything.")
+        }
+        if has(#"^(what (is|'s) a? ?code ?word|how does (a |the )?code ?word work|family (safety )?card)\??$"#) {
+            return more("Family code word", "Pick one ordinary word with your family in person — never texted. If someone calls claiming to be in trouble and asks for money, ask for the word. Click Code word at the top to copy tips or save a printable 1-page Family Safety Card PDF.")
+        }
+        if has(#"^(i (already )?(clicked|opened|replied|paid|sent|gave|shared)( (a |the )?(link|money|code|password|gift card|file))?|what if i clicked)\??$"#) {
+            return HeedAnswer(title: "Already clicked, paid, or shared something?", body: "Pause and act calmly: click “I clicked” in the top bar for step-by-step recovery (cards, passwords, remote access, and reporting).", link: "https://stillsentry.com/learn/#web-recovery", linkTitle: "Recovery guide at stillsentry.com")
         }
         if has(#"^(what (is|'s) (this( app)?|heed)|what are you|who are you|about( heed)?|tell me about (heed|yourself|this app))\??$"#) {
             return more("What Heed is", "Heed helps you pause and look closer. It reads what you give it and points out things worth a second look. It never says something is real, fake, safe or a scam, and it works on this Mac.")
@@ -48,7 +57,7 @@ enum HeedHelp {
             return HeedAnswer(title: "Free training", body: "StillSentry has free lessons on spotting scams: calls, texts, fake invoices and more.", link: training, linkTitle: "Open the free training")
         }
         if has(#"^(is (heed|this( app)?|it) (free|private|safe to use)|do(es)? (heed|this app) (save|store|send|upload|share) (my (data|messages?|stuff|files?|pictures?|info(rmation)?)|what i( \w+){1,2}|anything|data|stuff)( (to|on|online|anywhere)( \w+)?)?|do you (save|store|upload) (my (data|messages?|stuff|files?|pictures?|info(rmation)?)|what i (paste|type|check|send|drop|give you)|anything|data|stuff)( (to|on|online|anywhere)( \w+)?)?|do you (send|share) (my data|anything|data)( (to|on|online|anywhere)( \w+)?)?|how much (is|does) (heed|this( app)?)( cost)?)\??$"#) {
-            return more("Free and private", "Heed is free and open source (MIT). It keeps no history, and what you check stays on this Mac. It only goes online if you turn on following link redirects, or check for updates.")
+            return more("Free and private", "Heed is free and open source (MIT). It keeps no history, and what you check stays on this Mac. It only goes online if you switch on an optional lookup (link redirects or domain age) or check for updates.")
         }
         // Only the name "Heed": "this app" is how a scam asks someone to install something.
         if has(#"^((does|can|is|will) heed\b|(how|what|where|why|can i)\b[^.!?]*\bheed\b)"#) && t.hasSuffix("?") {
