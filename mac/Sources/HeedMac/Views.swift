@@ -48,11 +48,11 @@ struct ContentView: View {
         ZStack {
             Look.canvas
             VStack(alignment: .leading, spacing: inPopover ? 7 : 9) {
-                header
                 if !model.showSetup {
+                    header
                     footer
+                    Rectangle().fill(Look.line).frame(height: 1)
                 }
-                Rectangle().fill(Look.line).frame(height: 1)
                 if panelOpen {
                     if model.showSetup { onboardingView } else if model.showAfter { afterView } else { privacyView }
                 } else {
@@ -669,21 +669,34 @@ struct ContentView: View {
     }
 
     private func setupRow(_ icon: String, _ title: String, _ why: String, ok: Bool, action: String, grouped: Bool = true, run: @escaping () -> Void) -> some View {
-        let row = HStack(alignment: .center, spacing: 11) {
-            Image(systemName: icon).font(.system(size: 14.5)).foregroundColor(Look.accent).frame(width: 24).accessibilityHidden(true)
+        let accentBlue = Color(red: 0.42, green: 0.58, blue: 1)
+        let row = HStack(alignment: .center, spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8.5, style: .continuous)
+                    .fill(accentBlue.opacity(0.13))
+                    .frame(width: 32, height: 32)
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(accentBlue)
+            }
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 13, weight: .semibold))
+                Text(title).font(.system(size: 13, weight: .semibold)).foregroundColor(Look.ink)
                 Text(why).font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             if ok {
-                Label("Allowed", systemImage: "checkmark.circle.fill")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(Color(red: 0.35, green: 0.78, blue: 0.74))
+                HStack(spacing: 4) {
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 12))
+                    Text("Allowed").font(.system(size: 11.5, weight: .semibold))
+                }
+                .foregroundColor(accentBlue)
+                .padding(.horizontal, 9).padding(.vertical, 4)
+                .background(Capsule().fill(accentBlue.opacity(0.13)))
             }
             else { Button(action, action: run).buttonStyle(HeedButton(compact: true)) }
         }
-        .padding(.horizontal, 12).padding(.vertical, 10)
+        .padding(.horizontal, 12).padding(.vertical, 10.5)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         return Group {
@@ -695,62 +708,98 @@ struct ContentView: View {
         }
     }
 
-    /// Warm, zero-scroll first-time welcome shown once on initial launch. Everything here is optional.
+    /// Calm, centered Apple-native first-run Welcome screen. Zero clutter, zero clipping, everything optional.
     private var onboardingView: some View {
-        let pill: (String, String) -> AnyView = { icon, text in
-            AnyView(
-                HStack(spacing: 4) {
-                    Image(systemName: icon).font(.system(size: 10.5, weight: .semibold)).foregroundColor(Color(red: 0.35, green: 0.78, blue: 0.74))
-                    Text(text).font(.system(size: 11, weight: .medium)).foregroundColor(Look.ink.opacity(0.9))
-                }
-                .padding(.horizontal, 9).padding(.vertical, 4)
-                .background(Capsule().fill(Color.white.opacity(0.05)))
-                .overlay(Capsule().stroke(Look.line, lineWidth: 1))
-            )
-        }
-        return VStack(alignment: .leading, spacing: 14) {
-            Spacer(minLength: 0)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Welcome to Heed").font(.system(size: 20, weight: .semibold)).foregroundColor(Look.ink).accessibilityAddTraits(.isHeader)
-                Text("Hand Heed a message, link, screenshot, PDF, email, or download. It points out what to notice in plain words so you can decide calmly.")
-                    .font(.system(size: 13)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 6) {
-                    pill("lock.shield.fill", "100% on this Mac")
-                    pill("magnifyingglass", "Clues, not verdicts")
-                    pill("eye.slash.fill", "Nothing saved")
-                }
-                .padding(.top, 2)
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                sectionLabel("Optional permissions (you can skip these)")
-                groupedCard {
-                    setupRow("magnifyingglass", "Look at part of my screen", "Reads a box you draw on screen once, keeping nothing. Apple requires Heed to close & reopen once after you switch this on.", ok: model.screenOK, action: "Turn on") {
-                        screenAsked = true
-                        if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
-                    }
-                    if !model.screenOK && screenAsked {
-                        groupDivider
-                        HStack(spacing: 10) {
-                            Text("Switched Heed on in System Settings? Click “Quit & Reopen” if macOS asks, or restart here — Heed will reopen right back here.").font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 8)
-                            Button("Restart Heed") { Access.restart() }.buttonStyle(HeedButton(prominent: true, compact: true))
+        let accentBlue = Color(red: 0.42, green: 0.58, blue: 1)
+        let screenWhy = model.screenOK
+            ? "Ready to read any box you draw on screen."
+            : "Read a box you draw on screen once. macOS will ask to reopen Heed."
+        return VStack(spacing: 0) {
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 16) {
+                    VStack(spacing: 10) {
+                        ZStack {
+                            Circle()
+                                .fill(RadialGradient(colors: [accentBlue.opacity(0.24), .clear], center: .center, startRadius: 4, endRadius: 54))
+                                .frame(width: 108, height: 108)
+                            Image(nsImage: HeedMark.tile(pixels: 256, fullBleed: true))
+                                .resizable().interpolation(.high)
+                                .frame(width: 64, height: 64)
+                                .shadow(color: Color.black.opacity(0.45), radius: 12, y: 5)
                         }
-                        .padding(.horizontal, 12).padding(.vertical, 9)
-                    }
-                    if SpeechEngine.supportsOnDevice {
-                        groupDivider
-                        setupRow("mic", "Listen live", "Lets Heed hear a call or voicemail on speaker and write it down on this Mac.", ok: model.micOK, action: Access.microphoneAsked ? "Open Settings" : "Turn on") {
-                            if Access.microphoneAsked { Access.openMicrophoneSettings() }
-                            else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
+                        .accessibilityHidden(true)
+                        .padding(.bottom, -6)
+
+                        Text("Welcome to Heed")
+                            .font(.system(size: 22, weight: .bold))
+                            .tracking(-0.2)
+                            .foregroundColor(Look.ink)
+                            .accessibilityAddTraits(.isHeader)
+
+                        Text("A quiet second look for messages, links, screenshots, calls, and downloads — in plain words.")
+                            .font(.system(size: 13))
+                            .foregroundColor(Look.muted)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: 380)
+
+                        HStack(spacing: 8) {
+                            Text("100% on this Mac")
+                            Text("·").foregroundColor(Look.muted.opacity(0.5))
+                            Text("Clues, not verdicts")
+                            Text("·").foregroundColor(Look.muted.opacity(0.5))
+                            Text("Nothing saved")
                         }
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundColor(Look.ink.opacity(0.68))
+                        .padding(.top, 2)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 8)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Optional macOS permissions")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundColor(Look.muted)
+                            .padding(.leading, 4)
+
+                        groupedCard {
+                            setupRow("magnifyingglass", "Look at part of my screen", screenWhy, ok: model.screenOK, action: "Turn on") {
+                                screenAsked = true
+                                if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
+                            }
+                            if !model.screenOK && screenAsked {
+                                groupDivider
+                                HStack(spacing: 10) {
+                                    Text("Switched Heed on? Click “Quit & Reopen” if macOS asks, or restart here — Heed reopens right back here.")
+                                        .font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 8)
+                                    Button("Restart Heed") { Access.restart() }.buttonStyle(HeedButton(prominent: true, compact: true))
+                                }
+                                .padding(.horizontal, 12).padding(.vertical, 9)
+                            }
+                            if SpeechEngine.supportsOnDevice {
+                                groupDivider
+                                setupRow("mic", "Listen live", "Hear a call or voicemail on speaker — stays 100% on this Mac.", ok: model.micOK, action: Access.microphoneAsked ? "Open Settings" : "Turn on") {
+                                    if Access.microphoneAsked { Access.openMicrophoneSettings() }
+                                    else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
+                                }
+                            }
+                        }
+
+                        Text("You can skip these or change them anytime in Settings (⌘,).")
+                            .font(.system(size: 11.5))
+                            .foregroundColor(Look.muted.opacity(0.85))
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.top, 2)
                     }
                 }
-                Text("More options — like Watch Downloads, speech language, Easy reading, and shortcuts — can be changed anytime in Settings (⌘,).")
-                    .font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 2)
+                .padding(.bottom, 12)
             }
-            Spacer(minLength: 0)
+            .frame(maxHeight: .infinity)
+
             Rectangle().fill(Look.line).frame(height: 1)
+                .padding(.bottom, 12)
             HStack {
                 Button("Skip for now") {
                     UserDefaults.standard.set(true, forKey: "heed-setup-seen")
@@ -803,7 +852,7 @@ struct ContentView: View {
                     if !settingsOnly || settingsTab == 0 {
                         sectionLabel("Permissions & speech")
                         groupedCard {
-                            setupRow("magnifyingglass", "Look at part of my screen", "Read a box you draw on screen once, keeping nothing. Apple requires Heed to close & reopen once after switching this on.", ok: model.screenOK, action: "Turn on") {
+                            setupRow("magnifyingglass", "Look at part of my screen", model.screenOK ? "Ready to read any box you draw on screen." : "Read a box you draw on screen once. macOS asks to reopen Heed.", ok: model.screenOK, action: "Turn on") {
                                 screenAsked = true
                                 if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
                             }

@@ -158,7 +158,7 @@ private struct DragCard: View {
                         }
                         .buttonStyle(.plain)
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(Color(red: 0.35, green: 0.78, blue: 0.74))
+                        .foregroundColor(Color(red: 0.42, green: 0.58, blue: 1))
                     }
                     Button("Reveal in Finder") {
                         NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
@@ -169,8 +169,8 @@ private struct DragCard: View {
                     Spacer(minLength: 4)
                     Button("Done", action: close)
                         .buttonStyle(.plain)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(Color(red: 0.271, green: 0.455, blue: 0.961))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(Color(white: 0.85))
                 }
                 .padding(.top, 2)
             }

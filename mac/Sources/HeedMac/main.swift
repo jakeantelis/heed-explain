@@ -502,38 +502,76 @@ if let i = CommandLine.arguments.firstIndex(of: "--appicon"), i + 1 < CommandLin
     print("wrote app icon"); exit(0)
 }
 
-// `HeedMac --dmg-bg file.png` renders the 560x360 @2x (1120x720) installer DMG background image.
+// `HeedMac --dmg-bg <2x.png> [1x.png]` renders Tarn-style modern 660x440 Retina (@2x 1320x880 and optional @1x 660x440) installer DMG backgrounds.
 if let i = CommandLine.arguments.firstIndex(of: "--dmg-bg"), i + 1 < CommandLine.arguments.count {
     _ = NSApplication.shared
-    let w = 1120, h = 720
-    guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { exit(1) }
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    let ctx = NSGraphicsContext.current!.cgContext
-    // Dark graphite gradient background matching Heed's UI
-    let grad = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [
-        NSColor(srgbRed: 0.055, green: 0.062, blue: 0.078, alpha: 1).cgColor,
-        NSColor(srgbRed: 0.082, green: 0.094, blue: 0.120, alpha: 1).cgColor
-    ] as CFArray, locations: [0, 1])!
-    ctx.drawLinearGradient(grad, start: CGPoint(x: 0, y: CGFloat(h)), end: CGPoint(x: CGFloat(w), y: 0), options: [])
-    // Subtle header: brand title + tagline
-    let centerP = NSMutableParagraphStyle(); centerP.alignment = .center
-    let titleAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 40, weight: .bold), .foregroundColor: NSColor(white: 0.96, alpha: 1), .kern: 6.0, .paragraphStyle: centerP]
-    ("HEED" as NSString).draw(in: CGRect(x: 0, y: CGFloat(h) - 110, width: CGFloat(w), height: 52), withAttributes: titleAttrs)
-    let subAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 22, weight: .medium), .foregroundColor: NSColor(white: 0.64, alpha: 1), .paragraphStyle: centerP]
-    ("Pause. Look closer.  ·  Everything stays on this Mac." as NSString).draw(in: CGRect(x: 0, y: CGFloat(h) - 150, width: CGFloat(w), height: 34), withAttributes: subAttrs)
-    // Clean centered arrow from Heed (left) -> Applications (right)
-    let arrowY: CGFloat = 335
-    let arrow = NSBezierPath()
-    arrow.move(to: NSPoint(x: 475, y: arrowY)); arrow.line(to: NSPoint(x: 645, y: arrowY))
-    arrow.move(to: NSPoint(x: 618, y: arrowY + 24)); arrow.line(to: NSPoint(x: 648, y: arrowY)); arrow.line(to: NSPoint(x: 618, y: arrowY - 24))
-    NSColor(srgbRed: 0.32, green: 0.50, blue: 0.98, alpha: 0.85).setStroke()
-    arrow.lineWidth = 7; arrow.lineCapStyle = .round; arrow.lineJoinStyle = .round; arrow.stroke()
-    // Friendly bottom install hint
-    let hintAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 21, weight: .regular), .foregroundColor: NSColor(white: 0.66, alpha: 1), .paragraphStyle: centerP]
-    ("Drag Heed into Applications, then open it from Applications or Spotlight." as NSString).draw(in: CGRect(x: 40, y: 54, width: CGFloat(w) - 80, height: 34), withAttributes: hintAttrs)
-    NSGraphicsContext.restoreGraphicsState()
-    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: CommandLine.arguments[i + 1]))
+    func renderDMG(scale s: CGFloat, to path: String) {
+        let w = Int(660 * s), h = Int(440 * s)
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { exit(1) }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        let ctx = NSGraphicsContext.current!.cgContext
+        let cs = CGColorSpaceCreateDeviceRGB()
+        // Deep modern slate-blue gradient matching Heed's UI
+        let grad = CGGradient(colorsSpace: cs, colors: [
+            NSColor(srgbRed: 0.068, green: 0.084, blue: 0.125, alpha: 1).cgColor,
+            NSColor(srgbRed: 0.043, green: 0.052, blue: 0.078, alpha: 1).cgColor
+        ] as CFArray, locations: [0, 1])!
+        ctx.drawLinearGradient(grad, start: CGPoint(x: 0, y: CGFloat(h)), end: CGPoint(x: 0, y: 0), options: [])
+        // Soft ambient top glow behind the Heed mark
+        if let topGlow = CGGradient(colorsSpace: cs, colors: [
+            NSColor(srgbRed: 0.32, green: 0.50, blue: 0.98, alpha: 0.20).cgColor,
+            NSColor(srgbRed: 0.32, green: 0.50, blue: 0.98, alpha: 0.0).cgColor
+        ] as CFArray, locations: [0, 1]) {
+            ctx.drawRadialGradient(topGlow, startCenter: CGPoint(x: 330 * s, y: 342 * s), startRadius: 0, endCenter: CGPoint(x: 330 * s, y: 342 * s), endRadius: 150 * s, options: [])
+        }
+        // Soft radial spotlights behind the Heed.app (left) and Applications (right) icon wells
+        if let spot = CGGradient(colorsSpace: cs, colors: [
+            NSColor(srgbRed: 0.42, green: 0.58, blue: 1.0, alpha: 0.14).cgColor,
+            NSColor(srgbRed: 0.42, green: 0.58, blue: 1.0, alpha: 0.0).cgColor
+        ] as CFArray, locations: [0, 1]) {
+            let iconY = (440 - 305) * s
+            ctx.drawRadialGradient(spot, startCenter: CGPoint(x: 170 * s, y: iconY), startRadius: 0, endCenter: CGPoint(x: 170 * s, y: iconY), endRadius: 96 * s, options: [])
+            ctx.drawRadialGradient(spot, startCenter: CGPoint(x: 490 * s, y: iconY), startRadius: 0, endCenter: CGPoint(x: 490 * s, y: iconY), endRadius: 96 * s, options: [])
+        }
+        // Centered crisp Heed emblem at top
+        let markPx = Int(74 * s)
+        let mark = HeedMark.tile(pixels: max(markPx, 148), fullBleed: true)
+        mark.draw(in: NSRect(x: (330 - 37) * s, y: 312 * s, width: 74 * s, height: 74 * s))
+        // Clean modern headline + subtitle (Tarn-inspired double-click or drag flow)
+        let centerP = NSMutableParagraphStyle(); centerP.alignment = .center
+        let titleAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 20 * s, weight: .semibold),
+            .foregroundColor: NSColor(white: 0.96, alpha: 1),
+            .paragraphStyle: centerP
+        ]
+        ("Double click Heed, then choose Move to Applications" as NSString).draw(
+            in: CGRect(x: 24 * s, y: 252 * s, width: 612 * s, height: 32 * s),
+            withAttributes: titleAttrs
+        )
+        let subAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 13.5 * s, weight: .regular),
+            .foregroundColor: NSColor(white: 0.68, alpha: 1),
+            .paragraphStyle: centerP
+        ]
+        ("Or drag Heed onto Applications yourself." as NSString).draw(
+            in: CGRect(x: 24 * s, y: 226 * s, width: 612 * s, height: 22 * s),
+            withAttributes: subAttrs
+        )
+        // Sleek thin centered arrow between the two icons (y = 440 - 305 = 135)
+        let arrowY: CGFloat = 135 * s
+        let arrow = NSBezierPath()
+        arrow.move(to: NSPoint(x: 274 * s, y: arrowY)); arrow.line(to: NSPoint(x: 386 * s, y: arrowY))
+        arrow.move(to: NSPoint(x: 374 * s, y: arrowY + 10 * s)); arrow.line(to: NSPoint(x: 386 * s, y: arrowY)); arrow.line(to: NSPoint(x: 374 * s, y: arrowY - 10 * s))
+        NSColor(srgbRed: 0.56, green: 0.68, blue: 0.96, alpha: 0.72).setStroke()
+        arrow.lineWidth = 2.0 * s; arrow.lineCapStyle = .round; arrow.lineJoinStyle = .round; arrow.stroke()
+        NSGraphicsContext.restoreGraphicsState()
+        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+    }
+    renderDMG(scale: 2.0, to: CommandLine.arguments[i + 1])
+    if i + 2 < CommandLine.arguments.count && !CommandLine.arguments[i + 2].hasPrefix("--") {
+        renderDMG(scale: 1.0, to: CommandLine.arguments[i + 2])
+    }
     print("wrote dmg bg"); exit(0)
 }
 
@@ -779,8 +817,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         #endif
         let setupSeen = UserDefaults.standard.bool(forKey: "heed-setup-seen")
         let quietLaunch = CommandLine.arguments.contains("--background") || (setupSeen && model.startQuietly)
+        if !quietLaunch && offerMoveToApplicationsIfOnDiskImage() { return }
         if !quietLaunch { DispatchQueue.main.async { self.showWindow() } }
         if !setupSeen && !CommandLine.arguments.contains("--background") && !CommandLine.arguments.contains("--selftest") { model.showSetup = true }
+    }
+
+    /// If opened directly from a mounted DMG (/Volumes/...), offers a 1-click "Move to Applications" flow (like Tarn)
+    /// so non-technical users don't have to drag-and-drop manually. Returns true if Heed moved and is relaunching.
+    private func offerMoveToApplicationsIfOnDiskImage() -> Bool {
+        let srcPath = Bundle.main.bundlePath
+        guard srcPath.hasPrefix("/Volumes/"), srcPath.hasSuffix(".app") else { return false }
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "Move Heed to Applications?"
+        alert.informativeText = "Heed is running from the installer disk image. Moving it to your Applications folder keeps it easy to find and lets macOS remember your permissions."
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: "Move to Applications")
+        alert.addButton(withTitle: "Not Now")
+        guard alert.runModal() == .alertFirstButtonReturn else { return false }
+        let destPath = "/Applications/Heed.app"
+        let tmpDest = "/Applications/.Heed-installing-\(getpid()).app"
+        let ditto = Process()
+        ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        ditto.arguments = [srcPath, tmpDest]
+        do {
+            try ditto.run(); ditto.waitUntilExit()
+            guard ditto.terminationStatus == 0 else { throw NSError(domain: "HeedInstall", code: Int(ditto.terminationStatus)) }
+            let fm = FileManager.default
+            if fm.fileExists(atPath: destPath) { try fm.removeItem(atPath: destPath) }
+            try fm.moveItem(atPath: tmpDest, toPath: destPath)
+            let launcher = Process()
+            launcher.executableURL = URL(fileURLWithPath: "/bin/sh")
+            launcher.arguments = ["-c", "sleep 0.4; open \"$0\"", destPath]
+            try? launcher.run()
+            NSApp.terminate(nil)
+            return true
+        } catch {
+            try? FileManager.default.removeItem(atPath: tmpDest)
+            let err = NSAlert()
+            err.messageText = "Could not move Heed automatically"
+            err.informativeText = "Drag Heed into the Applications folder in the installer window, then open it from Applications."
+            err.runModal()
+            return false
+        }
     }
 
     private var settingsWindow: NSWindow?

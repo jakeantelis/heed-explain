@@ -39,17 +39,26 @@ STAGE=$(mktemp -d)
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 mkdir -p "$STAGE/.background"
-"$APP/Contents/MacOS/Heed" --dmg-bg "$STAGE/.background/bg.png" >/dev/null 2>&1 || true
+BG_TMP=$(mktemp -d)
+"$APP/Contents/MacOS/Heed" --dmg-bg "$BG_TMP/bg@2x.png" "$BG_TMP/bg.png" >/dev/null 2>&1 || true
+if [ -f "$BG_TMP/bg.png" ] && [ -f "$BG_TMP/bg@2x.png" ] && command -v tiffutil >/dev/null 2>&1; then
+  tiffutil -cathidpicheck "$BG_TMP/bg.png" "$BG_TMP/bg@2x.png" -out "$STAGE/.background/bg.tiff" >/dev/null 2>&1 || cp "$BG_TMP/bg@2x.png" "$STAGE/.background/bg.png"
+elif [ -f "$BG_TMP/bg@2x.png" ]; then
+  cp "$BG_TMP/bg@2x.png" "$STAGE/.background/bg.png"
+fi
+rm -rf "$BG_TMP"
 cp "$APP/Contents/Resources/Heed.icns" "$STAGE/.VolumeIcon.icns" 2>/dev/null || true
 hdiutil create -volname "Heed" -srcfolder "$STAGE" -ov -format UDRW -fs HFS+ "$RW_DMG" >/dev/null
 rm -rf "$STAGE"
 
-# Apply clean Finder window size, icon positions, and background (best-effort; skips cleanly on headless CI).
+# Apply clean Tarn-style Finder window size (660x440), 112px icons, and multi-res Retina TIFF background.
 MNT=$(hdiutil attach -readwrite -noverify -noautoopen "$RW_DMG" | awk -F'\t' '/\/Volumes\//{print $NF; exit}')
 if [ -n "$MNT" ] && [ -d "$MNT" ]; then
   if command -v SetFile >/dev/null 2>&1 && [ -f "$MNT/.VolumeIcon.icns" ]; then
     SetFile -a C "$MNT" 2>/dev/null || true
   fi
+  BG_NAME="bg.tiff"
+  [ -f "$MNT/.background/bg.tiff" ] || BG_NAME="bg.png"
   osascript <<APPLESCRIPT 2>/dev/null || true
 tell application "Finder"
   tell disk "Heed"
@@ -57,15 +66,16 @@ tell application "Finder"
     set current view of container window to icon view
     set toolbar visible of container window to false
     set statusbar visible of container window to false
-    set bounds of container window to {200, 140, 760, 500}
+    set bounds of container window to {200, 140, 860, 580}
     set opts to the icon view options of container window
     set arrangement of opts to not arranged
-    set icon size of opts to 104
+    set icon size of opts to 112
+    set text size of opts to 13
     try
-      set background picture of opts to file ".background:bg.png"
+      set background picture of opts to file ".background:$BG_NAME"
     end try
-    set position of item "Heed.app" of container window to {155, 195}
-    set position of item "Applications" of container window to {405, 195}
+    set position of item "Heed.app" of container window to {170, 305}
+    set position of item "Applications" of container window to {490, 305}
     close
     open
     update without registering applications
