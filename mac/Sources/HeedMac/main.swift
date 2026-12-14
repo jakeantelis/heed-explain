@@ -1112,6 +1112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     @objc func openPrivacy() { showWindow(); model.showPrivacy = true; model.showAfter = false; model.showSetup = false }
     @objc func openLearn() { NSWorkspace.shared.open(URL(string: "https://stillsentry.com/learn/")!) }
     @objc func openTraining() { NSWorkspace.shared.open(URL(string: "https://stillsentry.com/training/")!) }
+    @objc func openTools() { NSWorkspace.shared.open(URL(string: "https://stillsentry.com/tools/")!) }
 
     /// Without a menu bar Command-V, Command-C and Command-W do nothing, so give the app the standard few.
     private static func buildMenu() {
@@ -1133,7 +1134,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         add("Edit", [("Undo", Selector(("undo:")), "z"), ("Redo", Selector(("redo:")), "Z"), ("Cut", #selector(NSText.cut(_:)), "x"),
                      ("Copy", #selector(NSText.copy(_:)), "c"), ("Paste", #selector(AppDelegate.smartPaste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")])
         add("Window", [("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"), ("Zoom", #selector(NSWindow.performZoom(_:)), "")])
-        add("Help", [("Learn the Tricks", #selector(AppDelegate.openLearn), ""), ("Free Training", #selector(AppDelegate.openTraining), "")])
+        add("Help", [("Learn the Tricks", #selector(AppDelegate.openLearn), ""), ("Free Training", #selector(AppDelegate.openTraining), ""), ("Free Web Tools", #selector(AppDelegate.openTools), "")])
         NSApp.mainMenu = main
     }
 

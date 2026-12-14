@@ -56,6 +56,9 @@ enum HeedHelp {
         if has(#"^(is there |do you have |where is |where's )(any |a |free |the )?(training|lessons?|courses?|training modules?)( available)?\??$"#) || has(#"^(any |a |free |the )?(training|lessons?|courses?|training modules?)( available)?\?$"#) || has(#"^(is|are|does|do|where|what|how)\b[^.!?]*\b(heed|stillsentry)\b[^.!?]*\b(training|lessons?|courses?)\b[^.!?]*\??$"#) {
             return HeedAnswer(title: "Free training", body: "StillSentry has free lessons on spotting scams: calls, texts, fake invoices and more.", link: training, linkTitle: "Open the free training")
         }
+        if has(#"^((free |online |offline |browser |web )?tools|where (are|is) (the )?(free |web |browser )?tools)\??$"#) {
+            return HeedAnswer(title: "Free Web Tools", body: "StillSentry offers free 100%-offline browser tools — safe link defanging, phone & area-code checks, Wi-Fi QR cards, and more — on any Mac, PC, or phone.", link: "https://stillsentry.com/tools/", linkTitle: "Open free web tools")
+        }
         if has(#"^(is (heed|this( app)?|it) (free|private|safe to use)|do(es)? (heed|this app) (save|store|send|upload|share) (my (data|messages?|stuff|files?|pictures?|info(rmation)?)|what i( \w+){1,2}|anything|data|stuff)( (to|on|online|anywhere)( \w+)?)?|do you (save|store|upload) (my (data|messages?|stuff|files?|pictures?|info(rmation)?)|what i (paste|type|check|send|drop|give you)|anything|data|stuff)( (to|on|online|anywhere)( \w+)?)?|do you (send|share) (my data|anything|data)( (to|on|online|anywhere)( \w+)?)?|how much (is|does) (heed|this( app)?)( cost)?)\??$"#) {
             return more("Free and private", "Heed is free and open source (MIT). It keeps no history, and what you check stays on this Mac. It only goes online if you switch on an optional lookup (link redirects or domain age) or check for updates.")
         }
