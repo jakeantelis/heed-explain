@@ -22,6 +22,7 @@ struct ContentView: View {
     @State private var showWhy = false
     @State private var showCodeWord = false
     @State private var showPick = false
+    @State private var showScreenMenu = false
     @State private var showIntro = false
     @State private var onboardingFinishing = false
     @State private var expandedText = false
@@ -449,19 +450,51 @@ struct ContentView: View {
         }
     }
 
+    private func screenMenuRow(_ icon: String, _ title: String, _ subtitle: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: icon).font(.system(size: 13, weight: .medium)).foregroundColor(Look.accent)
+                    .frame(width: 24, height: 24)
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Look.accent.opacity(0.14)))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.system(size: 13, weight: .semibold)).foregroundColor(Look.ink)
+                    Text(subtitle).font(.system(size: 11)).foregroundColor(Look.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8).padding(.vertical, 7)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     private var chips: some View {
         let micActive = model.listening && !model.listeningCall
         let callActive = model.listening && model.listeningCall
         return VStack(spacing: 8) {
-            HStack(spacing: inPopover ? 5 : 6) {
+            HStack(spacing: inPopover ? 6 : 8) {
                 Button(action: { model.checkClipboard() }) { chipLabel("Paste", "doc.on.clipboard") }
                     .buttonStyle(HeedButton(compact: true, tight: inPopover)).keyboardShortcut("v", modifiers: [.command, .shift]).help("Check what I copied (Shift-Command-V)")
-                Button(action: { model.lookAtScreen(.part) }) { chipLabel("Area", "viewfinder") }
-                    .buttonStyle(HeedButton(compact: true, tight: inPopover)).disabled(model.busy).keyboardShortcut("s", modifiers: [.command, .shift]).help("Drag a box around something on screen for Heed to read")
-                Button(action: { model.lookAtScreen(.window) }) { chipLabel("Window", "macwindow") }
-                    .buttonStyle(HeedButton(compact: true, tight: inPopover)).disabled(model.busy).help("Click an app or browser window for Heed to read")
-                Button(action: { model.lookAtScreen(.whole) }) { chipLabel("Screen", "display") }
-                    .buttonStyle(HeedButton(compact: true, tight: inPopover)).disabled(model.busy).help("Heed reads everything on your screen once")
+                Button { showScreenMenu.toggle() } label: {
+                    HStack(spacing: 4) {
+                        chipLabel("Screen", "viewfinder")
+                        Image(systemName: "chevron.down").font(.system(size: 8.5, weight: .semibold)).foregroundColor(Look.muted).accessibilityHidden(true)
+                    }
+                }
+                .buttonStyle(HeedButton(compact: true, tight: inPopover))
+                .disabled(model.busy)
+                .help("Read an area, window, or your whole screen once without saving anything")
+                .accessibilityLabel("Look at screen")
+                .popover(isPresented: $showScreenMenu, arrowEdge: .top) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        screenMenuRow("viewfinder", "Look at an area", "Drag a box (⇧⌘S)") { showScreenMenu = false; model.lookAtScreen(.part) }
+                        screenMenuRow("macwindow", "Look at a window", "Click any app or browser window") { showScreenMenu = false; model.lookAtScreen(.window) }
+                        screenMenuRow("display", "Look at whole screen", "Read everything on screen once") { showScreenMenu = false; model.lookAtScreen(.whole) }
+                    }
+                    .padding(6).frame(width: 244)
+                    .background(Look.canvas).foregroundColor(Look.ink).preferredColorScheme(.dark)
+                }
                 Button(action: { model.toggleListening() }) { chipLabel(micActive ? "Listening" : "Listen", micActive ? "waveform" : "mic.fill") }
                     .buttonStyle(HeedButton(compact: true, tight: inPopover)).opacity(micActive ? 0.65 : 1).keyboardShortcut("l", modifiers: .command)
                     .help(micActive ? "Stop listening (Command-L)" : "Listen live through the microphone (Command-L)")
