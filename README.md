@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="brand/heed-icon.svg" alt="Heed logo: viewfinder corners around two pause bars" width="112">
+  <img src="brand/heed-icon.svg" alt="Heed logo: viewfinder corners around two pause bars" width="96">
 </p>
 
 <h1 align="center">Heed</h1>
@@ -7,48 +7,106 @@
 <p align="center"><strong>Pause. Look closer.</strong></p>
 
 <p align="center">
-  Paste a message, link or command, or drop a picture, PDF, email, Office doc, voice note or zip.<br>
-  Heed reads it on your device and points out, in plain words, what to notice. Then you decide.
+  Free, offline-first Mac &amp; web tool that spots scam clues in messages, links, files, commands, and live calls — in plain words, so you can decide calmly.
 </p>
 
 <p align="center">
-  Free and open source (MIT) · No account · No ads · No tracking · Nothing is saved
+  <a href="https://github.com/jakeantelis/heed-explain/releases/latest"><img src="https://img.shields.io/github/v/release/jakeantelis/heed-explain?style=flat-square&color=4574f5&label=Download%20Mac%20App" alt="Download Mac App"></a>
+  <a href="https://github.com/jakeantelis/heed-explain/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/jakeantelis/heed-explain/test.yml?branch=main&style=flat-square&label=Tests" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2ea043?style=flat-square" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/macOS-13%20Ventura%2B-1f2937?style=flat-square" alt="macOS 13 Ventura+">
+  <img src="https://img.shields.io/badge/Network-Zero%20by%20default-1f2937?style=flat-square" alt="Zero network by default">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/web-message.png" alt="Heed on the web, checking a made-up scam message" width="560">
-  &nbsp;
-  <img src="docs/screenshots/mac-app.png" alt="The Heed Mac app showing the same message" width="260">
+  <strong><a href="https://github.com/jakeantelis/heed-explain/releases/latest">Download Heed 0.1.0 for Mac (Signed &amp; Notarized)</a></strong>
+  &nbsp;·&nbsp;
+  <a href="https://stillsentry.com/heed/">Heed Overview</a>
+  &nbsp;·&nbsp;
+  <a href="https://stillsentry.com/training/">Free Training</a>
+  &nbsp;·&nbsp;
+  <a href="https://stillsentry.com/tools/">50 Offline Web Tools</a>
 </p>
 
-> **Download:** [Heed 0.1.0 for Mac (macOS 13+, signed & notarized)](https://github.com/jakeantelis/heed-explain/releases/latest) · Free training & 50 offline browser tools at [stillsentry.com](https://stillsentry.com).
+<p align="center">
+  <img src="docs/screenshots/heed-demo.gif" alt="Heed for Mac animated walkthrough: welcome screen, look-alike link breakdown, Terminal command explanation, and urgent bank code-readback clues" width="840">
+</p>
 
-## Why Heed exists
+---
 
-Scams work by rushing you. A message says your account is locked, a "relative" is in trouble, a delivery needs a fee, a call tells you to stay on the line. The pressure is the trick, and it is hard to see while it is happening.
+## Why Heed exists — the layer antivirus isn’t focused on
 
-Most tools answer "is this a scam?" That is the wrong question to hand to software, because a wrong answer in either direction can hurt someone. **Heed answers a different question: what is worth noticing here?** It underlines the pressure signs in your own words, explains each one in a sentence, and suggests what to do next, like contacting the person or company using a number you already have.
+Enterprise antivirus, EDR, firewalls, and email gateways from major security vendors are genuinely great at what they were built for: **blocking known malware, bad hashes, and known malicious infrastructure on the machine.**
 
-Heed never says something is real, fake, safe or a scam. It gives clues, not verdicts, and it says so on every result.
+Modern scams walk straight around that layer by attacking **the rushed human moment instead**:
+- A clean text message from an ordinary number saying your package is on hold or your account is locked
+- A phone call pushing gift cards, a wire transfer, or asking you to read back a 6-digit login code
+- A legitimate-looking page on `sites.google.com`, `pages.dev`, or a temporary tunnel asking you to sign in
+- A fake *"verify you are human"* prompt telling you to copy and paste a `curl ... | sh` command into Terminal yourself
 
-Heed is a mix of education and awareness. It is not a cloud service: nothing is uploaded, nothing is stored, and it does not watch your messages or your screen in the background. It only looks at what you hand it, when you hand it (the two optional background helpers in the Mac app — a copied-text nudge and a `~/Downloads` new-file watcher — are both off by default).
+No traditional antivirus stops someone from reading a bank code aloud or copying a command they were talked into running.
 
-## What it checks
+Most consumer tools try to answer *"is this a scam?"* — a binary verdict that hurts people whenever it is wrong. **Heed answers a calmer, more honest question: *what is worth noticing here?*** It underlines the pressure tactics in your own words, shows who actually owns a link, explains commands and files without running them, and reminds you how to verify at the source.
+
+Heed never says something is real, fake, safe, or a scam. It gives **clues, never verdicts**, and says so on every result.
+
+<p align="center">
+  <img src="docs/graphics/security-layers.svg" alt="Three practical security layers: AV/EDR protects the machine; Heed and free training protect the human pressure moment; StillSentry watches what is already on your Mac." width="860">
+</p>
+
+---
+
+## How Heed works
+
+<p align="center">
+  <img src="docs/graphics/how-it-works.svg" alt="Three-step on-device pipeline: Step 1 hand Heed one item; Step 2 quiet local inspection with zero uploads; Step 3 plain-English clues, then you decide." width="860">
+</p>
+
+## Live calls &amp; static web app
+
+<table>
+  <tr>
+    <td align="center" width="44%">
+      <img src="docs/screenshots/mac-listening.png" alt="Heed for Mac listening live on speaker with 7-bar mic level meter and caption ticker" width="330"><br>
+      <sub><strong>Listen live on Mac:</strong> on-device speech-to-text, 7-bar mic meter, and live caption ticker for calls on speaker.</sub>
+    </td>
+    <td align="center" width="56%">
+      <img src="docs/screenshots/web-message.png" alt="Heed static web app checking a made-up scam message" width="430"><br>
+      <sub><strong>Static web preview:</strong> runs the exact same zero-dependency engine right in any browser with strict CSP.</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Part of the free StillSentry ecosystem
+
+Everything works completely on its own — **zero accounts, zero lock-in, zero telemetry, zero nagging**:
+
+| Tool | What layer it covers | Cost &amp; license |
+| --- | --- | --- |
+| **[Heed](https://github.com/jakeantelis/heed-explain)** *(this repo)* | **Before you act:** spot pressure tactics, look-alike domains, risky files, and commands on-device before clicking, replying, paying, or running. | Free · MIT open source |
+| **[Free Training &amp; 50 Offline Browser Tools](https://stillsentry.com/training/)** | **Build the habit when calm:** 31 short scam-spotting lessons, 35 interactive swipe cards, 105 plain-English guides, and [50 zero-upload browser tools](https://stillsentry.com/tools/) for any Mac, PC, or phone. | Free · No account |
+| **[StillSentry for Mac](https://stillsentry.com/mac/)** | **Already on your Mac:** local visibility into which apps use your microphone, camera, or system audio right now, which apps have Screen Recording permission, AI/MCP exposure, and a sealed Linux VM Sandbox. | Free for personal use (Open Beta) |
+
+---
+
+## What Heed checks
 
 | You give it | Heed points out |
 | --- | --- |
 | **A message** (text, email, chat) | Hurry-ups, secrecy, unusual ways to pay, scary alarms, requests for codes or passwords, fake "verify you're human" command-paste lures (ClickFix), someone "in trouble", too-good-to-be-true offers, and core patterns in **English, Spanish, French, and German**. Each one is underlined in your own text. |
-| **A link** | The site it really belongs to, hidden redirect wrappers (`?url=`, `?q=`, Google/Facebook/Outlook SafeLinks), temporary tunnels (`trycloudflare`, `ngrok`), free-host login/form pages (`sites.google.com`, `pages.dev`, `forms.gle`), lookalike letters, shortened links (including QR shorteners), and number/IPv6 addresses. |
+| **A link** | The site it really belongs to, hidden redirect wrappers (`?url=`, `?q=`, Google/Facebook/Outlook SafeLinks), temporary tunnels (`trycloudflare`, `ngrok`), free-host login/form pages (`sites.google.com`, `pages.dev`, `forms.gle`), lookalike letters, shortened links (including QR shorteners), and number/IPv6 addresses — with 1-click **Copy safe text** (defanged links). |
 | **A Terminal command or script** (`.command`, `.sh`, `.scpt`) | What it does in plain words, and common tricks such as piping a download straight into a shell — read as plain text without running it. |
 | **A phone number** | Which country it is from, line type, and well-known patterns such as island area codes that look like US numbers. |
 | **An email (`.eml` or "show original")** | Headers (where replies really go, SPF/DKIM/DMARC, RFC 2047 display-name mismatches) **plus** the Subject, decoded MIME/base64 body text, and hidden HTML `<a href>` links. |
 | **A picture or screenshot** | Words and QR codes read on your device and checked like any message, plus stored details (GPS location, camera, editing software, and content credentials on the web). |
 | **A PDF** *(Mac app)* | Selectable text and clickable link targets from up to 10 pages without opening it or running scripts, flags password-locked PDFs immediately, and uses on-device OCR + QR fallback for scanned invoices. |
 | **A zip or Office document** (`.zip`, `.docm`, `.xlsm`, `.docx`, `.xlsx`, `.jar`, `.apk`) | The list of names inside without unpacking: macros (`vbaProject.bin`), programs or scripts, names made to look like documents, password locks, names that reach outside the folder. |
-| **Shortcuts, HTML pages, calendar invites & Apple profiles** (`.webloc`, `.url`, `.html`, `.ics`, `.mobileconfig`) | Where a shortcut really leads, password forms or embedded scripts inside saved HTML attachments, scam wording/links inside calendar invites, and root certificates / MDM / DNS-proxy payloads in `.mobileconfig` profiles — without opening or installing anything. |
-| **A voice note or live call** | Words written down on your device and checked, with a live sound-level meter in the Mac app. Nothing is recorded or sent. |
+| **Shortcuts, HTML/SVG pages, calendar invites &amp; Apple profiles** (`.webloc`, `.url`, `.html`, `.svg`, `.ics`, `.mobileconfig`) | Where a shortcut really leads, password forms or embedded scripts inside saved HTML/SVG attachments, scam wording/links inside calendar invites, and root certificates / MDM / DNS-proxy payloads in `.mobileconfig` profiles — without opening or installing anything. |
+| **A voice note or live call** | Words written down on your device and checked, with a live 7-bar sound-level meter in the Mac app. Nothing is recorded or sent. |
 
-When a message shows two or more pressure signs, Heed adds a short "Pause before you act" card. One button copies a plain note for someone you trust. Another copies "code word tips" or exports a **printable 1-page Family Safety Card PDF** you can fill in by hand for your fridge or wallet.
+When a message shows two or more pressure signs, Heed adds a short **"Pause before you act"** card. One button copies a plain note for someone you trust. Another copies code word tips or exports a **printable 1-page Family Safety Card PDF** you can fill in by hand for your fridge or wallet.
 
 ## What Heed is not
 
@@ -59,23 +117,19 @@ English primary, with core scam phrase coverage in Spanish, French, and German. 
 ## Privacy promises
 
 - **Runs on your device.** The checking happens in your browser or in the Mac app. The web page's security policy blocks outside connections, with one exception: if you choose to add an optional download, the page fetches it from `packs.stillsentry.com`. Nothing you checked is sent with it.
-- **Reads only what you give it.** It never watches your messages, files or microphone on its own. The Mac app reads the clipboard only when you press the button, unless you switch on the copied-text nudge or Watch Downloads in Settings -> Extras (both off by default; Watch Downloads only notices newly arriving risky filenames in `~/Downloads` and reads nothing until you click).
+- **Reads only what you give it.** It never watches your messages, files or microphone on its own. The Mac app reads the clipboard only when you press the button, unless you switch on the copied-text nudge or Watch Downloads in Settings → Privacy & Extras (both off by default; Watch Downloads only notices newly arriving risky filenames in `~/Downloads` and reads nothing until you click).
 - **Saves nothing.** No history, no account, no analytics (plus an optional 10-minute Auto-clear in Settings).
-- **Anything that goes beyond that is off by default** and explained in one plain sentence before you turn it on. Today that means: following a link's redirects to show where it ends up (Mac app), checking public domain registration age via RDAP (Mac app, `rdap.org`), listening to the other side of a call (Mac app, needs Screen Recording), Watch Downloads / Clipboard nudge (Mac app), and optional downloads such as a better web speech model.
+- **Anything that goes beyond that is off by default** and explained in one plain sentence before you turn it on: following a link's redirects (Mac app, IP-pinned against local-network SSRF), checking public domain registration age via RDAP (Mac app, `rdap.org`), listening to the other side of a call (Mac app, needs Screen Recording), Watch Downloads / Clipboard nudge (Mac app), and optional downloads such as a better web speech model.
 
 ## The Mac app
 
-A small menu-bar app for macOS 13 or newer. It runs the exact same engine as the web page.
+A small menu-bar & window app for **macOS 13 Ventura or newer** (Universal Apple Silicon + Intel, Developer ID signed & Apple notarized). It runs the exact same engine as the web page.
 
-- Check a message, link, command, or Finder-copied file: press **Paste** (`⇧⌘V`), use the right-click **Check with Heed** Service, or press **Control-Option-H** in any app.
-- Drop onto the window (or Heed's Dock icon) a picture, PDF, `.eml` email, Office document, `.webloc`/`.url` shortcut, `.html` page, `.ics` calendar invite, `.command`/`.sh` script, `.mobileconfig` profile, voice note, zip, app, disk image or installer. For downloads, Heed uses Apple's own tools to say who signed the file, whether Apple's notary service checked it, and where it came from. It never opens, mounts or runs the file.
-- Check a **screen area** (`⇧⌘S`), a **window** or the **whole screen** once, without keeping anything.
-- **Listen** (`⌘L`) writes down what the microphone hears using Apple's on-device speech engine (`SpeechAnalyzer` on macOS 26+, `SFSpeechRecognizer` with on-device recognition on macOS 13–25), with a live 7-bar sound-level meter and an on-device **Speech language** picker (English, Spanish, French, German).
-- **Pin on top**, **Auto-clear when idle**, **Watch Downloads**, optional **Domain age (RDAP)** lookup on links, a **Printable Family Safety Card PDF**, **`heed://check`** URL scheme + right-click image/link/text/file Services (see [`docs/SHORTCUTS.md`](docs/SHORTCUTS.md)), and a **Keyboard shortcuts** reference card right in Settings.
-- **Browser extension (`extension/`):** zero-network Manifest V3 extension for Chrome/Brave/Edge/Arc (`sh tools/build-extension.sh`) — right-click any link or text to look closer locally.
-- **Privacy** (*"Who can see or hear this Mac?"*) lists the permission screens in System Settings, and offers a 1-click jump into [StillSentry](https://stillsentry.com/) if Heed's sibling Mac guard is installed.
-- **Easy reading** makes words bigger and shows only the first three things.
-- **Ask a friend** copies a short note you can send to someone you trust.
+- **Install:** Download `Heed-0.1.0.dmg` from [Releases](https://github.com/jakeantelis/heed-explain/releases/latest) and drag **Heed** to **Applications**.
+- **Check fast:** Press **Paste** (`⇧⌘V`), use the right-click **Check with Heed** Service, or press **Control-Option-H** in any app.
+- **Drop files:** Drop onto the window (or Heed's Dock icon) a screenshot, PDF, `.eml`, `.rtf`, Office doc, `.webloc`/`.url`, `.html`/`.svg`, `.ics`, `.command`/`.sh`/`.scpt`, `.mobileconfig`, voice note, zip, app, DMG, or PKG. For downloads, Heed uses Apple's own tools to check code signatures, Apple notarization, and quarantine origin without ever opening, mounting, or running the file.
+- **Screen &amp; live calls:** Click **Screen ▾** (or `⇧⌘S`) to read an area, window, or full screen once without saving; press **Listen** (`⌘L`) for on-device speech-to-text (`SpeechAnalyzer` on macOS 26+, `SFSpeechRecognizer` on-device on macOS 13–25) with a 7-bar mic meter and language picker (EN/ES/FR/DE).
+- **Automations &amp; companions:** `heed://check` URL scheme + Apple Shortcuts ([`docs/SHORTCUTS.md`](docs/SHORTCUTS.md)), zero-network Manifest V3 browser extension (`extension/`), and a local stdio MCP server (`mcp/server.js`).
 
 Build it yourself (needs Xcode command line tools):
 
@@ -105,21 +159,23 @@ Needs Node 18 or newer. There is nothing to install.
 npm test
 ```
 
-The tests use made-up messages, links and commands only. They also scan every result for forbidden verdict wording, and one test checks that everyday messages are not flagged.
+The tests use made-up messages, links and commands only (14 suites, 0 false alarms across 106 everyday messages, 65/65 scam-style messages flagged, plus fuzz, security, MCP, and extension checks).
 
 ## How it is built
 
-One small JavaScript engine in `src/` does all the checking, with no dependencies and no platform calls. The web page and the Mac app (through Apple's JavaScriptCore) run the same files, so they always agree.
+One small JavaScript engine in `src/` does all the checking, with no dependencies and no platform calls. The web page, browser extension, MCP server, and Mac app (through Apple's JavaScriptCore) all run the same files, so they always agree.
 
 ```
-src/      the shared engine (messages, links, commands, numbers, email, files, credentials)
-web/      the web page
-mac/      the Mac app (Swift Package)
-test/     plain Node tests and sample data
-tools/    scripts that fetch or rebuild bundled pieces
-docs/     development notes, spec, status, release checklist
-brand/    logo files
-licenses/ license texts for everything borrowed
+src/        the shared engine (messages, links, commands, numbers, email, files, credentials)
+web/        the static web app
+mac/        the Mac app (Swift Package)
+extension/  zero-network Manifest V3 browser extension
+mcp/        local stdio MCP server
+test/       plain Node test suites and sample data
+tools/      build scripts for site, extension, and bundled pieces
+docs/       spec, status, shortcuts, screenshots, graphics
+brand/      logo files
+licenses/   license texts for everything borrowed
 ```
 
 Start with [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for the layout and the rules the code keeps, and [`docs/SPEC.md`](docs/SPEC.md) for what each check looks for.
@@ -130,6 +186,7 @@ Bug fixes, wrong or unclear explanations (with a test), and new commands worth e
 
 ## Credits
 
+- Mac app auto-updates use [Sparkle](https://sparkle-project.org/) (MIT).
 - Command descriptions are adapted from [tldr-pages](https://github.com/tldr-pages/tldr) (CC BY 4.0).
 - Words in pictures are read with [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache-2.0).
 - Speech to words on the web page uses [Transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0), [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) and OpenAI's [Whisper](https://github.com/openai/whisper) tiny English model (MIT).
@@ -143,4 +200,4 @@ Details and license texts are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.
 
 Code is MIT (see [`LICENSE`](LICENSE)). The names and logos are not licensed for reuse; see [`TRADEMARK.md`](TRADEMARK.md).
 
-Made by [StillSentry](https://stillsentry.com), an Antelis Labs LLC product. Short, free explanations of the tricks Heed points out are at [stillsentry.com/learn](https://stillsentry.com/learn/).
+Made by [StillSentry](https://stillsentry.com) (Antelis Labs LLC). Free scam-spotting training at [stillsentry.com/training](https://stillsentry.com/training/) and 50 offline browser tools at [stillsentry.com/tools](https://stillsentry.com/tools/).

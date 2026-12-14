@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 286" width="960" height="286" role="img" aria-label="Three practical security layers: Machine layer covered by traditional AV and EDR; Human pressure layer covered by Heed and free StillSentry training; Local Mac visibility covered by StillSentry for Mac.">
+  <defs>
+    <linearGradient id="lbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="focusLayer" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#16233f"/>
+      <stop offset="100%" stop-color="#131d33"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="960" height="286" rx="18" fill="url(#lbg)" stroke="#243044" stroke-width="1.2"/>
+
+  <text x="28" y="38" font-family="-apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif" font-size="11" font-weight="700" letter-spacing="1.2" fill="#7aa2ff">THE MISSING LAYER</text>
+  <text x="28" y="60" font-family="-apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif" font-size="17" font-weight="700" fill="#f3f6fc">Great endpoint security protects the machine — Heed protects the rushed moment</text>
+
+  <!-- Layer 1: Traditional AV / EDR -->
+  <rect x="28" y="78" width="904" height="56" rx="12" fill="#141b26" stroke="#253145" stroke-width="1"/>
+  <rect x="44" y="95" width="142" height="22" rx="6" fill="#1e2736"/>
+  <text x="115" y="110" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif" font-size="11" font-weight="600" fill="#9fb0c9">AV / EDR / Firewalls</text>
+  <text x="204" y="103" font-family="-apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif" font-size="13" font-weight="600" fill="#d7e1f2">The machine layer — known malware, bad hashes &amp; network threats</text>
+  <text x="204" y="121" font-family="-apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif" font-size="11.5" fill="#8494ad">Essential defense — but blind to a clean SMS, a phone call pushing gift cards, or a code you read aloud.</text>
+
+  <!-- Layer 2: Heed + Training (Highlighted) -->
+  <rect x="28" y="144" width="904" height="62" rx="12" fill="url(#focusLayer)" stroke="#4574f5" stroke-width="1.5"/>
+  <rect x="44" y="164" width="142" height="22" rx="6" fill="#23418c" stroke="#5b87ff" stroke-width="1"/>
+  <text x="115" y="179" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif" font-size="11" font-weight="700" fill="#ffffff">Heed + Free Training</text>
+  <text x="204" y="171" font-family="-apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif" font-size="13.5" font-weight="700" fill="#ffffff">The human pressure layer — before you click, reply, pay, or run</text>
+  <text x="204" y="191" font-family="-apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif" font-size="11.5" fill="#b7cae8">MIT open-source Heed spots clues on-device; free training &amp; 50 offline tools build the habit ahead of time.</text>
+
+  <!-- Layer 3: StillSentry -->
+  <rect x="28" y="216" width="904" height="52" rx="12" fill="#141b26" stroke="#253145" stroke-width="1"/>
+  <rect x="44" y="231" width="142" height="22" rx="6" fill="#182d2b" stroke="#2b5752" stroke-width="1"/>
+  <text x="115" y="246" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif" font-size="11" font-weight="600" fill="#7be0cf">StillSentry for Mac</text>
+  <text x="204" y="239" font-family="-apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif" font-size="13" font-weight="600" fill="#d7e1f2">Local Mac visibility — what is already on or accessing your Mac</text>
+  <text x="204" y="256" font-family="-apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif" font-size="11.5" fill="#8494ad">Live mic, camera &amp; system-audio alerts, Screen Recording permissions, AI exposure &amp; sealed Linux Sandbox.</text>
+</svg>
