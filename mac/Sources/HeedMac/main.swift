@@ -833,7 +833,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         guard srcPath.hasPrefix("/Volumes/"), srcPath.hasSuffix(".app"),
               let volVals = try? srcURL.resourceValues(forKeys: [.volumeIsReadOnlyKey, .volumeURLKey]),
               volVals.volumeIsReadOnly == true,
-              let volURL = volVals.volumeURL else { return false }
+              let volURL = volVals.volume else { return false }
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
