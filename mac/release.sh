@@ -35,31 +35,36 @@ fi
 DMG="dist/Heed-$VERSION.dmg"
 RW_DMG="dist/Heed-$VERSION-rw.dmg"
 rm -f "$DMG" "$RW_DMG"
-STAGE=$(mktemp -d)
-cp -R "$APP" "$STAGE/"
-ln -s /Applications "$STAGE/Applications"
-mkdir -p "$STAGE/.background"
 BG_TMP=$(mktemp -d)
 "$APP/Contents/MacOS/Heed" --dmg-bg "$BG_TMP/bg@2x.png" "$BG_TMP/bg.png" >/dev/null 2>&1 || true
+BG_FILE="$BG_TMP/bg@2x.png"
 if [ -f "$BG_TMP/bg.png" ] && [ -f "$BG_TMP/bg@2x.png" ] && command -v tiffutil >/dev/null 2>&1; then
-  tiffutil -cathidpicheck "$BG_TMP/bg.png" "$BG_TMP/bg@2x.png" -out "$STAGE/.background/bg.tiff" >/dev/null 2>&1 || cp "$BG_TMP/bg@2x.png" "$STAGE/.background/bg.png"
-elif [ -f "$BG_TMP/bg@2x.png" ]; then
-  cp "$BG_TMP/bg@2x.png" "$STAGE/.background/bg.png"
-fi
-rm -rf "$BG_TMP"
-cp "$APP/Contents/Resources/Heed.icns" "$STAGE/.VolumeIcon.icns" 2>/dev/null || true
-hdiutil create -volname "Heed" -srcfolder "$STAGE" -ov -format UDRW -fs HFS+ "$RW_DMG" >/dev/null
-rm -rf "$STAGE"
-
-# Apply clean Tarn-style Finder window size (660x440), 112px icons, and multi-res Retina TIFF background.
-MNT=$(hdiutil attach -readwrite -noverify -noautoopen "$RW_DMG" | awk -F'\t' '/\/Volumes\//{print $NF; exit}')
-if [ -n "$MNT" ] && [ -d "$MNT" ]; then
-  if command -v SetFile >/dev/null 2>&1 && [ -f "$MNT/.VolumeIcon.icns" ]; then
-    SetFile -a C "$MNT" 2>/dev/null || true
+  if tiffutil -cathidpicheck "$BG_TMP/bg.png" "$BG_TMP/bg@2x.png" -out "$BG_TMP/bg.tiff" >/dev/null 2>&1; then
+    BG_FILE="$BG_TMP/bg.tiff"
   fi
-  BG_NAME="bg.tiff"
-  [ -f "$MNT/.background/bg.tiff" ] || BG_NAME="bg.png"
-  osascript <<APPLESCRIPT 2>/dev/null || true
+fi
+
+# Prefer dmgbuild (MIT, build-time only) because it writes the binary .DS_Store directly without needing Finder Automation.
+DMGBUILD="${DMGBUILD:-$(ls .build-tools/bin/dmgbuild 2>/dev/null || command -v dmgbuild || true)}"
+if [ -n "$DMGBUILD" ] && [ -f "$BG_FILE" ] && "$DMGBUILD" -s dmg-settings.py -D app="$APP" -D bg="$BG_FILE" -D icon="$APP/Contents/Resources/Heed.icns" "Heed" "$DMG" >/dev/null 2>&1 && hdiutil verify "$DMG" >/dev/null 2>&1; then
+  echo "DMG built with polished Retina window (dmgbuild)."
+else
+  echo "note: dmgbuild unavailable; building fallback DMG."
+  STAGE=$(mktemp -d)
+  cp -R "$APP" "$STAGE/"
+  ln -s /Applications "$STAGE/Applications"
+  mkdir -p "$STAGE/.background"
+  [ -f "$BG_FILE" ] && cp "$BG_FILE" "$STAGE/.background/$(basename "$BG_FILE")"
+  cp "$APP/Contents/Resources/Heed.icns" "$STAGE/.VolumeIcon.icns" 2>/dev/null || true
+  hdiutil create -volname "Heed" -srcfolder "$STAGE" -ov -format UDRW -fs HFS+ "$RW_DMG" >/dev/null
+  rm -rf "$STAGE"
+  MNT=$(hdiutil attach -readwrite -noverify -noautoopen "$RW_DMG" | awk -F'\t' '/\/Volumes\//{print $NF; exit}')
+  if [ -n "$MNT" ] && [ -d "$MNT" ]; then
+    if command -v SetFile >/dev/null 2>&1 && [ -f "$MNT/.VolumeIcon.icns" ]; then
+      SetFile -a C "$MNT" 2>/dev/null || true
+    fi
+    BG_NAME="$(basename "$BG_FILE")"
+    osascript <<APPLESCRIPT 2>/dev/null || true
 tell application "Finder"
   tell disk "Heed"
     open
@@ -84,11 +89,13 @@ tell application "Finder"
   end tell
 end tell
 APPLESCRIPT
-  sync
-  hdiutil detach "$MNT" -quiet || hdiutil detach "$MNT" -force -quiet || true
+    sync
+    hdiutil detach "$MNT" -quiet || hdiutil detach "$MNT" -force -quiet || true
+  fi
+  hdiutil convert "$RW_DMG" -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null
+  rm -f "$RW_DMG"
 fi
-hdiutil convert "$RW_DMG" -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null
-rm -f "$RW_DMG"
+rm -rf "$BG_TMP"
 if [ -n "$SIGN" ]; then
   codesign --force --timestamp --sign "$SIGN" "$DMG"
   xcrun notarytool submit "$DMG" --keychain-profile "$PROFILE" --wait
