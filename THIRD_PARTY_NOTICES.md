@@ -67,10 +67,17 @@ Every other borrowed file, list or library goes here with its name, link, author
 - English language data: "tessdata_best" (Apache-2.0, the Tesseract project), supplied by `@tesseract.js-data/eng` 1.0.0 (MIT).
 - Changes: none. `tools/build-ocr.sh` copies the files.
 
+## Sparkle (Mac app updates)
+
+- Used for: optional, user-triggered signed updates in the Mac app (`Sparkle.framework`, version 2.10.1; automatic background checks are off by default).
+- Source: https://github.com/sparkle-project/Sparkle
+- Copyright © 2006–2017 Andy Matuschak and Sparkle contributors.
+- License: MIT (with permissive BSD/MIT external components `bsdiff`, `sais-lite`, `ed25519`), full verbatim text in `licenses/Sparkle-MIT.txt`. Changes: none.
+
 ## Apple frameworks (Mac app)
 
 - The Mac app uses frameworks that ship with macOS: JavaScriptCore (runs the shared engine), Vision (reads words and QR codes in pictures), Speech (on-device speech recognition for Listen live), AppKit and SwiftUI (the window), and Apple's own command-line tools `codesign`, `spctl`, `pkgutil` and `xattr` (read signing and download information). No third-party code is included for these. "Apple", "macOS" and the tool names belong to Apple Inc.; Heed is not made or endorsed by Apple.
 
 ## Build and test tools (not shipped inside Heed)
 
-- esbuild (MIT) bundles the voice and content-credentials engines. Node.js runs the tests. `qrcode` (MIT) made the QR test pictures. These are used to build and test Heed and their code is not part of what people download. They are listed here for honesty.
+- esbuild (MIT) bundles the voice and content-credentials engines. Node.js runs the tests. `qrcode` (MIT) made the QR test pictures. `dmgbuild` (MIT) lays out the Mac disk image window. These are used to build and test Heed and their code is not part of what people download. They are listed here for honesty.

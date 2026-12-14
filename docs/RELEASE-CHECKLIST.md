@@ -4,7 +4,7 @@ Nothing here ships until the owner says go. Signing, notarizing, publishing a Gi
 
 ## Before building
 - [ ] `npm test` passes (all groups) and `mac/dist/Heed.app/Contents/MacOS/Heed --selftest` prints PASS.
-- [ ] Wording reviewed: the 22 Message notes and the guide text were fact-checked by the owner against official sources.
+- [ ] Wording reviewed: all Message category notes (`src/message-check.js`) and the guide text were fact-checked by the owner against official sources.
 - [ ] `THIRD_PARTY_NOTICES.md` is current; `npm test` (credits) passes.
 - [ ] Secrets scan: no keys, tokens, personal paths or email addresses in tracked files.
 - [ ] Version bumped in `mac/make-app.sh` (`CFBundleShortVersionString`, `CFBundleVersion`).
@@ -17,7 +17,7 @@ Nothing here ships until the owner says go. Signing, notarizing, publishing a Gi
 ## Test on a clean Mac (not the build machine)
 - [ ] Open the DMG, drag to Applications, first launch passes Gatekeeper with no warning.
 - [ ] Menu-bar icon appears; right-click "Check with Heed" works on selected text and on a downloaded file.
-- [ ] Listen live: microphone and speech prompts appear, deny both and check the messages are clear, then allow and check it works (macOS 26 or newer; older Macs see the "needs macOS 26" note).
+- [ ] Listen live: microphone and speech prompts appear, deny both and check the messages are clear, then allow and check it works on macOS 26+ (`SpeechAnalyzer`) and spot-check macOS 13–25 (`SFSpeechRecognizer` on-device fallback).
 - [ ] VoiceOver and keyboard-only pass through the window.
 - [ ] Nothing leaves the Mac: watch network traffic during use (Little Snitch or `nettop`); expect none unless an opt-in feature (redirect view, packs) is on.
 

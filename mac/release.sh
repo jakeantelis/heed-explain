@@ -5,7 +5,7 @@
 #   ./release.sh --sign "Developer ID Application: NAME (TEAMID)" --notary-profile PROFILE
 #                                     Signs with the hardened runtime, notarizes with Apple, staples, and re-checks.
 #
-# Signing and notarizing use the AntelisLabs LLC Developer ID and notary profile. Only run the second form
+# Signing and notarizing use the Antelis Labs LLC Developer ID and notary profile. Only run the second form
 # when the owner has said go. Nothing in this script uploads to GitHub or anywhere else except Apple's notary service in that mode.
 set -e
 cd "$(dirname "$0")"
@@ -33,9 +33,80 @@ if [ -n "$SIGN" ]; then
   xcrun stapler staple "$APP"
 fi
 DMG="dist/Heed-$VERSION.dmg"
-rm -f "$DMG"; STAGE=$(mktemp -d); cp -R "$APP" "$STAGE/"; ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname "Heed" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
-rm -rf "$STAGE"
+RW_DMG="dist/Heed-$VERSION-rw.dmg"
+rm -f "$DMG" "$RW_DMG"
+BG_TMP=$(mktemp -d)
+"$APP/Contents/MacOS/Heed" --dmg-bg "$BG_TMP/bg@2x.png" "$BG_TMP/bg.png" >/dev/null 2>&1 || true
+BG_FILE="$BG_TMP/bg@2x.png"
+if [ -f "$BG_TMP/bg.png" ] && [ -f "$BG_TMP/bg@2x.png" ] && command -v tiffutil >/dev/null 2>&1; then
+  if tiffutil -cathidpicheck "$BG_TMP/bg.png" "$BG_TMP/bg@2x.png" -out "$BG_TMP/bg.tiff" >/dev/null 2>&1; then
+    BG_FILE="$BG_TMP/bg.tiff"
+  fi
+fi
+
+# Prefer dmgbuild (MIT, build-time only) because it writes the binary .DS_Store directly without needing Finder Automation.
+DMGBUILD="${DMGBUILD:-$(ls .build-tools/bin/dmgbuild 2>/dev/null || command -v dmgbuild || true)}"
+if [ -n "$DMGBUILD" ] && [ -f "$BG_FILE" ]; then
+  if "$DMGBUILD" -s dmg-settings.py -D app="$APP" -D bg="$BG_FILE" -D icon="$APP/Contents/Resources/Heed.icns" "Heed" "$DMG" && hdiutil verify "$DMG" >/dev/null; then
+    echo "DMG built with polished Retina window (dmgbuild)."
+  else
+    echo "ERROR: dmgbuild failed to build or verify $DMG" >&2
+    rm -rf "$BG_TMP"
+    exit 1
+  fi
+else
+  echo "note: dmgbuild unavailable; building fallback DMG."
+  STAGE=$(mktemp -d)
+  cp -R "$APP" "$STAGE/"
+  ln -s /Applications "$STAGE/Applications"
+  mkdir -p "$STAGE/.background"
+  [ -f "$BG_FILE" ] && cp "$BG_FILE" "$STAGE/.background/$(basename "$BG_FILE")"
+  cp "$APP/Contents/Resources/Heed.icns" "$STAGE/.VolumeIcon.icns" 2>/dev/null || true
+  hdiutil create -volname "Heed" -srcfolder "$STAGE" -ov -format UDRW -fs HFS+ "$RW_DMG" >/dev/null
+  rm -rf "$STAGE"
+  MNT=$(hdiutil attach -readwrite -noverify -noautoopen "$RW_DMG" | awk -F'\t' '/\/Volumes\//{print $NF; exit}')
+  if [ -n "$MNT" ] && [ -d "$MNT" ]; then
+    if command -v SetFile >/dev/null 2>&1 && [ -f "$MNT/.VolumeIcon.icns" ]; then
+      SetFile -a C "$MNT" 2>/dev/null || true
+    fi
+    BG_NAME="$(basename "$BG_FILE")"
+    VOL_NAME="$(basename "$MNT")"
+    osascript - "$VOL_NAME" "$BG_NAME" <<'APPLESCRIPT' 2>/dev/null || true
+on run argv
+  set volName to item 1 of argv
+  set bgName to item 2 of argv
+  tell application "Finder"
+    tell disk volName
+      open
+      set current view of container window to icon view
+      set toolbar visible of container window to false
+      set statusbar visible of container window to false
+      set bounds of container window to {200, 140, 860, 580}
+      set opts to the icon view options of container window
+      set arrangement of opts to not arranged
+      set icon size of opts to 112
+      set text size of opts to 13
+      try
+        set background picture of opts to file (".background:" & bgName)
+      end try
+      set position of item "Heed.app" of container window to {170, 305}
+      set position of item "Applications" of container window to {490, 305}
+      close
+      open
+      update without registering applications
+      delay 1
+      close
+    end tell
+  end tell
+end run
+APPLESCRIPT
+    sync
+    hdiutil detach "$MNT" -quiet || hdiutil detach "$MNT" -force -quiet || true
+  fi
+  hdiutil convert "$RW_DMG" -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null
+  rm -f "$RW_DMG"
+fi
+rm -rf "$BG_TMP"
 if [ -n "$SIGN" ]; then
   codesign --force --timestamp --sign "$SIGN" "$DMG"
   xcrun notarytool submit "$DMG" --keychain-profile "$PROFILE" --wait

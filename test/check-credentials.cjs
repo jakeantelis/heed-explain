@@ -22,9 +22,9 @@ act.data.actions.push({ action: 'c2pa.created', digitalSourceType: 'http://cv.ip
 const ab = describe(ai); assert.equal(ab.aiLabel, true); assert.match(ab.notes.join(' '), /what the signer chose to state/);
 
 // Nothing there, junk, and hostile text never crash and never read as certain.
-for (const bad of [null, {}, { manifests: {}, active_manifest: 'x' }, { active_manifest: 'a', manifests: { a: { claim_generator_info: [null, 5], assertions: [null, { label: 'c2pa.actions', data: { actions: [null, { action: '‮evil' }] } }], signature_info: { common_name: 'A\u0000B' } } } }]) {
+for (const bad of [null, {}, { manifests: {}, active_manifest: 'x' }, { active_manifest: 'a', manifests: { a: { claim_generator_info: [null, 5], assertions: [null, { label: 'c2pa.actions', data: { actions: [null, { action: '\u202eevil' }] } }], signature_info: { common_name: 'A\u0000B' } } } }]) {
   const r = describe(bad); assert.equal(typeof r.present, 'boolean');
-  assert.ok(!/[\u0000-\u001f‪-‮]/.test(JSON.stringify(r.facts)));
+  assert.ok(!/[\u0000-\u001f\u202a-\u202e]/.test(JSON.stringify(r.facts)));
 }
 const text = [LIMITS, ...a.notes, ...tb.notes, ...ab.notes].join(' ');
 assert.ok(!/\b(is|are) (a )?(real|fake|genuine|authentic|safe|scam)\b/i.test(text), text);
@@ -34,7 +34,7 @@ console.log('PASS: content credentials described in plain words, tampering and A
 // Guard rails that keep the page from ever contacting another site.
 const html = fs.readFileSync(path.join(__dirname, '..', 'web', 'index.html'), 'utf8');
 const app = fs.readFileSync(path.join(__dirname, '..', 'web', 'app.js'), 'utf8');
-assert.match(html, /Content-Security-Policy/); assert.match(html, /connect-src 'self'/); assert.match(html, /default-src 'none'/);
+assert.match(html, /Content-Security-Policy/); assert.match(html, /connect-src 'self'/); assert.match(html, /default-src 'none'/); assert.doesNotMatch(html, /unsafe-inline/);
 assert.ok(!/unsafe-eval(?!')/.test(html) && !/script-src[^;]*unsafe-inline/.test(html), 'no inline or eval scripts');
 assert.match(app, /remoteManifestFetch: false/); assert.match(app, /ocspFetch: false/); assert.match(app, /verifyTrust: false/);
 assert.ok(!/\b(fetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource)/.test(app), 'page code uses no network calls');

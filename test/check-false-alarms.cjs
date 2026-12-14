@@ -179,13 +179,18 @@ normal.push(
 scams.push(
 "WF Fraud Alerts: please confirm your activity at WellsfargoVerify.example.com/act",
 "Netflix: your payment failed. Update billing at netflx-billing.example.com/update",
-"USPS: your parcel is held. Confirm your address at usps-redeliver.example.com/pay"
+"USPS: your parcel is held. Confirm your address at usps-redeliver.example.com/pay",
+"Do you send my money today? It's urgent, Grandma",
+"Hi, I am stuck in Spain and need you to Zelle me 500 bucks",
+"Hi, can u pls send 500 dollars via venmo asap",
+"Hey its mom my phone broke text me on this number"
 );
 normal.push(
 "Your Amazon order has shipped. Track it at https://www.amazon.com/progress-tracker",
 "I bought it on Amazon, here is the one I mean https://news.example.com/best-vacuums",
 "Hey did you see the Costco deal? https://news.example.com/costco-sale",
-"Wells Fargo: your statement is ready. Sign in at https://www.wellsfargo.com to view it."
+"Wells Fargo: your statement is ready. Sign in at https://www.wellsfargo.com to view it.",
+"Hello \ud83e\udd37\u200d\u2640\ufe0f how are you?"
 );
 { const b = R.run('USPS: your parcel is held. Confirm your address at usps-redeliver.example.com/pay').blocks.map(x => x.body).join(' ');
   require('assert').match(b, /sounds like it is from USPS, but this link goes to example\.com/); }

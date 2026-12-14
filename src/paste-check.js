@@ -401,7 +401,8 @@
     }
 
     // Things worth saying about the text as a whole.
-    if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(text)) report('It contains invisible or control characters, which can make it read differently from what runs.');
+    if (/[\u001b\u0008]/.test(text)) report('It contains terminal escape or backspace codes, which can hide or rewrite what runs when pasted into Terminal.');
+    if (/[\u0000-\u0007\u000b-\u001a\u001c-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(text)) report('It contains invisible or control characters, which can make it read differently from what runs.');
     else if (/[^\x00-\x7f]/.test(text)) report('It contains characters outside the usual English set. Some look like ordinary letters but are not.');
     if (/[ \t]{30,}/.test(text)) report('It has a long run of spaces, which can push part of the command out of view.');
     if (/\bhttps?:\/\/(\d{1,3}\.){3}\d{1,3}/i.test(text)) report('It contacts a bare number address instead of a named website.');

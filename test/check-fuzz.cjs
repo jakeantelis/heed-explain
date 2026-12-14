@@ -5,7 +5,7 @@ const R = require('../src/runner.js');
 const { checkFile } = require('../src/file-check.js');
 let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
 const pick = a => a[Math.floor(rnd() * a.length)];
-const frags = ['https://', 'http://', 'www.', '.com', 'paypal', 'pаypal', '|', '| bash', 'curl ', 'sudo ', 'rm -rf /', '$(', '`', '"', "'", '\\', '\u0000', '‮', '​', '😀', '+1 555', '(555) 010', 'URGENT', 'act now', 'gift card', 'wire', 'Subject:', 'Received: from', '<', '>', '{', '[', '%', '&', '=', '\n', '\t', 'xn--', '::1', '1.2.3.4', '999.999.999.999', 'a'.repeat(5000), '((((((((((', '<<EOF', ';;', '&&', '||'];
+const frags = ['https://', 'http://', 'www.', '.com', 'paypal', 'pаypal', '|', '| bash', 'curl ', 'sudo ', 'rm -rf /', '$(', '`', '"', "'", '\\', '\u0000', '\u202e', '\u200b', '😀', '+1 555', '(555) 010', 'URGENT', 'act now', 'gift card', 'wire', 'Subject:', 'Received: from', '<', '>', '{', '[', '%', '&', '=', '\n', '\t', 'xn--', '::1', '1.2.3.4', '999.999.999.999', 'a'.repeat(5000), '((((((((((', '<<EOF', ';;', '&&', '||'];
 const modes = [undefined, 'message', 'link', 'command', 'number', 'headers'];
 let slowest = 0;
 const timed = (f) => { const t = Date.now(); f(); slowest = Math.max(slowest, Date.now() - t); };

@@ -44,11 +44,40 @@
     if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = ''; }
   }
 
+  function defangUrl(raw) {
+    const s = String(raw || '').trim();
+    if (/https?:\/\//i.test(s)) {
+      return s.replace(/(https?):\/\/([^/?#&\s]+)/gi, (_, scheme, auth) =>
+        (scheme.toLowerCase() === 'https' ? 'hxxps://' : 'hxxp://') + auth.replace(/\./g, '[.]')
+      );
+    }
+    return s.replace(/\./g, '[.]');
+  }
+
   function linkCard(l) {
     const card = make('div', '', 'lcard');
     card.appendChild(make('code', l.text));
-    if (l.site) { const p = make('p', '', 'site'); p.appendChild(document.createTextNode('The website is really: ')); p.appendChild(make('strong', l.site)); card.appendChild(p); }
+    if (l.wrappedSite) {
+      const p = make('p', '', 'site');
+      p.appendChild(document.createTextNode('This link redirects to: '));
+      p.appendChild(make('strong', l.wrappedSite));
+      if (l.site) p.appendChild(document.createTextNode(' (via ' + l.site + ')'));
+      card.appendChild(p);
+    } else if (l.site) {
+      const p = make('p', '', 'site');
+      p.appendChild(document.createTextNode('The website is really: '));
+      p.appendChild(make('strong', l.site));
+      card.appendChild(p);
+    }
     for (const n of l.notes) card.appendChild(make('p', n));
+    if (l.host) {
+      const btn = make('button', 'Copy non-clickable link', 'btn quiet');
+      btn.type = 'button'; btn.style.marginTop = '8px';
+      btn.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(defangUrl(l.raw || l.text)); btn.textContent = 'Copied non-clickable text'; setTimeout(() => { btn.textContent = 'Copy non-clickable link'; }, 2200); } catch (e) {}
+      });
+      card.appendChild(btn);
+    }
     return card;
   }
 
@@ -87,12 +116,34 @@
     return found.limits;
   }
 
-  function renderHeaders(found) {
+  function renderHeaders(found, rawText) {
     const card = make('div', '', 'facts'); const dl = make('dl');
     for (const [k, v] of found.facts) { dl.appendChild(make('dt', k)); dl.appendChild(make('dd', v)); }
     if (found.facts.length) { card.appendChild(dl); left.appendChild(card); }
     for (const t of found.notes) warnings.appendChild(make('li', t));
-    $('headline').textContent = found.flagged ? (found.flagged === 1 ? 'One thing worth a second look' : found.flagged + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s genuine.';
+    let totalFlags = found.flagged;
+    const bodyText = window.HeedHeaders && window.HeedHeaders.extractBody ? window.HeedHeaders.extractBody(rawText || '') : '';
+    if (bodyText) {
+      const msg = checkMessage(bodyText);
+      const bodyNums = findNumbers(bodyText).filter(x => x.flagged);
+      const bodyGen = (msg.general || []).filter(g => !g.startsWith('Only the first '));
+      const bodyFlags = (msg.matches || []).length + (msg.links || []).filter(l => l.flagged).length + bodyNums.length + bodyGen.length;
+      if (bodyFlags > 0) {
+        for (const l of msg.links) left.appendChild(linkCard(l));
+        msg.matches.forEach((m, i) => {
+          const li = make('li'); const head = make('strong'); head.appendChild(make('span', String(i + 1), 'n')); head.appendChild(document.createTextNode(m.label));
+          li.appendChild(head); li.appendChild(document.createElement('br')); li.appendChild(document.createTextNode(m.note));
+          const a = make('a', 'Learn more'); a.href = LEARN + m.learn; li.appendChild(document.createElement('br')); li.appendChild(a);
+          warnings.appendChild(li);
+        });
+        for (const g of bodyGen) warnings.appendChild(make('li', g));
+        for (const num of bodyNums) warnings.appendChild(make('li', 'About the number ' + num.text + ': ' + num.notes.join(' ')));
+        found.bodySummary = msg;
+        found.bodySummary.flaggedNumbers = bodyNums;
+        totalFlags += bodyFlags;
+      }
+    }
+    $('headline').textContent = totalFlags ? (totalFlags === 1 ? 'One thing worth a second look' : totalFlags + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s genuine.';
     return found.limits;
   }
 
@@ -109,6 +160,12 @@
     }
     msg.appendChild(document.createTextNode(found.text.slice(at)));
     left.appendChild(msg);
+    if (found.pattern) {
+      const pcard = make('div', '', 'facts pattern-card');
+      pcard.appendChild(make('h3', 'Looks like: ' + found.pattern.name));
+      pcard.appendChild(make('p', found.pattern.how + ' Go to the source: ' + found.pattern.source + ' This is a best guess, not a verdict.'));
+      left.appendChild(pcard);
+    }
     for (const l of found.links) left.appendChild(linkCard(l));
     found.matches.forEach((m, i) => {
       const li = make('li'); const head = make('strong'); head.appendChild(make('span', String(i + 1), 'n')); head.appendChild(document.createTextNode(m.label));
@@ -117,9 +174,13 @@
       warnings.appendChild(li);
     });
     for (const g of found.general) warnings.appendChild(make('li', g));
-    if (!found.matches.length && !found.general.length && !found.links.length) warnings.appendChild(make('li', 'Heed did not spot a pattern it knows. That does not mean the message is genuine.'));
-    else if (!found.matches.length && !found.general.length) warnings.appendChild(make('li', 'Heed did not spot a pressure pattern in the words. See the link notes on the left.'));
-    const n = found.matches.length;
+    const flaggedNums = findNumbers(found.text || '').filter(x => x.flagged);
+    found.flaggedNumbers = flaggedNums;
+    for (const num of flaggedNums) warnings.appendChild(make('li', 'About the number ' + num.text + ': ' + num.notes.join(' ')));
+    if (!found.matches.length && !found.general.length && !found.links.length && !flaggedNums.length) warnings.appendChild(make('li', 'Heed did not spot a pattern it knows. That does not mean the message is genuine.'));
+    else if (!found.matches.length && !found.general.length && !flaggedNums.length) warnings.appendChild(make('li', 'Heed did not spot a pressure pattern in the words. See the link notes on the left.'));
+    const generalFlags = found.general.filter(g => !g.startsWith('Only the first '));
+    const n = found.matches.length + found.links.filter(l => l.flagged).length + flaggedNums.length + generalFlags.length;
     if (n >= 2 && window.HeedGuide) { const G = window.HeedGuide, c = make('div', '', 'facts'); c.style.marginTop = '14px'; c.appendChild(make('h3', G.PAUSE.title)); const ol = make('ol'); for (const t of G.PAUSE.steps) ol.appendChild(make('li', t)); c.appendChild(ol); left.appendChild(c); }
     $('headline').textContent = n ? (n === 1 ? 'One thing worth a second look' : n + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s genuine.';
     return found.limits;
@@ -193,6 +254,7 @@
       const box = make('div', '', 'preview'); const img = make('img'); img.alt = 'The picture that held the QR code'; img.src = objectUrl; box.appendChild(img); left.insertBefore(box, left.firstChild);
       const li = make('li', 'This text was read from a QR code in your picture. A QR code is only a shortcut to text or a web address, and whoever made it chose where it leads.'); warnings.insertBefore(li, warnings.firstChild);
       $('result-title').textContent = 'Inside the QR code';
+      offerOcr(file, fileSeq).catch(() => {});
     } finally { if (bmp.close) bmp.close(); }
   }
   // Plain guide for voices and pictures. Words only; it never judges whether something is real.
@@ -332,13 +394,137 @@
     const found = mode === 'command' ? explain(text) : mode === 'link' ? checkLink(text) : mode === 'number' ? checkNumber(text) : mode === 'headers' ? checkHeaders(text, d => { const r = checkLink('https://' + d); return r.links && r.links[0]; }) : checkMessage(text);
     if (found.empty) { result.hidden = true; last = null; return; }
     last = { mode, found };
-    const limits = mode === 'command' ? renderCommand(found) : mode === 'link' ? renderLink(found) : mode === 'number' ? renderNumber(found) : mode === 'headers' ? renderHeaders(found) : renderMessage(found);
-    if (mode === 'message') for (const n of findNumbers(text).filter(x => x.flagged)) warnings.appendChild(make('li', 'About the number ' + n.text + ': ' + n.notes[0]));
+    const limits = mode === 'command' ? renderCommand(found) : mode === 'link' ? renderLink(found) : mode === 'number' ? renderNumber(found) : mode === 'headers' ? renderHeaders(found, text) : renderMessage(found);
     finish(limits, TITLES[mode]);
+  }
+
+  function readWebShortcut(text, ext) {
+    if (ext === 'webloc') {
+      const m = /<key>\s*URL\s*<\/key>\s*<string>([^<]{1,4000})<\/string>/i.exec(text);
+      if (m) return m[1].trim();
+    }
+    for (const line of text.replace(/\r/g, '').split('\n')) {
+      const t = line.trim();
+      if (/^url=/i.test(t) && t.length > 4) return t.slice(4).trim().slice(0, 4000);
+    }
+    return '';
+  }
+
+  function readCalendarText(text) {
+    const unfolded = text.replace(/\r\n/g, '\n').replace(/\n[ \t]/g, '');
+    const parts = [];
+    for (const line of unfolded.split('\n')) {
+      const i = line.indexOf(':'); if (i < 0) continue;
+      const key = line.slice(0, i).split(';')[0].toUpperCase();
+      if (!['SUMMARY', 'DESCRIPTION', 'LOCATION', 'URL', 'ORGANIZER'].includes(key)) continue;
+      let val = line.slice(i + 1).trim().replace(/\\n/g, '\n').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\');
+      if (key === 'ORGANIZER') val = val.replace(/^mailto:/i, '');
+      if (val) parts.push(val);
+    }
+    return parts.join('\n').trim().slice(0, 5000);
+  }
+
+  function readHtmlAttachment(raw) {
+    const sample = raw.slice(0, 60000);
+    const hasPassword = /<input\b[^>]{0,300}\btype\s*=\s*["']?password\b/i.test(sample);
+    const hasScript = /<script\b|\bonload\s*=|\bjavascript:/i.test(sample);
+    const actions = [];
+    for (const m of sample.matchAll(/<form\b[^>]{0,400}\baction\s*=\s*["']([^"']{1,500})["']/gi)) {
+      const a = m[1].trim();
+      if (/^https?:\/\//i.test(a) && !actions.includes(a)) actions.push(a);
+    }
+    let text = sample
+      .replace(/<style\b[\s\S]{0,12000}?<\/style>/gi, ' ')
+      .replace(/<script\b[\s\S]{0,20000}?<\/script>/gi, ' ')
+      .replace(/<a\b[^>]{0,400}\bhref\s*=\s*["']([^"']{1,500})["'][^>]{0,400}>/gi, ' $1 ')
+      .replace(/<[^>]{1,400}>/g, ' ')
+      .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#39;/gi, "'")
+      .replace(/[ \t]{2,}/g, ' ').trim();
+    const extra = actions.filter(a => !text.includes(a));
+    if (extra.length) text = (text ? text + '\n' : '') + extra.join('\n');
+    return { text: text.slice(0, 5000), hasPassword, hasScript, actions };
+  }
+
+  function readMobileConfig(raw) {
+    const start = raw.indexOf('<?xml') >= 0 ? raw.indexOf('<?xml') : raw.indexOf('<plist');
+    const end = raw.lastIndexOf('</plist>');
+    const xml = (start >= 0 && end > start) ? raw.slice(start, end + 8) : raw.slice(0, 120000);
+    const val = key => { const m = new RegExp('<key>\\s*' + key + '\\s*</key>\\s*<string>([^<]{1,120})</string>', 'i').exec(xml); return m ? m[1].trim() : ''; };
+    const types = Array.from(xml.matchAll(/<key>\s*PayloadType\s*<\/key>\s*<string>([^<]{1,120})<\/string>/gi), m => m[1].toLowerCase());
+    return {
+      display: val('PayloadDisplayName'),
+      org: val('PayloadOrganization'),
+      hasCert: types.some(t => t.includes('security.root') || t.includes('security.pkcs') || t.includes('security.pem')),
+      hasMdm: types.some(t => t.includes('mdm')),
+      hasNet: types.some(t => t.includes('dns') || t.includes('proxy') || t.includes('vpn') || t.includes('webcontent-filter')),
+      count: Math.max(0, types.length - (types[0] === 'configuration' ? 1 : 0))
+    };
   }
 
   async function showFile(file) {
     if (!file) return;
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (['eml', 'txt', 'webloc', 'url', 'ics', 'html', 'htm', 'svg', 'command', 'sh', 'zsh', 'bash', 'scpt', 'applescript', 'mobileconfig'].includes(ext)) {
+      reset();
+      const seq = ++fileSeq;
+      let raw = '';
+      try { raw = await file.slice(0, 200000).text(); } catch (e) { raw = ''; }
+      if (seq !== fileSeq) return;
+      if (ext === 'webloc' || ext === 'url') {
+        const target = readWebShortcut(raw, ext);
+        if (target) {
+          manual = false; input.value = target; showText();
+          warnings.insertBefore(make('li', 'This shortcut file (' + file.name + ') points to this address. Heed read it locally and opened nothing.'), warnings.firstChild);
+          result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+          return;
+        }
+      } else if (ext === 'ics') {
+        const cal = readCalendarText(raw);
+        if (cal) {
+          manual = false; input.value = cal; showText();
+          warnings.insertBefore(make('li', 'Read calendar invite ' + file.name + ' on this device. Nothing was added to your calendar.'), warnings.firstChild);
+          result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+          return;
+        }
+      } else if (ext === 'html' || ext === 'htm' || ext === 'svg') {
+        const h = readHtmlAttachment(raw);
+        manual = false; input.value = h.text || file.name; showText();
+        if (h.hasScript) warnings.insertBefore(make('li', 'This ' + ext.toUpperCase() + ' file contains embedded scripts. Opening it in a browser lets its scripts run automatically.'), warnings.firstChild);
+        if (h.hasPassword) warnings.insertBefore(make('li', 'This attached ' + ext.toUpperCase() + ' file contains a password box' + (h.actions[0] ? ' whose form sends data to ' + h.actions[0] : '') + '. Real sign-in pages live on the company’s own website, not inside a file sent to you.'), warnings.firstChild);
+        if (h.hasPassword || h.hasScript) $('headline').textContent = 'Worth a second look — saved page/vector file with active form or script';
+        result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+        return;
+      } else if (['command', 'sh', 'zsh', 'bash', 'scpt', 'applescript'].includes(ext)) {
+        const script = raw.slice(0, 20000).trim();
+        if (script) {
+          setMode('command', true); input.value = script; showText();
+          if (['command', 'scpt', 'applescript'].includes(ext)) warnings.insertBefore(make('li', 'A .' + ext + ' file is a script. Double-clicking it can run commands right away. Heed read it as plain text without running it.'), warnings.firstChild);
+          result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+          return;
+        }
+      } else if (ext === 'mobileconfig') {
+        const cfg = readMobileConfig(raw);
+        const card = make('div', '', 'facts'); const dl = make('dl');
+        if (cfg.display) { dl.appendChild(make('dt', 'Profile name')); dl.appendChild(make('dd', cfg.display)); }
+        if (cfg.org) { dl.appendChild(make('dt', 'Claims to be from')); dl.appendChild(make('dd', cfg.org + ' (anyone can type any name here)')); }
+        dl.appendChild(make('dt', 'Settings groups inside')); dl.appendChild(make('dd', String(cfg.count)));
+        card.appendChild(dl); left.appendChild(card);
+        let flags = 0;
+        if (cfg.hasCert) { warnings.appendChild(make('li', 'Installs a trusted security certificate. A rogue root certificate lets whoever controls it read encrypted web traffic.')); flags++; }
+        if (cfg.hasMdm) { warnings.appendChild(make('li', 'Enrolls the device in remote management (MDM), letting an administrator install apps or lock the device remotely.')); flags++; }
+        if (cfg.hasNet) { warnings.appendChild(make('li', 'Changes network, DNS, proxy, or VPN settings so traffic can be routed through another server.')); flags++; }
+        if (!flags) { warnings.appendChild(make('li', 'An Apple configuration profile (.mobileconfig) changes system settings if installed. Only install profiles from an organization or IT team you already trust.')); flags = 1; }
+        $('headline').textContent = flags === 1 ? 'One thing worth a second look' : flags + ' things worth a second look';
+        finish('Heed read this configuration profile as plain data without installing it. Only install profiles from an organization you already trust.', 'Apple configuration profile');
+        result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+        return;
+      } else if (raw.trim()) {
+        manual = false; input.value = raw.trim(); showText();
+        warnings.insertBefore(make('li', 'Read ' + file.name + ' on this device. Nothing was opened or run.'), warnings.firstChild);
+        result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+        return;
+      }
+    }
     reset(); input.value = '';
     for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-pressed', 'false');
     let found, bytes; const seq = ++fileSeq;
@@ -379,24 +565,11 @@
     });
     row.appendChild(btn); row.appendChild(state); card.appendChild(row); paint(); return card;
   }
-  // A one-time popup explaining the optional downloads. Nothing downloads unless a button is pressed; closing it is fine, and the same list stays on the page.
-  function packsPopup(m) {
-    const dlg = document.createElement('dialog'); dlg.className = 'packs-dialog'; dlg.setAttribute('aria-labelledby', 'packs-dlg-title');
-    const h = make('h2', 'Optional extras'); h.id = 'packs-dlg-title'; dlg.appendChild(h);
-    dlg.appendChild(make('p', 'Heed works fully without any of these. They are optional, and you can add them now or any time later from "Optional downloads" at the bottom of the page. Each stays on this device, is checked before it is kept, and can be removed.'));
-    for (const p of m.packs) dlg.appendChild(packCard(p));
-    const row = make('div', '', 'row'), later = make('button', 'Maybe later', 'btn'); later.type = 'button';
-    later.addEventListener('click', () => dlg.close()); row.appendChild(later); dlg.appendChild(row);
-    dlg.addEventListener('close', () => { try { localStorage.setItem('heed-packs-seen', '1'); } catch (e) {} dlg.remove(); });
-    document.body.appendChild(dlg); dlg.showModal();
-  }
   async function setupPacks() {
     if (!window.HeedPacks || !window.HeedPacks.supported()) return;
     let m; try { m = await window.HeedPacks.load(); } catch (e) { return; }
     $('packs-section').hidden = false; const list = $('packs-list'); list.textContent = '';
     for (const p of m.packs) list.appendChild(packCard(p));
-    let seen = false; try { seen = localStorage.getItem('heed-packs-seen') === '1'; } catch (e) {}
-    if (!seen && typeof HTMLDialogElement === 'function') setTimeout(() => packsPopup(m), 1200);
   }
   // After someone has used the basic voice tool, offer the better one once. "Not now" is remembered on this device.
   function offerBetterVoice() {
@@ -429,6 +602,7 @@
   });
   for (const t of document.querySelectorAll('.tab')) t.addEventListener('click', () => { setMode(t.dataset.mode, true); if (input.value.trim()) showText(); input.focus(); });
   $('clear').addEventListener('click', () => { input.value = ''; manual = false; setMode('message'); reset(); result.hidden = true; last = null; input.focus(); });
+  input.addEventListener('keydown', e => { if (e.key === 'Escape' && input.value) { $('clear').click(); } });
 
   // Files: choose, drop, or paste.
   const pick = $('pick'), fileInput = $('file'), zone = $('dropzone');
@@ -464,4 +638,6 @@
   });
   const size = $('size');
   size.addEventListener('click', () => { const on = document.documentElement.classList.toggle('big'); size.setAttribute('aria-pressed', String(on)); });
+  const printCard = $('print-card');
+  if (printCard) printCard.addEventListener('click', () => window.print());
 })();

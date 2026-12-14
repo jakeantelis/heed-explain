@@ -17,13 +17,14 @@
   };
   const MISMATCH = /mismatch|invalid|malformed|missing|failure|tamper|notvalid/i;
 
-  const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f-\u009f‪-‮⁦-⁩]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n || 120);
+  const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n || 120);
   const list = x => Array.isArray(x) ? x : [];
 
   function describe(store) {
     const out = { present: false, facts: [], notes: [], aiLabel: false, problems: [], limits: LIMITS };
     const manifests = store && store.manifests;
-    const m = manifests && store.active_manifest && manifests[store.active_manifest];
+    const activeKey = store && typeof store.active_manifest === 'string' ? store.active_manifest : '';
+    const m = manifests && activeKey && Object.prototype.hasOwnProperty.call(manifests, activeKey) ? manifests[activeKey] : null;
     if (!m) { out.notes.push('No readable content credentials were found in this picture.'); return out; }
     out.present = true;
 
@@ -43,7 +44,7 @@
       if (a && /^c2pa\.actions/.test(a.label || '') && d) for (const act of list(d.actions)) {
         if (!act) continue;
         const key = String(act.action || '');
-        const label = ACTIONS[key] || (key ? clean(key.replace(/^c2pa\./, '').replace(/_/g, ' '), 40) : '');
+        const label = Object.prototype.hasOwnProperty.call(ACTIONS, key) ? ACTIONS[key] : (key ? clean(key.replace(/^c2pa\./, '').replace(/_/g, ' '), 40) : '');
         if (label && !done.includes(label)) done.push(label);
         const src = String(act.digitalSourceType || (act.parameters && act.parameters.digitalSourceType) || '');
         if (/trainedAlgorithmicMedia|algorithmicMedia/i.test(src)) out.aiLabel = true;

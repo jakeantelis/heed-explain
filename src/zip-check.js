@@ -13,8 +13,8 @@
   const PROGRAM_END = new RegExp('\\.(' + PROGRAM + ')$', 'i');
   const DOUBLE = new RegExp('\\.(' + DOCUMENT + ')[\\s.]*\\.(' + PROGRAM + ')$', 'i');
   const PADDED = new RegExp('[\\s\\u00a0\\u2000-\\u200a\\u3000]{5,}\\.[a-z0-9]{1,12}$', 'i');
-  const TURNS = /[‪-‮⁦-⁩]/;
-  const HIDDEN = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁩﻿]/g;
+  const TURNS = /[\u202a-\u202e\u2066-\u2069]/;
+  const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
 
   const u16 = (b, o) => b[o] | (b[o + 1] << 8);
   const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;

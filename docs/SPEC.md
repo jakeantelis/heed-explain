@@ -13,8 +13,11 @@ Heed is a pause and a closer look before you click, tap or paste. It reads text 
 
 ## Modes
 1. **Message:** pasted text or email. Heed underlines phrases and explains each in a short note.
-2. **Link:** the real website behind a link, lookalike letters from other alphabets, shortened links, number addresses, an `@` before the real address, unusual ports and unprotected `http`.
-3. **Command:** Terminal commands, described step by step.
+2. **Link:** the real website behind a link, lookalike letters from other alphabets, shortened links (including QR shorteners), number/IPv6 addresses, an `@` before the real address, unusual ports and unprotected `http`.
+3. **Command:** Terminal commands (and `.command`/`.sh`/`.scpt` scripts), described step by step without running them.
+4. **Number:** phone numbers (country, line type, island/premium area codes).
+5. **Email details:** raw email headers and full `.eml` files (RFC 2047 headers, SPF/DKIM/DMARC, Reply-To mismatch, plus decoded MIME/base64 body text and `<a href>` links).
+6. **Files, pictures & voice:** on-device inspection of screenshots (OCR, QR, EXIF/GPS, web content credentials), PDFs (Mac), zips & Office macro docs, `.webloc`/`.url` shortcuts, `.html` pages, `.ics` invites, `.mobileconfig` Apple profiles, Mac downloads (codesign/notary/quarantine), and voice notes/live calls.
 
 ## Message check: categories
 Each category has a plain label, a short original note and a Learn topic on stillsentry.com (`https://stillsentry.com/learn/#<id>`).
@@ -26,7 +29,7 @@ Each category has a plain label, a short original note and a Learn topic on stil
 | Unusual ways to pay | Few real bills or fees are paid this way, and payments made this way are hard to get back. | `attack-bec` |
 | A scary alarm | Alarms are used to make you click before you check. | `attack-phishing` |
 | Take over the conversation | A phone number or contact inside a message may not belong to who it claims. Use a number you already have. | `attack-fake-support` |
-| Let us onto your computer | Giving someone remote access lets them see and do things on your computer. | `remote-access-sessions` |
+| Let us onto your computer | Giving someone remote access — or pasting a command they sent into Run or Terminal — lets them control your computer. | `remote-access-sessions` |
 | Asks for a code or password | A code sent to you is meant for you only. No genuine company needs you to read it back to them. | `safety-passwords` |
 | Someone you know in trouble | Check with the person using a number you already have, not the one in the message. | `attack-spear` |
 | Delivery or payment trouble | Go to the company’s own app or website by typing it yourself, not through this message. | `attack-phishing` |

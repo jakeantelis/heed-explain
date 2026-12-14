@@ -29,7 +29,7 @@
     // A request for money from someone writing to you: a large sum, or "I need money". Small everyday amounts are left alone.
     { id: 'money', label: 'Asks you for money', learn: 'attack-spear',
       note: 'Before you send anything, call the person or company on a number you already have. Money sent in a hurry is hard to get back.',
-      re: /\b((?<!\b(?:never|not|don'?t|don’t|won'?t) (?:ever )?)(send|wire|transfer|zelle|venmo|lend|loan)( (me|us|him|her|them))?( (over|the|some))? (([$£€]\s?(\d{1,3}(,\d{3})+|\d{3,}|\d+\s?k\b))|\d+\s?k\b|\d{1,3}(,\d{3})+ (dollars|pounds|euros))|i (really |urgently |just )?need( you to (send|wire|transfer|lend|loan)( me)?)?( (some|the|a (bit|little) of))? (money|cash|funds)\b|i (really |urgently |just )?need ([$£€]\s?\d[\d,]{2,}|[$£€]?\s?\d+\s?k\b)|(can|could|will|would) (you|u) (please |pls )?(send|wire|transfer|lend|loan)( me| us)? (some )?(money|cash|funds)|(send|wire) (me |us )?(some )?money (today|now|asap|right away|urgently|immediately))/gi },
+      re: /\b((?<!\b(?:never|not|don'?t|don’t|won'?t) (?:ever )?)(send|wire|transfer|zelle|venmo|lend|loan)( (me|us|him|her|them))?( (over|the|some))? (([$£€]\s?(\d{1,3}(,\d{3})+|\d{3,}|\d+\s?k\b))|\d+\s?k\b|(\d{1,3}(,\d{3})+|\d{3,}) (dollars|pounds|euros|bucks))|i (really |urgently |just )?need( you to (send|wire|transfer|zelle|venmo|lend|loan)( me)?)?( (some|the|a (bit|little) of))? (money|cash|funds)\b|i (really |urgently |just )?need ([$£€]\s?\d[\d,]{2,}|[$£€]?\s?\d+\s?k\b|\d{3,} (dollars|pounds|euros|bucks))|(can|could|will|would) (you|u) (please |pls )?(send|wire|transfer|lend|loan)( me| us)? (some )?(money|cash|funds)|(send|wire) (me |us )?(some |my )?money (today|now|asap|right away|urgently|immediately))/gi },
     { id: 'newbank', label: 'Money going somewhere new', learn: 'attack-bec',
       note: 'A “safe account” or new bank details sent in a message are a well-known trick. Check by phone, using a number you already have.',
       re: /\b((move|transfer|send) (your |the )?(money|funds|savings|balance) (in)?to (a |the |this )?(new |safe|secure|protected|holding|temporary)\w*( bank)? ?account|(our|my) (bank|account|payment|wiring) (details|information|info|number) (have|has) (now )?(changed|been (changed|updated))|(use|pay into|send (it|payment) to) (our|my|the|this) new (bank )?account|(courier|agent|officer|driver|someone) (will|is going to) (come|pick ?up|collect)[^.]{0,40}\b(cash|money|gold|bank card|your card))\b/gi },
@@ -57,7 +57,7 @@
     { id: 'secret', label: 'Keep it secret', learn: 'attack-spear',
       note: 'Being asked to keep quiet stops the people who could help you check.',
       re: /\b(don'?t tell (anyone|anybody|your (family|bank|wife|husband|kids))|do not (tell|share this with) (anyone|anybody)|keep (this|it) (a )?(secret|between us|confidential)|don'?t (call|talk to|contact) (your )?(bank|family))\b/gi },
-    { id: 'pay', label: 'Unusual ways to pay', learn: 'attack-bec',
+    { id: 'pay', label: 'Unusual ways to pay', learn: 'web-giftcard',
       note: 'Few real bills or fees are paid this way, and payments made this way are hard to get back.',
       re: /\b(gift ?cards?|itunes cards?|google play cards?|steam cards?|prepaid cards?|wire (transfer|money|the money)(?!\s*(received|completed|posted|from your))|western union|moneygram|bitcoin|crypto(currency)?)\b/gi },
     { id: 'alarm', label: 'A scary alarm', learn: 'attack-phishing',
@@ -67,14 +67,14 @@
       note: 'A phone number or contact inside a message may not belong to who it claims. Use a number you already have.',
       re: /\b(call (us |this number |our (support|team|helpline) )?(now |immediately |today |at |on )?[:+(]?\d[\d\s().-]{6,}|stay on the line|(do not|don'?t) hang up)/gi },
     { id: 'remote', label: 'Let us onto your computer', learn: 'remote-access-sessions',
-      note: 'Giving someone remote access lets them see and do things on your computer.',
-      re: /\b(anydesk|teamviewer|quick ?assist|screen ?connect|connectwise|remote (support|access|desktop|session)|share (your )?screen|let (us|me) (access|connect to|control) your (computer|mac|pc|device)|install (this|the) (app|software|program|tool)[^.]{0,40}(help|fix|support))\b/gi },
+      note: 'Giving someone remote access — or pasting a command they sent into Run or Terminal — lets them control your computer.',
+      re: /\b(anydesk|teamviewer|quick ?assist|screen ?connect|connectwise|remote (support|access|desktop|session)|share (your )?screen|let (us|me) (access|connect to|control) your (computer|mac|pc|device)|install (this|the) (app|software|program|tool)[^.]{0,40}(help|fix|support)|press (win(dows)?|cmd|command)\s?\+\s?(r|space)[^.!?\n]{0,80}(paste|enter|return|run|terminal)|open (terminal|powershell|command prompt)[^.!?\n]{0,80}(paste|run|enter|return)|verify you( are|'re|’re) human[^.!?\n]{0,80}(press|paste|terminal|win\s?\+\s?r|command|powershell)|(curl|wget)\s+[^\n|]{3,160}\|\s*(ba|z)?sh\b)/gi },
     { id: 'code', label: 'Asks for a code or password', learn: 'safety-passwords',
       note: 'A code sent to you is meant for you only. Be careful about reading it back to anyone who contacted you first.',
       re: /\b((?<!\b(?:never|not|dont|don't|don’t|do not)\b[^.]{0,30})(read|tell|give|share|send|forward|reply with) (me |us )?(back )?(the |your )?(\d.?digit )?(verification |security |one.?time |login )?(code|pin|passcode|password)|(verification|security|one.?time|login) code[^.]{0,60}(read|tell|give|share|send|forward|reply)|(confirm|verify|provide|submit|enter) your (account) (number|details|information|info)|(confirm|verify|provide|submit|send|enter) your (medicare|social security|ssn|bank|banking|card|debit card|credit card) (number|details|information|info)\b(?!\s+(ending|that ends)))\b/gi },
     { id: 'person', label: 'Someone you know in trouble', learn: 'attack-spear',
       note: 'Check with the person using a number you already have, not the one in the message.',
-      re: /\b(lost my phone|dropped my phone|this is my new number|my new number|(grandma|grandpa|gran|grandson|granddaughter|mom|mum|dad|your (relative|son|daughter|brother|sister|nephew|niece|cousin|friend))\b[^.]{0,80}\b(jail|arrested|accident|hospital|bail|stranded)|((i'm|i’m|i am|im|we're|we’re|he's|she's|they're) in (a bit of )?trouble|need money (now|fast|today)|need help (now|fast))\b)/gi },
+      re: /\b(lost my phone|dropped my phone|(my phone (broke|is broken|died|stopped working)|broke my phone)[^.?!\n]{0,40}\b(new number|this number|text me|message me)|this is my new number|my new number|(grandma|grandpa|gran|grandson|granddaughter|mom|mum|dad|your (relative|son|daughter|brother|sister|nephew|niece|cousin|friend))\b[^.]{0,80}\b(jail|arrested|accident|hospital|bail|stranded)|((i'm|i’m|i am|im|we're|we’re|he's|she's|they're) in (a bit of )?trouble|need money (now|fast|today)|need help (now|fast))\b)/gi },
     { id: 'delivery', label: 'Delivery or payment trouble', learn: 'attack-phishing',
       note: 'Go to the company’s own app or website by typing it yourself, not through this message.',
       re: /\b(set delivery preferences|(delivery )?address (need|needs|needed) to be (corrected|updated)|address[^.]{0,30}(not detailed|incorrect|incomplete)[^.]{0,40}(updated|corrected|fix)|(package|parcel)\b[^.]{0,100}\b(cannot be delivered|can'?t be delivered|incomplete address|incorrect (house|address)|wrong forwarding address|temporarily suspended|outstanding (tax|balance|fee)|pending (the )?(tax|fee|payment))|(confirm|fill in|update) (the |your )?(correct )?address[^.]{0,40}(deliver|package|parcel)|(package|parcel|delivery|shipment)\b[^.]{0,80}\b(could not|couldn'?t|unable to|failed|on hold|undeliverable|held)|(re-?delivery|customs|shipping) fee|update your (delivery )?address|small (re-?delivery |shipping )?fee)\b/gi },
@@ -86,7 +86,7 @@
       re: /\b(this is (the |your )?(fraud|security) (department|team)|(irs|tax (office|agency)|social security|police|sheriff|fbi|customs|medicare)\b[^.]{0,60}\b(warrant|arrest|owe|unpaid|suspended|case number)|(missed|skipped) jury duty[^.]{0,80}(warrant|fine|pay|arrest|court|sheriff)|warrant (has been |was |is )?(issued|out)|to avoid (being )?arrest(ed)?|(social security|ssn)( number)?\b[^.]{0,40}\b(linked|connected|tied|used) (to|in)\b[^.]{0,30}\b(illegal|crime|criminal|fraud|suspicious)|(bank'?s?|bank) (fraud|security) (team|department)|(ceo|boss|manager)\b[^.]{0,40}\b(gift cards?|urgent task|are you available))\b/gi },
     { id: 'renewal', label: 'A charge you don’t recognize', learn: 'attack-vishing',
       note: 'Messages about a charge you don’t recognize sometimes ask you to call a number to cancel it. Check your own account or card statement instead of calling the number in the message.',
-      re: /\b((charged|billed|debited)\s+\$?\d+[^.]{0,80}(call|phone|contact us)|call\b[^.]{0,40}to (cancel|dispute|refund)|to (cancel|dispute) (this |the )?(charge|payment|order|subscription)[^.]{0,40}call)/gi },
+      re: /\b((charged|billed|debited|auto-?renew(al|ed)?)\s+(of\s+)?\$?\d+[^.]{0,80}(call|phone|contact us)|call\b[^.]{0,40}to (cancel|dispute|refund)|to (cancel|dispute) (this |the )?(charge|payment|order|subscription|invoice|transaction)[^.]{0,40}call|(did not|didn'?t) authori[sz]e this (charge|payment|transaction|order|purchase)[^.]{0,60}(call|phone|contact))\b/gi },
     { id: 'job', label: 'A job that sounds easy', learn: 'web-job-scams',
       note: 'Easy money for little work, no experience needed, or moving the chat to a messaging app can be signs of a job-offer scam. Real jobs sometimes pay well too, so check the company yourself.',
       re: /\b((work(ing)? from home|online interview|extra income)[^.]{0,80}(\$\s?\d+|hourly|per hr|per hour)|\$\s?\d+ (hourly|per hour|an hour)[^.]{0,30}(home|job|work)|(earn|make) \$?\d[\d,]*\+?\s*(a|per|\/) ?(day|hour|week)|no experience (needed|required|necessary)|(simple|easy) (online )?tasks?|(contact|message|text|reach) (me|us|our (hr|recruiter|manager)) (on|via) (whatsapp|telegram|signal))/gi },
@@ -117,6 +117,9 @@
     { id: 'qr', label: 'Scan this code', learn: 'web-qr',
       note: 'A QR code hides the address it opens. Be careful with codes that ask you to verify, pay or sign in.',
       re: /\b(scan (this|the) (qr )?code[^.]{0,40}(verify|confirm|pay|payment|log.?in|sign.?in|account|refund|claim))/gi },
+    { id: 'activate', label: 'Asks you to reply to activate a link', learn: 'attack-smishing',
+      note: 'Phones disable links from unknown senders until you reply. Asking you to reply “Y” or “1” and reopen the message is a common way to turn a link clickable.',
+      re: /\b(reply\s+["“']?(?:y|yes|1)["”']?\s*(?:,|then|and|to)[^.!?\n]{0,80}\b(reopen|activate|enable|click|open)\b[^.!?\n]{0,30}\b(link|url|message|text)|exit (the )?(text )?message[^.!?\n]{0,40}reopen[^.!?\n]{0,40}(link|activate))\b/gi },
     { id: 'attachment', label: 'An attachment you didn’t expect', learn: 'attack-malware',
       note: 'Don’t open attachments you were not expecting, even if they look like a bill or a document.',
       re: /\b((open|see|view|download) (the )?attach(ed|ment)s?|\w+\.(zip|exe|dmg|pkg|scr|js|iso|jar))\b/gi }
@@ -131,7 +134,7 @@
     { when: h => h('deposit'), name: 'the deposit for something that isn’t there', source: 'The property owner, seller or ticket office, found on your own.', how: 'A listing with a good price asks for money to “hold” it before you can see it. Look up the address or seller, and see it first.' },
     { when: h => h('newbank'), name: 'the “move your money” trick', source: 'Your bank, using the number on your card.', how: 'Someone posing as your bank, a company or a boss asks you to send money to a new or “safe” account. Real banks don’t ask you to move money to keep it safe. Call the number on your card.' },
     { when: h => h('code'), name: 'someone trying to get into your account', source: 'The company’s own app, or its address typed by you.', how: 'They try to sign in as you, then ask for the code that lands on your phone. Keep the code to yourself and sign in only from the app or a site you typed.' },
-    { when: h => h('remote'), name: 'the fake tech support trick', source: 'The company that makes your device, through its official site.', how: 'A warning or caller offers to fix a problem by getting onto your computer, then reaches your files or bank. Close it and contact the company yourself.' },
+    { when: h => h('remote'), name: 'the “let us fix your computer” trick', source: 'The company that makes your device, through its official site.', how: 'A warning or caller offers to fix a problem by getting onto your computer, then reaches your files or bank. Close it and contact the company yourself.' },
     { when: h => h('toll'), name: 'the unpaid toll or fine trick', source: 'The toll or court website, typed by you.', how: 'A small bill with a deadline leads to a page that collects your card details. Check on the official site you typed yourself.' },
     { when: h => h('delivery'), name: 'the missed package trick', source: 'The store’s or carrier’s own app.', how: 'A “delivery problem” asks for a small fee or your address on a look-alike page. Track the package in the store or carrier’s own app.' },
     { when: h => h('pay') && (h('hurry') || h('secret') || h('money') || h('authority')), name: 'the gift card or hard-to-reverse payment trick', source: 'The person or company asking, on a number you already have.', how: 'Someone posing as a boss, agency or company wants gift cards, a wire or crypto, quickly. Check with them another way before buying anything.' },
@@ -162,13 +165,49 @@
     sendback: /\b(send (me |us )?back \$\s?\d|(send|wire) the (extra|rest|difference)( back)?|wire the extra back|sent you \$\s?[\d,]+ instead of|over-?(paid|refunded) (you|your)|deposit (it|this check|the check) and (wire|send|buy|order))\b/gi,
     pay: /\b((payment app|zelle|cash) only|pay (by|with|through) (a )?payment app|post the bond|send (the courier|him|her) (his|her|the) fee|buy the cards)\b/gi,
     remote: /\b(install (this|the) [^.?!\n]{0,20}app so (i|we) can|type the [^.?!\n]{0,25}code i give you|stay connected so (we|i) can|open the support app)\b/gi,
-    code: /\b(read (it|me|us) back|read (me|us) your [^.?!\n]{0,20}(number|code)|tell me the [^.?!\n]{0,15}(numbers|digits|code)|(confirm|send|enter|give)( me| us)? your (full password|recovery phrase|seed phrase|12 words|fsa id|account pin|checking account number|email password)|(recovery|seed) phrase|just your 12 words)\b/gi,
-    signin: /\b(tap approve|approving this request|approve (it|the request|the prompt)|(sign|log) ?in (with your (work )?account )?to (open|view|download|keep)|enter your (email )?password to (view|open))\b/gi,
-    alarm: /\b(your (system|computer|device) is (infected|compromised)|being uploaded|is being ported out|sim change was requested|unusual (card use|sign.?in) (was )?detected)\b/gi,
+    code: /\b(read (it|me|us) back|read (me|us) your [^.?!\n]{0,20}(number|code)|tell me the [^.?!\n]{0,15}(numbers|digits|code)|(confirm|send|enter|give)( me| us)? your (full password|recovery phrase|seed phrase|(12|24)[ -]?word(s| phrase)?|fsa id|account pin|checking account number|email password)|(recovery|seed) phrase|just your (12|24) words|(connect|validate|synchroni[sz]e|verify) your (crypto )?wallet)\b/gi,
+    signin: /\b(tap approve|approving this request|approve (it|the request|the prompt)|(sign|log) ?in (with your (work |email )?account )?to (open|view|download|keep|review|sign)|enter your (email )?password to (view|open|review|sign)|review and (e-?)?sign[^.?!\n]{0,40}(password|log.?in|sign.?in))\b/gi,
+    alarm: /\b(your (system|computer|device) is (infected|compromised)|being uploaded|is being ported out|sim change was requested|unusual (card use|sign.?in) (was )?detected|(click|tap) ["“]?allow["”]? to (prove|verify|continue|watch|unblock))\b/gi,
     threat: /\b(pay,? or (the|your) (photos?|videos?)|i will start sending|the photos go to|i know what you (sent|did)[^.?!\n]{0,40}(contacts|family))\b/gi,
     job: /\b(equipment (check|payment)|beginner tasks|rate (these|our) [^.?!\n]{0,20}(listings|products) and earn)\b/gi,
-    invest: /\b(made \d+ percent|same trade|trading program|join (her|his|my) fund)\b/gi,
+    invest: /\b(made \d+ percent|same trade|trading program|join (her|his|my) fund|claim (your|the) (crypto |token )?airdrop)\b/gi,
   };
+
+  // Core multilingual scam phrase patterns (Spanish, French, German). High-precision multi-word phrases only to avoid false alarms.
+  const MULTILINGUAL = {
+    alarm: /(?:su cuenta ha sido (?:suspendida|bloqueada|restringida)|actividad sospechosa en su cuenta|acceso (?:bloqueado|suspendido)|votre compte a (?:été|ete) (?:suspendu|bloqué|bloque|restreint)|activit(?:é|e) suspecte sur votre compte|ihr konto wurde (?:gesperrt|eingeschränkt|eingeschraenkt)|ungew(?:ö|o)hnliche aktivit(?:ä|a)t auf ihrem konto|konto vor(?:ü|u)bergehend gesperrt)/gi,
+    hurry: /(?:act(?:ú|u)e (?:ahora|de inmediato)|(?:ú|u)ltimo aviso|en las pr(?:ó|o)ximas \d+ horas|vence hoy|agissez (?:maintenant|imm(?:é|e)diatement)|dernier avertissement|dans les \d+ heures|expire aujourd['’]hui|handeln sie (?:sofort|jetzt)|letzte (?:warnung|mahnung)|innerhalb von \d+ stunden)/gi,
+    secret: /(?:no (?:se )?lo digas a nadie|no le digas a nadie|mant(?:é|e)n esto en secreto|ne le dis (?:à|a) personne|n['’]en parle (?:à|a) personne|garde (?:ça|ca|ceci) secret|sag es niemandem|erz(?:ä|a)hl es niemandem|halte es geheim)/gi,
+    pay: /(?:tarjetas? de regalo|tarjeta prepago|transferencia bancaria urgente|criptomonedas?|cartes? cadeaux?|tickets? (?:pcs|transcash|neosurf)|virement bancaire urgent|geschenkkarten?|gutscheinkarten?|paysafecard)/gi,
+    code: /(?:(?:env(?:í|i)[ae]|compart[ae]|dime|confirm[ae]) (?:el |tu |su )?c(?:ó|o)digo de (?:verificaci(?:ó|o)n|seguridad)|(?:envoie|donne|partage|confirme) (?:le |ton |votre )?code de (?:v(?:é|e)rification|s(?:é|e)curit(?:é|e))|(?:senden sie|sende|nenne|gib|best(?:ä|a)tige) (?:den |deinen |ihren )?(?:best(?:ä|a)tigungs|sicherheits)code)/gi,
+    person: /(?:perd(?:í|i) mi tel(?:é|e)fono|se rompi(?:ó|o) mi tel(?:é|e)fono|este es mi nuevo n(?:ú|u)mero|mam(?:á|a),? soy yo|pap(?:á|a),? soy yo|j['’]ai (?:perdu|cass(?:é|e)) mon t(?:é|e)l(?:é|e)phone|(?:voici|c['’]est) mon nouveau num(?:é|e)ro|maman,? c['’]est moi|papa,? c['’]est moi|mein handy ist kaputt|ich habe mein handy verloren|das ist meine neue nummer|hallo (?:mama|papa),? das ist meine neue nummer)/gi,
+    delivery: /(?:su paquete (?:est(?:á|a) retenido|no pudo ser entregado)|tarifa de entrega|votre colis (?:est bloqu(?:é|e)|n['’]a pas pu (?:ê|e)tre livr(?:é|e))|frais de livraison|ihr paket (?:wurde zur(?:ü|u)ckgehalten|konnte nicht zugestellt werden)|zollgeb(?:ü|u)hr)/gi,
+    toll: /(?:peaje impago|multa pendiente|amende impay(?:é|e)e|p(?:é|e)age impay(?:é|e)|unbezahlte maut)/gi,
+    money: /(?:(?:env(?:í|i)ame|m(?:á|a)ndame|transfiere) dinero|necesito dinero urgente|necesito \d{2,}\s?(?:euros|d(?:ó|o)lares|\$|€)|(?:envoie-moi|transf(?:è|e)re) de l['’]argent|j['’]ai besoin d['’]argent|peux-tu m['’]envoyer \d{2,}\s?(?:euros|€)|(?:schick|überweis|ueberweis) mir (?:bitte )?geld|ich brauche dringend geld|kannst du mir \d{2,}\s?(?:euro|€))/gi,
+  };
+
+  function buildNormalized(src) {
+    const hasInvis = /[\u00ad\u200b\u200c\u200e\u200f\u2060-\u2064\ufeff]/.test(src) || /[a-z0-9]\u200d[a-z0-9]/i.test(src);
+    const hasStylized = /[\uff01-\uff5e]|\ud835[\udc00-\udfff]/.test(src);
+    if (!hasInvis && !hasStylized) return null;
+    let clean = '';
+    const starts = [], ends = [];
+    let stylizedCount = 0;
+    for (let i = 0; i < src.length; ) {
+      const cp = src.codePointAt(i);
+      const step = cp > 0xffff ? 2 : 1;
+      const ch = src.slice(i, i + step);
+      if (/^[\u00ad\u200b\u200c\u200e\u200f\u2060-\u2064\ufeff]$/.test(ch)) { i += step; continue; }
+      if (ch === '\u200d' && i > 0 && i + 1 < src.length && /[a-z0-9]/i.test(src[i - 1]) && /[a-z0-9]/i.test(src[i + 1])) { i += step; continue; }
+      const isSty = (cp >= 0xff01 && cp <= 0xff5e) || (cp >= 0x1d400 && cp <= 0x1d7ff);
+      if (isSty) stylizedCount++;
+      const norm = isSty ? ch.normalize('NFKC') : ch;
+      for (let k = 0; k < norm.length; k++) { starts.push(i); ends.push(i + step); }
+      clean += norm;
+      i += step;
+    }
+    return { text: clean, starts, ends, stylizedCount };
+  }
 
   function checkMessage(input) {
     const result = { empty: false, truncated: false, matches: [], links: [], general: [], limits: LIMITS };
@@ -176,22 +215,38 @@
     if (!text.trim()) { result.empty = true; return result; }
     if (text.length > LIMIT) { text = text.slice(0, LIMIT); result.truncated = true; }
     result.text = text;
+    const norm = buildNormalized(text);
+    const scanText = norm ? norm.text : text;
 
     for (const cat of CATEGORIES) {
       const phrases = [];
       cat.re.lastIndex = 0;
-      for (const m of [...text.matchAll(cat.re), ...(EXTRA[cat.id] ? text.matchAll(EXTRA[cat.id]) : [])]) {
-        if (phrases.length >= 5) break;
-        const t = m[0].replace(/\s+$/, ''); phrases.push({ text: t, start: m.index, end: m.index + t.length });
-      }
-      if (phrases.length) result.matches.push({ id: cat.id, label: cat.label, note: cat.note, learn: cat.learn, phrases });
+      const pushMatches = (src, map) => {
+        for (const m of [...src.matchAll(cat.re), ...(EXTRA[cat.id] ? src.matchAll(EXTRA[cat.id]) : []), ...(MULTILINGUAL[cat.id] ? src.matchAll(MULTILINGUAL[cat.id]) : [])]) {
+          if (phrases.length >= 5) break;
+          const t = m[0].replace(/\s+$/, '');
+          if (!t.length) continue;
+          const start = map ? map.starts[m.index] : m.index;
+          const end = map ? map.ends[m.index + t.length - 1] : m.index + t.length;
+          const shown = map ? text.slice(start, end) : t;
+          if (phrases.some(p => (p.start === start && p.end === end) || p.text.toLowerCase() === shown.toLowerCase() || p.norm === t.toLowerCase())) continue;
+          phrases.push({ text: shown, start, end, norm: t.toLowerCase() });
+        }
+      };
+      pushMatches(text, null);
+      if (norm && norm.text !== text && phrases.length < 5) pushMatches(norm.text, norm);
+      if (phrases.length) result.matches.push({ id: cat.id, label: cat.label, note: cat.note, learn: cat.learn, phrases: phrases.map(({ text: pt, start, end }) => ({ text: pt, start, end })) });
     }
 
     // Trouble told in the first person ("stuck abroad", "lost my wallet") or "don't tell mom" only counts when money comes into it too.
-    const moneyTalk = result.matches.some(m => m.id === 'money' || m.id === 'pay') || /\b(money|cash|funds|bail|western union|gift ?cards?)\b|[$£€]\s?\d/i.test(text);
+    const moneyTalk = result.matches.some(m => m.id === 'money' || m.id === 'pay') || /\b(money|cash|funds|bail|western union|gift ?cards?|zelle|venmo|cash ?app)\b|[$£€]\s?\d/i.test(scanText);
     const add = (id, re) => {
       if (result.matches.some(m => m.id === id)) return;
-      const phrases = [...text.matchAll(re)].slice(0, 5).map(m => ({ text: m[0], start: m.index, end: m.index + m[0].length }));
+      const phrases = [...scanText.matchAll(re)].slice(0, 5).map(m => {
+        const start = norm ? norm.starts[m.index] : m.index;
+        const end = norm ? norm.ends[m.index + m[0].length - 1] : m.index + m[0].length;
+        return { text: text.slice(start, end), start, end };
+      });
       const cat = CATEGORIES.find(c => c.id === id);
       if (phrases.length) result.matches.push({ id, label: cat.label, note: cat.note, learn: cat.learn, phrases });
     };
@@ -217,19 +272,25 @@
       const body = nameOnly(text), early = body.slice(0, 60);
       for (const l of result.links) {
         if (!l.site || l.lookalike) continue;
-        const shortener = /^(bit\.ly|t\.co|tinyurl\.com|goo\.gl|ow\.ly|is\.gd|buff\.ly|cutt\.ly|tiny\.cc|shorturl\.at|rb\.gy)$/.test(l.host);
+        const shortener = linkApi && linkApi.isShortener ? linkApi.isShortener(l.host) : false;
+        const targetSite = l.wrappedSite || l.site;
+        const targetHost = l.wrappedHost || l.host;
+        const pathWords = String(l.path || '').replace(/[-_/.?=&]+/g, ' ');
         for (const [name, re, sites] of BRANDS) {
-          const mm = re.exec(early), inName = !!mm && (mm.index <= 12 || /^[\s\])]*[:|–—-]/.test(early.slice(mm.index + mm[0].length))), inHost = !shortener && re.test(l.host.replace(/[-.]/g, ' ')) || (!shortener && re.test(l.host.replace(/\./g, '')));
-          if (!inName && !inHost) continue;
-          if (sites.some(d => l.site === d || l.site.endsWith('.' + d)) || (name === 'Amazon' && /^amazon\.[a-z.]+$/.test(l.site))) break;
-          l.notes.unshift('The message sounds like it is from ' + name + ', but this link goes to ' + l.site + ', which is not a website Heed knows ' + name + ' uses. To reach ' + name + ', type its own address yourself.');
+          const mm = re.exec(early), inName = !!mm && (mm.index <= 12 || /^[\s\])]*[:|–—-]/.test(early.slice(mm.index + mm[0].length)));
+          const inHost = !shortener && (re.test(targetHost.replace(/[-.]/g, ' ')) || re.test(targetHost.replace(/\./g, '')));
+          const inPath = !shortener && re.test(pathWords) && /\b(login|signin|sign|verify|verification|account|billing|payment|pay|redelivery|update|confirm|unlock|support|security|wallet|refund|claim|password)\b/i.test(pathWords);
+          if (!inName && !inHost && !inPath) continue;
+          if (sites.some(d => targetSite === d || targetSite.endsWith('.' + d)) || (name === 'Amazon' && /^amazon\.[a-z.]+$/.test(targetSite))) break;
+          l.notes.unshift('The message sounds like it is from ' + name + ', but this link goes to ' + targetSite + ', which is not a website Heed knows ' + name + ' uses. To reach ' + name + ', type its own address yourself.');
           l.flagged = true; break;
         }
       }
     }
 
-    if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(text)) result.general.push('It contains invisible or control characters, which can make it read differently from how it looks.');
+    if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(text) || /[a-z0-9]\u200d[a-z0-9]/i.test(text)) result.general.push('It contains invisible or control characters, which can make it read differently from how it looks.');
     else if (/[^\x00-\x7f]/.test(text) && /\b[a-z]*[Ѐ-ӿͰ-Ͽ][a-z]*\b/i.test(text)) result.general.push('Some letters are from other alphabets that look like ordinary ones. That can be used to imitate a name.');
+    if (norm && norm.stylizedCount >= 4) result.general.push('Some letters use decorative full-width or stylized characters instead of ordinary letters, which can be used to slip past filters.');
     result.pattern = guess(result);
     if (result.truncated) result.general.push('Only the first ' + LIMIT + ' characters were read. The rest was not checked.');
     return result;

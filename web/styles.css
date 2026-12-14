@@ -198,3 +198,30 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 @media (max-width:640px){.strip>div{width:calc(100% - 32px)}.ex-grid{grid-template-columns:1fr}.input-card{padding:16px}}
 /* Stillness wins over the delays above when motion is turned down */
 @media (prefers-reduced-motion:reduce){.notice li,.logo path{animation:none!important}}
+/* Printable Family Safety Card */
+.family-card-cta{margin-top:28px;padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--card);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.pattern-card{margin-top:14px;border-color:rgba(77,124,255,.45)!important;background:rgba(77,124,255,.10)!important}
+.pattern-card h3{color:var(--ink)}
+.family-card-cta h2{margin:0 0 4px;font-size:17px}
+.family-card-cta p{margin:0;color:var(--muted);font-size:13.5px;max-width:58ch}
+.print-only{display:none}
+@media print{
+  @page{size:letter;margin:10mm}
+  body>*:not(main),main>*:not(#printable-card){display:none!important}
+  body{background:#fff!important;color:#111!important;margin:0;padding:0}
+  main{max-width:none!important;width:auto!important;margin:0!important;padding:0!important}
+  #printable-card{display:block!important;color:#111!important;font:10.5pt/1.4 -apple-system,system-ui,sans-serif;padding:0}
+  #printable-card h1{margin:0 0 3px;font-size:18pt;max-width:none!important;letter-spacing:-.01em}
+  #printable-card .print-sub{margin:0 0 10px;color:#444;font-size:10pt}
+  #printable-card .print-box{border:1px solid #bbb;border-radius:8px;padding:9px 13px;margin-bottom:9px;page-break-inside:avoid}
+  #printable-card h2{margin:0 0 5px;font-size:10.5pt;text-transform:uppercase;letter-spacing:.04em}
+  #printable-card p{margin:0 0 6px}
+  #printable-card ol,#printable-card ul{margin:4px 0 0;padding-left:18px}
+  #printable-card li{margin:2px 0}
+  #printable-card .print-field{margin-top:8px}
+  #printable-card .print-field span,#printable-card .print-cell span{display:block;font-size:9.5pt;color:#444;font-weight:600}
+  #printable-card .print-rule{border-bottom:1px solid #888;height:20px;width:100%}
+  #printable-card .print-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-top:6px}
+  #printable-card .print-cell{border:1px solid #ddd;border-radius:6px;padding:5px 8px 6px}
+  #printable-card .print-foot{margin-top:8px;font-size:8.5pt;color:#555;text-align:center}
+}

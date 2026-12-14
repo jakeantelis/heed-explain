@@ -10,6 +10,11 @@ APP=dist/Heed.app
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Heed"
 cp Sources/HeedMac/Resources/engine.js "$APP/Contents/Resources/engine.js"
+# Bundle MIT license and third-party notices inside the app so binary DMG distributions carry all required attributions.
+cp ../LICENSE "$APP/Contents/Resources/LICENSE.txt"
+cp ../THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/THIRD_PARTY_NOTICES.md"
+mkdir -p "$APP/Contents/Resources/licenses"
+cp -R ../licenses/. "$APP/Contents/Resources/licenses/"
 # Sparkle, for signed updates. The framework travels inside the app.
 mkdir -p "$APP/Contents/Frameworks"
 ditto "$(dirname "$BIN")/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
@@ -33,13 +38,26 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>NSHumanReadableCopyright</key><string>Made by StillSentry. © 2026 Antelis Labs LLC. MIT license.</string>
   <key>NSMicrophoneUsageDescription</key><string>Heed listens only when you press Listen live. It writes down what is said on this Mac so it can point out things to notice. Nothing is recorded or sent anywhere.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Heed uses Apple's on-device speech recognition to write down what you ask it to listen to. Nothing leaves this Mac.</string>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>com.stillsentry.heed.url</string>
+      <key>CFBundleURLSchemes</key><array><string>heed</string></array>
+    </dict>
+  </array>
   <key>NSServices</key>
   <array>
     <dict>
       <key>NSMenuItem</key><dict><key>default</key><string>Check with Heed</string></dict>
       <key>NSMessage</key><string>checkTextWithHeed</string>
       <key>NSPortName</key><string>Heed</string>
-      <key>NSSendTypes</key><array><string>NSStringPboardType</string></array>
+      <key>NSSendTypes</key><array><string>NSStringPboardType</string><string>NSURLPboardType</string></array>
+    </dict>
+    <dict>
+      <key>NSMenuItem</key><dict><key>default</key><string>Check image with Heed</string></dict>
+      <key>NSMessage</key><string>checkImageWithHeed</string>
+      <key>NSPortName</key><string>Heed</string>
+      <key>NSSendTypes</key><array><string>NSTIFFPboardType</string><string>public.png</string><string>public.jpeg</string></array>
     </dict>
     <dict>
       <key>NSMenuItem</key><dict><key>default</key><string>Check with Heed</string></dict>

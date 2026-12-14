@@ -7,7 +7,7 @@
   const LIMITS = 'This reads the details stored inside the file. It cannot tell you whether a picture or recording is real or fake, and it gives no guarantee either way. Finding nothing does not mean it is genuine, and finding something does not prove it is. Anyone can add, change or remove these details.';
   const MAX_BYTES = 60 * 1024 * 1024;
 
-  const clean = (s, n) => String(s).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n || 100);
+  const clean = (s, n) => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n || 100);
   const ascii = (b, o, n) => { let s = ''; for (let i = 0; i < n && o + i < b.length; i++) s += String.fromCharCode(b[o + i]); return s; };
   const u32be = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
   const u32le = (b, o) => ((b[o + 3] << 24) | (b[o + 2] << 16) | (b[o + 1] << 8) | b[o]) >>> 0;
