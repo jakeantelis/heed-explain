@@ -764,14 +764,18 @@ struct ContentView: View {
                             .padding(.leading, 4)
 
                         groupedCard {
-                            setupRow("magnifyingglass", "Look at part of my screen", screenWhy, ok: model.screenOK, action: "Turn on") {
-                                screenAsked = true
-                                if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
+                            setupRow("magnifyingglass", "Look at part of my screen", screenWhy, ok: model.screenOK, action: screenAsked ? "Open Settings" : "Turn on") {
+                                if screenAsked {
+                                    Access.openScreenSettings()
+                                } else {
+                                    screenAsked = true
+                                    _ = CGRequestScreenCaptureAccess()
+                                }
                             }
                             if !model.screenOK && screenAsked {
                                 groupDivider
                                 HStack(spacing: 10) {
-                                    Text("Switched Heed on? Click “Quit & Reopen” if macOS asks, or restart here — Heed reopens right back here.")
+                                    Text("Click “Open System Settings” in Apple’s prompt, switch Heed on, then click “Quit & Reopen” (or press Restart here).")
                                         .font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                                     Spacer(minLength: 8)
                                     Button("Restart Heed") { Access.restart() }.buttonStyle(HeedButton(prominent: true, compact: true))
@@ -852,14 +856,18 @@ struct ContentView: View {
                     if !settingsOnly || settingsTab == 0 {
                         sectionLabel("Permissions & speech")
                         groupedCard {
-                            setupRow("magnifyingglass", "Look at part of my screen", model.screenOK ? "Ready to read any box you draw on screen." : "Read a box you draw on screen once. macOS asks to reopen Heed.", ok: model.screenOK, action: "Turn on") {
-                                screenAsked = true
-                                if !CGRequestScreenCaptureAccess() { Access.openScreenSettings() }
+                            setupRow("magnifyingglass", "Look at part of my screen", model.screenOK ? "Ready to read any box you draw on screen." : "Read a box you draw on screen once. macOS asks to reopen Heed.", ok: model.screenOK, action: screenAsked ? "Open Settings" : "Turn on") {
+                                if screenAsked {
+                                    Access.openScreenSettings()
+                                } else {
+                                    screenAsked = true
+                                    _ = CGRequestScreenCaptureAccess()
+                                }
                             }
                             if !model.screenOK && screenAsked {
                                 groupDivider
                                 HStack(spacing: 10) {
-                                    Text("Switched Heed on in System Settings? Click “Quit & Reopen” if macOS asks, or restart Heed once here.").font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
+                                    Text("Click “Open System Settings”, switch Heed on, then click “Quit & Reopen” (or restart Heed once here).").font(.system(size: 11.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
                                     Spacer(minLength: 8)
                                     Button("Restart Heed") { Access.restart() }.buttonStyle(HeedButton(prominent: true, compact: true))
                                 }

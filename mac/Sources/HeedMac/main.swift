@@ -847,9 +847,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             let fm = FileManager.default
             if fm.fileExists(atPath: destPath) { try fm.removeItem(atPath: destPath) }
             try fm.moveItem(atPath: tmpDest, toPath: destPath)
+            let volPath = URL(fileURLWithPath: srcPath).deletingLastPathComponent().path
             let launcher = Process()
             launcher.executableURL = URL(fileURLWithPath: "/bin/sh")
-            launcher.arguments = ["-c", "sleep 0.4; open \"$0\"", destPath]
+            launcher.arguments = ["-c", "sleep 0.4; open \"$0\"; sleep 0.6; hdiutil detach \"$1\" -quiet 2>/dev/null || true", destPath, volPath]
             try? launcher.run()
             NSApp.terminate(nil)
             return true
