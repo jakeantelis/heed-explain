@@ -51,7 +51,7 @@ enum HeedHelp {
             return more("Listening to a call or voice note", "Put the call on speaker next to your Mac and press Listen (⌘L) — live sound bars show when Heed hears it, and everything stays on this Mac. Or drop a voice note file right onto the window.")
         }
         if has(#"^how (do|can) (i|you) (check|capture|grab|read|scan) (a |an |my )?(screen|window|popup|pop-up|browser)\??$"#) {
-            return more("Checking what’s on your screen", "Press Area (⇧⌘S) to drag a box around anything on screen, or choose Window or Screen at the bottom. Heed looks once and keeps nothing.")
+            return more("Checking what’s on your screen", "Press Screen at the bottom (or ⇧⌘S) to pick an area, a window, or your whole screen. Heed looks once and keeps nothing.")
         }
         if has(#"^(is there |do you have |where is |where's )(any |a |free |the )?(training|lessons?|courses?|training modules?)( available)?\??$"#) || has(#"^(any |a |free |the )?(training|lessons?|courses?|training modules?)( available)?\?$"#) || has(#"^(is|are|does|do|where|what|how)\b[^.!?]*\b(heed|stillsentry)\b[^.!?]*\b(training|lessons?|courses?)\b[^.!?]*\??$"#) {
             return HeedAnswer(title: "Free training", body: "StillSentry has free lessons on spotting scams: calls, texts, fake invoices and more.", link: training, linkTitle: "Open the free training")

@@ -451,22 +451,7 @@ struct ContentView: View {
     }
 
     private func screenMenuRow(_ icon: String, _ title: String, _ subtitle: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: icon).font(.system(size: 13, weight: .medium)).foregroundColor(Look.accent)
-                    .frame(width: 24, height: 24)
-                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Look.accent.opacity(0.14)))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.system(size: 13, weight: .semibold)).foregroundColor(Look.ink)
-                    Text(subtitle).font(.system(size: 11)).foregroundColor(Look.muted)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 8).padding(.vertical, 7)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        ScreenMenuRow(icon: icon, title: title, subtitle: subtitle, action: action)
     }
 
     private var chips: some View {
@@ -1260,5 +1245,31 @@ struct ContentView: View {
             FootButton(icon: "gearshape", title: "Settings", help: "Settings (Command-comma)") { NotificationCenter.default.post(name: .heedOpenSettings, object: nil) }
                 .disabled(model.showSetup)
         }
+    }
+}
+
+private struct ScreenMenuRow: View {
+    let icon: String, title: String, subtitle: String, action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: icon).font(.system(size: 13, weight: .medium)).foregroundColor(Look.accent)
+                    .frame(width: 24, height: 24)
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Look.accent.opacity(0.14)))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.system(size: 13, weight: .semibold)).foregroundColor(Look.ink)
+                    Text(subtitle).font(.system(size: 11)).foregroundColor(Look.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8).padding(.vertical, 7)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hover ? Color.white.opacity(0.08) : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
     }
 }
