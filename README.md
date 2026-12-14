@@ -21,7 +21,7 @@
   <img src="docs/screenshots/mac-app.png" alt="The Heed Mac app showing the same message" width="260">
 </p>
 
-> **Status:** pre-release. The code is stable enough to test, but nothing has been released yet.
+> **Download:** [Heed 0.1.0 for Mac (macOS 13+, signed & notarized)](https://github.com/jakeantelis/heed-explain/releases/latest) · Free training & 50 offline browser tools at [stillsentry.com](https://stillsentry.com).
 
 ## Why Heed exists
 
