@@ -39,16 +39,13 @@
 Enterprise antivirus, EDR, firewalls, and email gateways from major security vendors are genuinely great at what they were built for: **blocking known malware, bad hashes, and known malicious infrastructure on the machine.**
 
 Modern scams walk straight around that layer by attacking **the rushed human moment instead**:
-- A clean text message from an ordinary number saying your package is on hold or your account is locked
-- A phone call pushing gift cards, a wire transfer, or asking you to read back a 6-digit login code
-- A legitimate-looking page on `sites.google.com`, `pages.dev`, or a temporary tunnel asking you to sign in
-- A fake *"verify you are human"* prompt telling you to copy and paste a `curl ... | sh` command into Terminal yourself
 
-No traditional antivirus stops someone from reading a bank code aloud or copying a command they were talked into running.
+1. **AI erased the old giveaways.** AI-written phishing texts, emails, and cloned-voice calls have spotless grammar and carry **zero malware** for antivirus to scan.
+2. **They happen outside the corporate perimeter.** Personal SMS, phone calls, WhatsApp, paper QR codes, and legitimate cloud pages (`sites.google.com`, `pages.dev`, `forms.gle`, temporary tunnels) rarely look malicious to a network filter.
+3. **The attacker gets *you* to bypass your own defenses.** Reading back a 6-digit MFA code on a call, wiring money to a "relative in trouble", or pasting a fake *"verify you are human"* `curl ... | sh` command into Terminal yourself — no traditional antivirus stops a human from authorizing an action they were pressured into taking.
+4. **Clues beat binary verdicts.** Most consumer tools try to answer *"is this a scam?"* — a red-or-green guess that hurts people whenever it is wrong. **Heed answers a calmer, more honest question: *what is worth noticing here?*** It underlines the pressure tactics in your own words, reveals who actually owns a link, explains commands and files without running them, and reminds you how to verify at the source.
 
-Most consumer tools try to answer *"is this a scam?"* — a binary verdict that hurts people whenever it is wrong. **Heed answers a calmer, more honest question: *what is worth noticing here?*** It underlines the pressure tactics in your own words, shows who actually owns a link, explains commands and files without running them, and reminds you how to verify at the source.
-
-Heed never says something is real, fake, safe, or a scam. It gives **clues, never verdicts**, and says so on every result.
+Heed is **not** a replacement for antivirus or endpoint security — it covers the human decision layer right in front of them. It never says something is real, fake, safe, or a scam. It gives **clues, never verdicts**, and says so on every result.
 
 <p align="center">
   <img src="docs/graphics/security-layers.svg" alt="Three practical security layers: AV/EDR protects the machine; Heed and free training protect the human pressure moment; StillSentry watches what is already on your Mac." width="860">
