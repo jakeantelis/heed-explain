@@ -15,7 +15,7 @@ const mustMention = [
   ['src/data/confusables-data.js', /confusables/i, /Unicode License/], ['src/data/tldr-data.js', /tldr-pages/, /CC BY 4\.0/], ['src/vendor/libphonenumber.js', /libphonenumber/, /Apache-2\.0/],
 ];
 for (const [file, name, license] of mustMention) { if (!exists(file)) continue; assert.match(notices, name, file + ' is not credited'); assert.match(notices, license, file + ' has no license named'); }
-for (const word of [/Transformers\.js/, /ONNX Runtime/, /Whisper/, /OpenAI/, /Vision/, /esbuild/]) assert.match(notices, word, 'not credited: ' + word);
+for (const word of [/Transformers\.js/, /ONNX Runtime/, /Whisper/, /OpenAI/, /Sparkle/, /Vision/, /esbuild/]) assert.match(notices, word, 'not credited: ' + word);
 
 // 3. What each license requires us to say.
 assert.match(notices, /CC BY 4\.0/); assert.match(notices, /creativecommons\.org\/licenses\/by\/4\.0/); assert.match(notices, /[Cc]hanges?:/); // CC BY: credit, link to license, say what changed

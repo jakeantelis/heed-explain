@@ -10,6 +10,11 @@ APP=dist/Heed.app
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Heed"
 cp Sources/HeedMac/Resources/engine.js "$APP/Contents/Resources/engine.js"
+# Bundle MIT license and third-party notices inside the app so binary DMG distributions carry all required attributions.
+cp ../LICENSE "$APP/Contents/Resources/LICENSE.txt"
+cp ../THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/THIRD_PARTY_NOTICES.md"
+mkdir -p "$APP/Contents/Resources/licenses"
+cp -R ../licenses/. "$APP/Contents/Resources/licenses/"
 # Sparkle, for signed updates. The framework travels inside the app.
 mkdir -p "$APP/Contents/Frameworks"
 ditto "$(dirname "$BIN")/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"

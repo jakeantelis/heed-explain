@@ -2,19 +2,33 @@ import SwiftUI
 
 /// The About window: logo, name, what it is and who made it.
 struct AboutView: View {
+    @State private var showNotices = false
     private var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
+    private static func bundledNoticesText() -> String {
+        var parts: [String] = []
+        if let u = Bundle.main.url(forResource: "LICENSE", withExtension: "txt"),
+           let s = try? String(contentsOf: u, encoding: .utf8) {
+            parts.append("HEED LICENSE\n\n" + s.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        if let u = Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "md"),
+           let s = try? String(contentsOf: u, encoding: .utf8) {
+            parts.append(s.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        return parts.isEmpty
+            ? "Heed is free and open-source software (MIT License, © 2026 Antelis Labs LLC). Full third-party notices ship in THIRD_PARTY_NOTICES.md."
+            : parts.joined(separator: "\n\n---\n\n")
+    }
     var body: some View {
         VStack(spacing: 8) {
             Image(nsImage: HeedMark.tile(pixels: 256, fullBleed: true)).resizable().interpolation(.high).frame(width: 72, height: 72).accessibilityLabel("Heed logo")
                 .padding(.bottom, 4)
             Text("Heed").font(.system(size: 26, weight: .semibold))
-            Text("Pause. Look closer.").font(.system(size: 13.5)).foregroundColor(Look.muted)
-            Text("Version " + version).font(.system(size: 11)).foregroundColor(Look.muted)
+            Text("Pause. Look closer — by StillSentry").font(.system(size: 13)).foregroundColor(Look.muted)
+            Text("Version " + version).font(.system(size: 11)).foregroundColor(Look.muted.opacity(0.85))
             Text("Heed points out what to notice in messages, links, pictures, files and calls. It gives clues, not a verdict, and everything stays on this Mac.")
                 .font(.system(size: 12.5)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
-            Text("Made by StillSentry").font(.system(size: 13, weight: .semibold)).padding(.top, 8)
             Text("Local Mac guard & free scam-spotting training.")
-                .font(.system(size: 11.5)).foregroundColor(Look.muted).multilineTextAlignment(.center)
+                .font(.system(size: 11.5)).foregroundColor(Look.muted).multilineTextAlignment(.center).padding(.top, 4)
             HStack(spacing: 8) {
                 Link(destination: URL(string: "https://stillsentry.com")!) {
                     Label("stillsentry.com", systemImage: "arrow.up.right")
@@ -32,12 +46,52 @@ struct AboutView: View {
                 }.accessibilityLabel("Open free scam-spotting training at stillsentry.com")
             }
             .padding(.top, 2)
-            Text("© 2026 Antelis Labs LLC · Free and open source (MIT)").font(.system(size: 11)).foregroundColor(Look.muted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            Rectangle().fill(Look.line).frame(height: 1).padding(.top, 8)
+            Text("Informational clues only — not security, legal, or financial advice. Provided as-is without warranty.")
+                .font(.system(size: 10.5)).foregroundColor(Look.muted.opacity(0.85))
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+            HStack(spacing: 8) {
+                Button("Open-Source Notices") { showNotices = true }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(Look.accent)
+                Text("·").foregroundColor(Look.muted.opacity(0.5))
+                Link("Privacy", destination: URL(string: "https://stillsentry.com/privacy/")!)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(Look.accent)
+            }
+            .padding(.top, 2)
+            Text("© 2026 Antelis Labs LLC · MIT License").font(.system(size: 10.5)).foregroundColor(Look.muted.opacity(0.75)).padding(.top, 2)
         }
-        .padding(.horizontal, 28).padding(.top, 36).padding(.bottom, 24)
-        .frame(width: 360)
+        .padding(.horizontal, 28).padding(.top, 34).padding(.bottom, 22)
+        .frame(width: 376)
         .frame(maxHeight: .infinity)
         .background(Look.canvas).foregroundColor(Look.ink).preferredColorScheme(.dark)
+        .sheet(isPresented: $showNotices) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Open-Source Notices").font(.system(size: 15, weight: .semibold)).foregroundColor(Look.ink)
+                    Spacer()
+                    Button("Done") { showNotices = false }
+                        .buttonStyle(HeedButton(compact: true, tight: true))
+                        .keyboardShortcut(.escape, modifiers: [])
+                }
+                ScrollView {
+                    Text(Self.bundledNoticesText())
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundColor(Look.ink.opacity(0.86))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(10)
+                }
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Look.notice))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Look.line, lineWidth: 1))
+            }
+            .padding(16)
+            .frame(width: 520, height: 420)
+            .background(Look.canvas).foregroundColor(Look.ink).preferredColorScheme(.dark)
+        }
     }
 }
 
