@@ -58,7 +58,7 @@ final class DragHelper {
         close()
         let needsRestart = (pane == "Privacy_ScreenCapture")
         let view = DragCard(label: label, needsRestart: needsRestart, close: { close() })
-        let host = NSHostingView(rootView: view)
+        let host = DragHostingView(rootView: view)
         host.appearance = NSAppearance(named: .darkAqua)
         let height: CGFloat = needsRestart ? 196 : 162
         let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 376, height: height), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -76,39 +76,41 @@ final class DragHelper {
     }
 }
 
-/// Native AppKit drag source that works on the first mouse drag even inside a non-activating floating panel
-/// while System Settings is frontmost, writing the exact synchronous NSURL (public.file-url) Finder uses.
-private struct DraggableAppIcon: NSViewRepresentable {
-    func makeNSView(context: Context) -> AppDragSourceView { AppDragSourceView() }
-    func updateNSView(_ nsView: AppDragSourceView, context: Context) {}
-}
-
-private final class AppDragSourceView: NSView, NSDraggingSource {
+/// Native AppKit hosting view that accepts first-mouse drags from ANYWHERE on the floating card
+/// (even while System Settings is frontmost) while keeping all SwiftUI buttons clickable,
+/// writing the exact synchronous NSURL (public.file-url) pasteboard item Finder uses.
+private final class DragHostingView<Content: View>: NSHostingView<Content>, NSDraggingSource {
     private var downPoint: NSPoint?
+    private var didDrag = false
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    override func resetCursorRects() {
-        addCursorRect(bounds, cursor: .openHand)
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        NSApp.applicationIconImage.draw(in: bounds)
-    }
-
     override func mouseDown(with event: NSEvent) {
         downPoint = convert(event.locationInWindow, from: nil)
+        didDrag = false
+        super.mouseDown(with: event)
     }
 
     override func mouseDragged(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
-        if let start = downPoint, hypot(p.x - start.x, p.y - start.y) < 3 { return }
+        if !didDrag, let start = downPoint, hypot(p.x - start.x, p.y - start.y) >= 4 {
+            didDrag = true
+            downPoint = nil
+            let item = NSDraggingItem(pasteboardWriter: Bundle.main.bundleURL as NSURL)
+            let img = (NSApp.applicationIconImage?.copy() as? NSImage) ?? NSApp.applicationIconImage
+            img?.size = NSSize(width: 64, height: 64)
+            let frame = NSRect(x: p.x - 32, y: p.y - 32, width: 64, height: 64)
+            item.setDraggingFrame(frame, contents: img)
+            beginDraggingSession(with: [item], event: event, source: self)
+            return
+        }
+        super.mouseDragged(with: event)
+    }
+
+    override func mouseUp(with event: NSEvent) {
         downPoint = nil
-        let item = NSDraggingItem(pasteboardWriter: Bundle.main.bundleURL as NSURL)
-        let img = (NSApp.applicationIconImage?.copy() as? NSImage) ?? NSApp.applicationIconImage
-        img?.size = NSSize(width: 64, height: 64)
-        item.setDraggingFrame(bounds, contents: img)
-        beginDraggingSession(with: [item], event: event, source: self)
+        if didDrag { didDrag = false; return }
+        super.mouseUp(with: event)
     }
 
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
@@ -126,14 +128,14 @@ private struct DragCard: View {
     var body: some View {
         HStack(alignment: .top, spacing: 15) {
             VStack(spacing: 4) {
-                DraggableAppIcon()
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
                     .frame(width: 64, height: 64)
                     .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
                     .offset(x: reduceMotion ? 0 : (wiggle ? 3 : -3))
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.85).repeatForever(autoreverses: true), value: wiggle)
-                    .help("Drag this Heed icon into the System Settings list")
-                    .accessibilityLabel("Heed app icon. Drag into the list in System Settings, or use the plus button there.")
-                Text("Drag me")
+                    .accessibilityLabel("Heed app icon. Drag from anywhere on this card into the list in System Settings, or use the plus button there.")
+                Text("Drag card")
                     .font(.system(size: 10.5, weight: .semibold))
                     .foregroundColor(Color(white: 0.62))
             }
@@ -142,12 +144,12 @@ private struct DragCard: View {
                 Text(needsRestart ? "Turn on Screen Recording" : "Turn on \(label)")
                     .font(.system(size: 14, weight: .semibold))
                 if needsRestart {
-                    Text("1. Switch Heed on in the list — if it’s not listed yet, drag this icon in or click +.")
+                    Text("1. Switch Heed on in the list — if it’s not listed yet, drag anywhere on this card into the list or click +.")
                         .font(.system(size: 11.8)).foregroundColor(Color(white: 0.78)).fixedSize(horizontal: false, vertical: true)
                     Text("2. Apple requires Heed to close and reopen once. Click “Quit & Reopen” if macOS asks, or press Restart below.")
                         .font(.system(size: 11.8)).foregroundColor(Color(white: 0.72)).fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Text("In System Settings → \(label), switch Heed on — or drag this icon into the list if it isn’t listed yet.")
+                    Text("In System Settings → \(label), switch Heed on — or drag anywhere on this card into the list if it isn’t listed yet.")
                         .font(.system(size: 12)).foregroundColor(Color(white: 0.75)).fixedSize(horizontal: false, vertical: true)
                 }
                 HStack(spacing: 12) {
