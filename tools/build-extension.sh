@@ -20,10 +20,10 @@ do
   cp "$f" "$OUT/engine/"
 done
 
-# Generate crisp extension PNG icons from the Mac app or web apple-touch-icon.
-if [ -x mac/dist/Heed.app/Contents/MacOS/Heed ] && command -v sips >/dev/null 2>&1; then
+# Generate crisp extension PNG icons from the debug Mac helper or web apple-touch-icon.
+if [ -x mac/.build/debug/HeedMac ] && [ -d mac/dist/Heed.app/Contents/Frameworks ] && command -v sips >/dev/null 2>&1; then
   TMPICON="$(mktemp -d)"
-  mac/dist/Heed.app/Contents/MacOS/Heed --appicon "$TMPICON" >/dev/null
+  DYLD_FRAMEWORK_PATH=mac/dist/Heed.app/Contents/Frameworks mac/.build/debug/HeedMac --appicon "$TMPICON" >/dev/null
   cp "$TMPICON/icon_16x16.png" "$OUT/icons/icon-16.png"
   cp "$TMPICON/icon_128x128.png" "$OUT/icons/icon-128.png"
   sips -z 48 48 "$TMPICON/icon_128x128.png" --out "$OUT/icons/icon-48.png" >/dev/null

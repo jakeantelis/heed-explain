@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jakeantelis/heed-explain/releases/latest">Download Heed 0.1.0 for Mac (Signed &amp; Notarized)</a></strong>
+  <strong><a href="https://github.com/jakeantelis/heed-explain/releases/latest">Download Heed 0.1.1 for Mac (Signed &amp; Notarized)</a></strong>
   &nbsp;·&nbsp;
   <a href="https://stillsentry.com/heed/">Heed Overview</a>
   &nbsp;·&nbsp;
@@ -122,7 +122,7 @@ English primary, with core scam phrase coverage in Spanish, French, and German. 
 
 A small menu-bar & window app for **macOS 13 Ventura or newer** (Universal Apple Silicon + Intel, Developer ID signed & Apple notarized). It runs the exact same engine as the web page.
 
-- **Install:** Download `Heed-0.1.0.dmg` from [Releases](https://github.com/jakeantelis/heed-explain/releases/latest) and drag **Heed** to **Applications**.
+- **Install:** Download `Heed-0.1.1.dmg` from [Releases](https://github.com/jakeantelis/heed-explain/releases/latest) and drag **Heed** to **Applications**.
 - **Check fast:** Press **Paste** (`⇧⌘V`), use the right-click **Check with Heed** Service, or press **Control-Option-H** in any app.
 - **Drop files:** Drop onto the window (or Heed's Dock icon) a screenshot, PDF, `.eml`, `.rtf`, Office doc, `.webloc`/`.url`, `.html`/`.svg`, `.ics`, `.command`/`.sh`/`.scpt`, `.mobileconfig`, voice note, zip, app, DMG, or PKG. For downloads, Heed uses Apple's own tools to check code signatures, Apple notarization, and quarantine origin without ever opening, mounting, or running the file.
 - **Screen &amp; live calls:** Click **Screen ▾** (or `⇧⌘S`) to read an area, window, or full screen once without saving; press **Listen** (`⌘L`) for on-device speech-to-text (`SpeechAnalyzer` on macOS 26+, `SFSpeechRecognizer` on-device on macOS 13–25) with a 7-bar mic meter and language picker (EN/ES/FR/DE).
