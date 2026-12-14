@@ -58,7 +58,9 @@ struct DomainAgeChecker {
         let maxBytes = 256 * 1024
         var current = endpoint
         for _ in 0..<6 {
-            guard current.scheme?.lowercased() == "https", let host = current.host else {
+            guard current.scheme?.lowercased() == "https",
+                  (current.port ?? 443) == 443,
+                  let host = current.host else {
                 return "Heed could not reach the public RDAP registry right now. Nothing about your message was sent."
             }
             guard case .ok(let ips) = RedirectTracer.resolvePublicAddresses(host) else {
@@ -75,7 +77,8 @@ struct DomainAgeChecker {
                     ],
                     readBody: true,
                     maxBodyBytes: maxBytes,
-                    timeout: 8
+                    timeout: 8,
+                    allowedPorts: [443]
                 )
                 if resp != nil { break }
             }
@@ -85,7 +88,7 @@ struct DomainAgeChecker {
             if (300..<400).contains(http.statusCode),
                let loc = http.headers["location"],
                let next = URL(string: Model.normalizeWebURLString(loc), relativeTo: current)?.absoluteURL {
-                guard next.scheme?.lowercased() == "https" else {
+                guard next.scheme?.lowercased() == "https", (next.port ?? 443) == 443 else {
                     return "Heed could not reach the public RDAP registry right now. Nothing about your message was sent."
                 }
                 current = next

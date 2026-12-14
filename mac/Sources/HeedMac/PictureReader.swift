@@ -176,7 +176,7 @@ enum PictureReader {
         }
         let headline = d.hasGPS ? "This picture carries location data" : "Inside this picture (no words or QR code found)"
         let limits = "Heed describes details stored inside the picture file. It cannot tell whether a picture is real or computer-made."
-        let summary = "Heed looked at " + fileName + ":\n" + lines.map { "- " + $0 }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
+        let summary = "Heed looked at " + FileInspector.clean(fileName) + ":\n" + lines.map { "- " + $0 }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
         return Outcome(empty: false, mode: "file", headline: headline, blocks: blocks, limits: limits, summary: lines.isEmpty ? nil : summary)
     }
 }

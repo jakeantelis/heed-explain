@@ -499,7 +499,7 @@ final class Model: ObservableObject {
                     headline = count == 1 ? "One thing worth a second look" : "\(count) things worth a second look"
                 }
                 let limits = "Heed read this script as plain text without running it. Finding nothing does not mean it is safe to run."
-                let summary = "Heed looked at " + url.lastPathComponent + ":\n" + blocks.map { "- " + $0.title + ": " + $0.body }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
+                let summary = "Heed looked at " + FileInspector.clean(url.lastPathComponent) + ":\n" + blocks.map { "- " + $0.title + ": " + $0.body }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
                 self.showSetup = false; self.showAfter = false; self.showPrivacy = false; self.showHelp = false
                 self.outcome = Outcome(empty: false, mode: "file", headline: headline, blocks: blocks, limits: limits, summary: summary)
                 self.note = "Read " + url.lastPathComponent + " as plain text on this Mac. Nothing was run."
@@ -585,7 +585,7 @@ final class Model: ObservableObject {
             blocks.append(Block(title: "Changes Mac settings if installed", body: "Configuration profiles change system settings in System Settings. Only install profiles from someone you trust.")); flagged = 1
         }
         let headline = flagged == 1 ? "One thing worth a second look" : "\(flagged) things worth a second look"
-        let summary = "Heed looked at " + name + ":\n" + blocks.map { "- " + $0.title + ": " + $0.body }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
+        let summary = "Heed looked at " + FileInspector.clean(name) + ":\n" + blocks.map { "- " + $0.title + ": " + $0.body }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
         return Outcome(empty: false, mode: "file", headline: headline, blocks: blocks, limits: limits, summary: summary)
     }
 
@@ -722,7 +722,7 @@ final class Model: ObservableObject {
                         headline = (extraFlags + (baseHasFlags ? 1 : 0)) == 1 ? "One thing worth a second look" : "\(extraFlags + (baseHasFlags ? 1 : 0)) things worth a second look"
                     } else { headline = base?.headline ?? "Nothing stood out. That doesn’t mean it’s genuine." }
                     let limits = "Heed read this " + kind + " file as plain text without opening it or running scripts. Finding nothing does not mean it is safe to open."
-                    let summary = "Heed looked at " + url.lastPathComponent + ":\n" + blocks.map { "- " + $0.title + ": " + $0.body }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
+                    let summary = "Heed looked at " + FileInspector.clean(url.lastPathComponent) + ":\n" + blocks.map { "- " + $0.title + ": " + $0.body }.joined(separator: "\n") + "\n(" + headline + " " + limits + ")"
                     self.outcome = Outcome(empty: false, mode: "file", headline: headline, blocks: blocks, limits: limits, summary: summary)
                     self.note = "Read " + url.lastPathComponent + " as plain text on this Mac. Nothing was opened or run."
                 }
@@ -783,7 +783,7 @@ final class Model: ObservableObject {
                     self.showSetup = false; self.showAfter = false; self.showPrivacy = false; self.showHelp = false
                     let b = Block(title: "Locked with a password", body: "This PDF is password-protected, so Heed cannot read inside it before you open it. A password sent along with an unexpected invoice or document is a known way to slip past security checks.")
                     let limits = "Heed did not open this PDF or try any password."
-                    self.outcome = Outcome(empty: false, mode: "file", headline: "One thing worth a second look", blocks: [b], limits: limits, summary: "Heed looked at \(url.lastPathComponent):\n- \(b.title): \(b.body)\n(One thing worth a second look \(limits))")
+                    self.outcome = Outcome(empty: false, mode: "file", headline: "One thing worth a second look", blocks: [b], limits: limits, summary: "Heed looked at \(FileInspector.clean(url.lastPathComponent)):\n- \(b.title): \(b.body)\n(One thing worth a second look \(limits))")
                     self.note = "Checked " + url.lastPathComponent + " on this Mac. Nothing was opened or run."
                     self.announce("One thing worth a second look")
                     return

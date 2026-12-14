@@ -292,7 +292,7 @@ enum FileInspector {
         let said = zip?.limits ?? limits
         // The names found inside a zip stay out of the text people copy and send.
         if zip != nil { lines = lines.filter { $0.hasPrefix("What to notice") || $0.hasPrefix("Where it came from") || $0.hasPrefix("About the download") } }
-        let summary = "Heed looked at " + name + ":\n" + lines.map { "- " + $0 }.joined(separator: "\n") + "\n(" + headline + " " + said + ")"
+        let summary = "Heed looked at " + clean(name) + ":\n" + lines.map { "- " + $0 }.joined(separator: "\n") + "\n(" + headline + " " + said + ")"
         return Outcome(empty: false, mode: "file", headline: headline, blocks: blocks, limits: said, summary: summary)
     }
 

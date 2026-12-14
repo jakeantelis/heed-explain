@@ -36,7 +36,7 @@ DMG="dist/Heed-$VERSION.dmg"
 RW_DMG="dist/Heed-$VERSION-rw.dmg"
 rm -f "$DMG" "$RW_DMG"
 BG_TMP=$(mktemp -d)
-"$APP/Contents/MacOS/Heed" --dmg-bg "$BG_TMP/bg@2x.png" "$BG_TMP/bg.png" >/dev/null 2>&1 || true
+DYLD_FRAMEWORK_PATH="$APP/Contents/Frameworks" .build/debug/HeedMac --dmg-bg "$BG_TMP/bg@2x.png" "$BG_TMP/bg.png" >/dev/null 2>&1 || true
 BG_FILE="$BG_TMP/bg@2x.png"
 if [ -f "$BG_TMP/bg.png" ] && [ -f "$BG_TMP/bg@2x.png" ] && command -v tiffutil >/dev/null 2>&1; then
   if tiffutil -cathidpicheck "$BG_TMP/bg.png" "$BG_TMP/bg@2x.png" -out "$BG_TMP/bg.tiff" >/dev/null 2>&1; then

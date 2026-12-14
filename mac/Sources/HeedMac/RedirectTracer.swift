@@ -56,6 +56,8 @@ final class RedirectTracer {
         if (b[0] & 0xfe) == 0xfc { return true }                   // fc00::/7 unique local
         if b[0] == 0xfe && (b[1] & 0xc0) == 0x80 { return true }   // fe80::/10 link-local
         if b[0] == 0xff { return true }                            // ff00::/8 multicast
+        if b[0] == 0x20 && b[1] == 0x02 { return true }            // 2002::/16 6to4 (embeds IPv4)
+        if b[0] == 0x20 && b[1] == 0x01 && b[2] == 0x00 && b[3] == 0x00 { return true } // 2001::/32 Teredo
         return false
     }
 
@@ -187,6 +189,8 @@ final class RedirectTracer {
         return (code, map)
     }
 
+    static let allowedTracePorts: Set<Int> = [80, 443, 8080, 8443]
+
     /// Performs a single HTTP/1.1 GET directly to a pre-validated public IP literal with explicit TLS SNI and Host header.
     /// Never performs DNS resolution inside Network.framework, eliminating DNS-rebinding TOCTOU.
     static func pinnedRequest(
@@ -195,14 +199,15 @@ final class RedirectTracer {
         headers: [(String, String)],
         readBody: Bool,
         maxBodyBytes: Int,
-        timeout: TimeInterval = 6
+        timeout: TimeInterval = 6,
+        allowedPorts: Set<Int> = allowedTracePorts
     ) async -> PinnedHTTPResponse? {
         guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
               let rawHost = url.host, !rawHost.isEmpty,
               let nwHost = ip.nwHost else { return nil }
         let isTLS = (scheme == "https")
         let portInt = url.port ?? (isTLS ? 443 : 80)
-        guard portInt > 0 && portInt <= 65535, let nwPort = NWEndpoint.Port(rawValue: UInt16(portInt)) else { return nil }
+        guard allowedPorts.contains(portInt), portInt > 0 && portInt <= 65535, let nwPort = NWEndpoint.Port(rawValue: UInt16(portInt)) else { return nil }
 
         let cleanHost = rawHost.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
         guard !hasUnsafeHostChars(cleanHost) else { return nil }
@@ -269,7 +274,7 @@ final class RedirectTracer {
                 continuation.resume(returning: response)
             }
 
-            func buildFinalResponse() -> PinnedHTTPResponse? {
+            @Sendable func buildFinalResponse() -> PinnedHTTPResponse? {
                 guard let hdr = state.parsedHeader, let bodyStart = state.headerEndOffset else { return nil }
                 let rawBody = bodyStart < state.buffer.endIndex ? Data(state.buffer[bodyStart..<state.buffer.endIndex]) : Data()
                 let te = hdr.headers["transfer-encoding"]?.lowercased() ?? ""
@@ -350,6 +355,11 @@ final class RedirectTracer {
         var current = Model.normalizedWebURL(start)
         for _ in 0..<8 {
             guard let scheme = current.scheme?.lowercased(), scheme == "http" || scheme == "https", let host = current.host else { break }
+            let portInt = current.port ?? (scheme == "https" ? 443 : 80)
+            guard Self.allowedTracePorts.contains(portInt) else {
+                stops.append(host + " (non-standard port, not followed)")
+                return stops
+            }
             let ips: [ResolvedIP]
             switch Self.resolvePublicAddresses(host) {
             case .local: stops.append(host + " (a local address, not followed)"); return stops

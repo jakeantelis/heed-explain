@@ -1,5 +1,6 @@
 import Foundation
 import JavaScriptCore
+import os
 
 struct Block: Decodable, Identifiable {
     let title: String
@@ -31,6 +32,7 @@ struct ZipOutcome: Decodable {
 /// Runs the shared Heed engine (the same JavaScript the web page uses) inside Apple's JavaScriptCore.
 /// Nothing here opens a network connection, runs what you paste, or saves it.
 final class Engine {
+    private static let log = Logger(subsystem: "com.stillsentry.heed", category: "engine")
     private let context: JSContext
     private let lock = NSRecursiveLock()
 
@@ -38,7 +40,10 @@ final class Engine {
         guard let url = Bundle.main.url(forResource: "engine", withExtension: "js") ?? Bundle.module.url(forResource: "engine", withExtension: "js"),
               let source = try? String(contentsOf: url, encoding: .utf8),
               let context = JSContext() else { return nil }
-        context.exceptionHandler = { _, error in NSLog("Heed engine error: %@", error?.toString() ?? "unknown") }
+        context.exceptionHandler = { _, error in
+            let msg = error?.toString() ?? "unknown"
+            Self.log.error("Heed engine error: \(msg, privacy: .private)")
+        }
         context.evaluateScript(source)
         self.context = context
     }

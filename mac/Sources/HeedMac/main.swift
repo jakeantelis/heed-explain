@@ -259,9 +259,12 @@ if CommandLine.arguments.contains("--selftest") {
             && (epOut.headline ?? "").contains("second look")
             && (neOut.blocks ?? []).map(\.body).joined().contains("(no extension)")
             && (rtOut.blocks ?? []).map(\.title).joined().contains("Hidden characters")
-        let localOK = ["localhost", "127.0.0.1", "127.1", "192.168.1.1", "10.0.0.2", "2130706433", "router.local", "box.lan", "nas.home", "[::1]", "[0:0:0:0:0:0:0:1]", "[0::1]", "[fe81::1]", "[::ffff:127.0.0.1]", "[64:ff9b::127.0.0.1]", "[ff02::1]", "169.254.1.1", "010.0.0.1"].allSatisfy(RedirectTracer.isPrivate)
+            && !(rtOut.summary ?? "").contains("\u{202E}")
+            && !(out.summary ?? "").contains("\nAuthority=")
+        let localOK = ["localhost", "127.0.0.1", "127.1", "192.168.1.1", "10.0.0.2", "2130706433", "router.local", "box.lan", "nas.home", "[::1]", "[0:0:0:0:0:0:0:1]", "[0::1]", "[fe81::1]", "[::ffff:127.0.0.1]", "[64:ff9b::127.0.0.1]", "[2002:7f00:0001::1]", "[2001::1]", "[ff02::1]", "169.254.1.1", "010.0.0.1"].allSatisfy(RedirectTracer.isPrivate)
             && !["example.com", "8.8.8.8", "bit.ly", "[2606:4700:4700::1111]"].contains(where: RedirectTracer.isPrivate)
             && RedirectTracer.resolvesToPrivate("localhost") && RedirectTracer.resolvesToPrivate("127.0.0.1")
+            && RedirectTracer.allowedTracePorts == [80, 443, 8080, 8443]
         let rtfSample = Data(#"{\rtf1\ansi{\fonttbl\f0 Helvetica;}{\*\generator IgnoreMe;}URGENT: Don\'92t tell anyone.\par Pay $500 in gift cards at https://paypal.com.check.example/pay}"#.utf8)
         let rtfOverflow = Data(#"{\rtf1\ansi \u99999999999999999999999999? Hello world}"#.utf8)
         let rtfStripped = Model.stripRTF(rtfSample)
@@ -494,6 +497,8 @@ if let i = CommandLine.arguments.firstIndex(of: "--inspect"), i + 1 < CommandLin
     exit(0)
 }
 
+#if DEBUG
+// Build-time & local QC asset-writing flags are excluded from shipped Release binaries.
 // `HeedMac --appicon folder.iconset` writes the app icon pictures (used by make-app.sh).
 if let i = CommandLine.arguments.firstIndex(of: "--appicon"), i + 1 < CommandLine.arguments.count {
     _ = NSApplication.shared
@@ -633,6 +638,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLi
     try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: CommandLine.arguments[i + 1]))
     print("wrote snapshot"); exit(0)
 }
+#endif
 
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate, NSPopoverDelegate {
     private var item: NSStatusItem!
@@ -667,7 +673,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         updateStatusIcon()
         notices?.removeDeliveredNotifications(withIdentifiers: ["heed-download"])
         let note = UNMutableNotificationContent()
-        note.title = "New download: " + url.lastPathComponent
+        note.title = "New download: " + FileInspector.clean(url.lastPathComponent)
         note.body = "Click to check it with Heed on this Mac without opening or running it."
         notices?.add(UNNotificationRequest(identifier: "heed-download", content: note, trigger: nil))
     }
@@ -730,7 +736,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             item.button?.setAccessibilityLabel("Heed. Listening live")
         } else if let f = nudgedFile {
             item.button?.image = Self.nudgeIcon()
-            item.button?.toolTip = "New download (" + f.lastPathComponent + "). Click to check it."
+            item.button?.toolTip = "New download (" + FileInspector.clean(f.lastPathComponent) + "). Click to check it."
             item.button?.setAccessibilityLabel("Heed. New download ready to check")
         } else if nudged != nil {
             item.button?.image = Self.nudgeIcon()

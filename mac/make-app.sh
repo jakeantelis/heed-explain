@@ -68,8 +68,10 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   </array>
 </dict></plist>
 PLIST
+# Build a local Debug helper binary for build-time asset generation (--appicon / --dmg-bg stay out of shipped Release binaries).
+./build.sh >/dev/null
 ICONSET="$(mktemp -d)/Heed.iconset"
-"$APP/Contents/MacOS/Heed" --appicon "$ICONSET" >/dev/null && iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Heed.icns"
+DYLD_FRAMEWORK_PATH="$APP/Contents/Frameworks" .build/debug/HeedMac --appicon "$ICONSET" >/dev/null && iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Heed.icns"
 # The update feed is set only for a real release (HEED_FEED_URL=https://...). Without it Heed never looks for updates.
 [ -z "$HEED_FEED_URL" ] || plutil -insert SUFeedURL -string "$HEED_FEED_URL" "$APP/Contents/Info.plist"
 # The updater compares this build number, so it must rise with every release: it is the number of commits.
