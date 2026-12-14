@@ -9,7 +9,8 @@ struct DomainAgeChecker {
     static func publicDomain(from url: URL) -> String? {
         let normalized = Model.normalizedWebURL(url)
         guard let scheme = normalized.scheme?.lowercased(), scheme == "http" || scheme == "https",
-              var host = normalized.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")) else { return nil }
+              var host = normalized.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")),
+              !RedirectTracer.hasUnsafeHostChars(host) else { return nil }
         if host.hasPrefix("www.") { host = String(host.dropFirst(4)) }
         guard host.contains("."), !host.contains(":"), host.range(of: #"^\d+(\.\d+){3}$"#, options: .regularExpression) == nil else { return nil }
         if host == "localhost" || blockedSuffixes.contains(where: { host.hasSuffix($0) }) { return nil }
@@ -83,12 +84,11 @@ struct DomainAgeChecker {
             }
             if (300..<400).contains(http.statusCode),
                let loc = http.headers["location"],
-               let next = URL(string: loc, relativeTo: current)?.absoluteURL {
-                let norm = Model.normalizedWebURL(next)
-                guard norm.scheme?.lowercased() == "https" else {
+               let next = URL(string: Model.normalizeWebURLString(loc), relativeTo: current)?.absoluteURL {
+                guard next.scheme?.lowercased() == "https" else {
                     return "Heed could not reach the public RDAP registry right now. Nothing about your message was sent."
                 }
-                current = norm
+                current = next
                 continue
             }
             if http.statusCode == 404 {

@@ -300,16 +300,25 @@ if CommandLine.arguments.contains("--selftest") {
             && !pkgSpoofNotary.contains(where: { $0.title == "Apple checked it" })
             && pkgRealNotary.contains(where: { !$0.flag && $0.title == "Apple checked it" })
             && pkgTimeout.contains(where: { $0.flag && $0.title.contains("Could not finish") })
-        // Backslash URL authority normalization (WHATWG parity) + IP-pinned HTTP parser/chunked decoder + prototype header crash guard.
-        let bsURL = URL(string: #"https://evil.example\@paypal.com/login"#)!
-        let bsBreak = Model.siteBreakdown(for: bsURL)
+        // Backslash URL authority normalization (WHATWG parity), %5C userinfo parity, brand@evil extraction, %00 host rejection, IP-pinned HTTP parser, and prototype header crash guard.
         let bsModel = Model(); bsModel.text = #"Please check https://evil.example\@paypal.com/login now"#
-        let bsRDAP = DomainAgeChecker.publicDomain(from: URL(string: #"https://evil.acme-check.org\@paypal.com/login"#)!)
-        let bsDefang = Model.defang(bsURL)
-        let bsOK = bsBreak?.site == "evil.example"
-            && bsModel.firstLink?.host == "evil.example"
-            && bsRDAP == "acme-check.org"
-            && bsDefang.hasPrefix("hxxps://evil[.]example/")
+        let bsLink = bsModel.firstLink
+        let pct5cModel = Model(); pct5cModel.text = "Check https://paypal.com%5c@evil.example/login"
+        let pct5cLink = pct5cModel.firstLink
+        let atModel = Model(); atModel.text = "Check https://paypal.com@evil.example/login"
+        let atLink = atModel.firstLink
+        let nulURL = URL(string: "https://evil.example%00.bank.com/login")!
+        let bsOK = bsLink?.host == "evil.example"
+            && bsLink.flatMap { Model.siteBreakdown(for: $0)?.site } == "evil.example"
+            && bsLink.map { Model.defang($0).hasPrefix("hxxps://evil[.]example/") } == true
+            && pct5cLink?.host == "evil.example"
+            && pct5cLink.flatMap { Model.siteBreakdown(for: $0)?.site } == "evil.example"
+            && atLink?.host == "evil.example"
+            && atLink.flatMap { Model.siteBreakdown(for: $0)?.site } == "evil.example"
+            && DomainAgeChecker.publicDomain(from: URL(string: Model.normalizeWebURLString(#"https://evil.acme-check.org\@paypal.com/login"#))!) == "acme-check.org"
+            && RedirectTracer.isPrivate("127.0.0.1\u{0000}.bank.com")
+            && Model.siteBreakdown(for: nulURL) == nil
+            && DomainAgeChecker.publicDomain(from: nulURL) == nil
         let httpHdr = RedirectTracer.parseHTTPHeaders(Data("HTTP/1.1 302 Found\r\nLocation: https://example.com/next\r\n".utf8))
         let chunked = String(decoding: RedirectTracer.decodeChunked(Data("5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n".utf8), limit: 64), as: UTF8.self)
         let protoOut = engine.run("Constructor: " + String(repeating: "a", count: 50))
@@ -657,7 +666,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private func openNudged() -> Bool {
         if let file = nudgedFile {
             nudgedFile = nil; notices?.removeDeliveredNotifications(withIdentifiers: ["heed-download"]); updateStatusIcon()
-            if FileManager.default.fileExists(atPath: file.path) { showWindow(); model.checkAnything(url: file); return true }
+            if FileInspector.entryKind(at: file.path) != .missing { showWindow(); model.checkAnything(url: file); return true }
         }
         guard let change = nudged else { return false }
         showNudge(false)

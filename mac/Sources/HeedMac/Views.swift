@@ -1008,7 +1008,7 @@ struct ContentView: View {
                 }
                 Text("macOS keeps lists of which apps can watch your screen, listen, or control your Mac. Open each list in System Settings and switch off anything you don’t recognize.")
                     .font(.system(size: 12 + big)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
-                if Access.stillSentryAppURL != nil {
+                if model.stillSentryInstalled {
                     HStack(alignment: .center, spacing: 11) {
                         Image(systemName: "shield.lefthalf.filled").font(.system(size: 15)).foregroundColor(Color(red: 0.42, green: 0.58, blue: 1)).frame(width: 24).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
@@ -1045,7 +1045,7 @@ struct ContentView: View {
                         .padding(.horizontal, 12).padding(.vertical, 9.5)
                     }
                 }
-                if Access.stillSentryAppURL == nil {
+                if !model.stillSentryInstalled {
                     Text("Want to see which apps are using your microphone, camera, or system audio right now, and which apps have Screen Recording permission? [StillSentry](https://stillsentry.com/) watches your Mac locally.")
                         .font(.system(size: 11.5 + big)).foregroundColor(Look.muted).tint(Look.accent).fixedSize(horizontal: false, vertical: true)
                 }
@@ -1053,6 +1053,7 @@ struct ContentView: View {
             }
         }
         .frame(maxHeight: .infinity)
+        .onAppear { model.refreshStillSentryStatus() }
     }
 
     private var afterView: some View {

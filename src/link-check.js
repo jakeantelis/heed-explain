@@ -14,7 +14,7 @@
   const LIMITS = 'This describes the text of the link. It cannot tell you whether a link is real or fake, and it gives no guarantee either way. Heed never opens the link, so it cannot see where it really leads. Finding nothing does not mean it is all right, and finding something does not prove it is a trap. If a message told you to click it, you can go to the company’s own website by typing the address yourself.';
 
   const SHORTENER_RE = [...SHORTENERS].map(d => d.replace(/\./g, '\\.')).join('|');
-  const URL_PATTERN = new RegExp('\\b(?:https?:\\/\\/|www\\.)[^\\s"\'<>\\)\\]]+|\\b(?:' + SHORTENER_RE + ')\\/[^\\s"\'<>\\)\\]]+|\\b(?:javascript|data|file|vbscript):[^\\s"\'<>]+', 'gi');
+  const URL_PATTERN = new RegExp('\\b(?:https?:\\/\\/(?:\\[[0-9a-fA-F:]+\\]|[^\\s"\'<>\\)\\]]+)|www\\.[^\\s"\'<>\\)\\]]+)[^\\s"\'<>\\)\\]]*|\\b(?:' + SHORTENER_RE + ')\\/[^\\s"\'<>\\)\\]]+|\\b(?:javascript|data|file|vbscript):[^\\s"\'<>]+', 'gi');
   const DEFANGED_PATTERN = /\bhxxps?:\/\/[^\s"'<>]+/gi;
   const BARE_PATTERN = /[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,24}\/[^\s"'<>)\]]*/gi;
   const isNumericHost = h => /^(?:\d{1,3}(?:\.\d{1,3}){3}|\d+|0x[0-9a-f]+|\[[0-9a-f:]+\])$/i.test(h);
@@ -49,7 +49,7 @@
       const pm = /^(.*?)(?::(\d*))?$/.exec(auth);
       hostname = pm[1].toLowerCase(); port = pm[2] || '';
     }
-    if (!hostname || /[\s<>\\^|{}]/.test(hostname)) throw new Error('not a web address');
+    if (!hostname || /[\u0000-\u0020\u007f<>\\^|{}]/.test(hostname) || /%(?:0[0-9a-f]|1[0-9a-f]|7f)/i.test(hostname)) throw new Error('not a web address');
     return { hostname, username, password, port, pathname: m[2] || '/', search: m[3] ? '?' + m[3] : '' };
   }
 

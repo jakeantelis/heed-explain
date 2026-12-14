@@ -2,13 +2,29 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-// The reader used where there is no built-in URL (the Mac app) must agree with browsers about backslashes.
+// The reader used where there is no built-in URL (the Mac app) must agree with browsers about backslashes, %00, and bracketed IPv6.
 const URLReader = globalThis.URL; globalThis.URL = undefined;
 const { checkLink } = require('../src/link-check.js');
 const hosts = JSON.stringify(checkLink('https://evil.example\\@paypal.com/login'));
+const nulLink = checkLink('https://evil.example%00.bank.com/login');
+const ipv6Link = checkLink('https://[2606:4700:4700::1111]/login');
 globalThis.URL = URLReader;
 assert.match(hosts, /"host":"evil\.example"/);
-console.log('PASS: a backslash in a link cannot pass another site off as the real one');
+assert.equal(nulLink.links[0].flagged, true);
+assert.notEqual(nulLink.links[0].site, 'bank.com');
+assert.equal(ipv6Link.links[0].host, '[2606:4700:4700::1111]');
+console.log('PASS: backslash, %00 host, and bracketed IPv6 links are handled safely');
+
+// C2PA credentials lookup must never resolve prototype properties (toString / constructor).
+const { describe } = require('../src/credentials.js');
+const protoCred = describe({ active_manifest: 'toString', manifests: {} });
+assert.equal(protoCred.present, false);
+const actCred = describe({
+  active_manifest: 'm1',
+  manifests: { m1: { assertions: [{ label: 'c2pa.actions', data: { actions: [{ action: 'toString' }, { action: 'constructor' }] } }] } }
+});
+assert.ok(!JSON.stringify(actCred).includes('[native code]'));
+console.log('PASS: credentials lookup ignores prototype property names');
 
 // A very long header line must not stall the check.
 const { checkHeaders, looksLikeHeaders } = require('../src/header-check.js');

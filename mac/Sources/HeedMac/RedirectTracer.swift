@@ -59,8 +59,24 @@ final class RedirectTracer {
         return false
     }
 
+    /// Rejects ASCII control characters (including NUL `\0` or percent-encoded `%00`, CR/LF, DEL), whitespace,
+    /// and percent-encoding in hostnames so C APIs (`getaddrinfo`, TLS SNI) can never truncate a hostname at a NUL byte.
+    static func hasUnsafeHostChars(_ host: String) -> Bool {
+        if host.isEmpty { return true }
+        if host.unicodeScalars.contains(where: { $0.value <= 0x20 || $0.value == 0x7f }) { return true }
+        if host.contains("%") {
+            if let decoded = host.removingPercentEncoding,
+               decoded.unicodeScalars.contains(where: { $0.value <= 0x20 || $0.value == 0x7f }) {
+                return true
+            }
+            if !host.contains(":") { return true }
+        }
+        return false
+    }
+
     /// A link must not be able to make Heed knock on this Mac or on things on the home network.
     static func isPrivate(_ host: String) -> Bool {
+        if hasUnsafeHostChars(host) { return true }
         var h = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]."))
         if let pct = h.firstIndex(of: "%") { h = String(h[..<pct]) }
         if h.contains(":") {
@@ -81,7 +97,7 @@ final class RedirectTracer {
     /// Resolves a hostname via DNS, rejects if ANY returned address is private/local (fail-closed),
     /// and returns the exact validated public IP literals so connections bind directly without re-resolving DNS.
     static func resolvePublicAddresses(_ host: String) -> DNSResolution {
-        if isPrivate(host) { return .local }
+        if hasUnsafeHostChars(host) || isPrivate(host) { return .local }
         let clean = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]."))
         var hints = addrinfo()
         hints.ai_family = AF_UNSPEC
@@ -189,12 +205,12 @@ final class RedirectTracer {
         guard portInt > 0 && portInt <= 65535, let nwPort = NWEndpoint.Port(rawValue: UInt16(portInt)) else { return nil }
 
         let cleanHost = rawHost.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-        guard !cleanHost.contains("\r"), !cleanHost.contains("\n"), !cleanHost.contains(" ") else { return nil }
+        guard !hasUnsafeHostChars(cleanHost) else { return nil }
         let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
         let reqPath = (comps?.percentEncodedPath.isEmpty == false ? comps!.percentEncodedPath : "/")
         let reqQuery = comps?.percentEncodedQuery.map { "?" + $0 } ?? ""
         let target = reqPath + reqQuery
-        guard !target.contains("\r"), !target.contains("\n") else { return nil }
+        guard !target.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7f }) else { return nil }
 
         let isDefaultPort = (isTLS && portInt == 443) || (!isTLS && portInt == 80)
         let hostForHeader = cleanHost.contains(":") ? "[\(cleanHost)]" : cleanHost
@@ -291,6 +307,15 @@ final class RedirectTracer {
                             finish(buildFinalResponse())
                             return
                         }
+                        if hdr.headers["transfer-encoding"]?.lowercased().contains("chunked") == true {
+                            let bodySlice = state.buffer[bodyStart..<state.buffer.endIndex]
+                            let endMark = Data([0x0d, 0x0a, 0x30, 0x0d, 0x0a, 0x0d, 0x0a])
+                            let emptyMark = Data([0x30, 0x0d, 0x0a, 0x0d, 0x0a])
+                            if bodySlice.range(of: endMark) != nil || bodySlice.starts(with: emptyMark) {
+                                finish(buildFinalResponse())
+                                return
+                            }
+                        }
                     }
                     if isComplete || error != nil {
                         finish(state.parsedHeader != nil ? buildFinalResponse() : nil)
@@ -350,8 +375,8 @@ final class RedirectTracer {
             guard let http = resp else { stops.append("(could not reach it)"); break }
             if (300..<400).contains(http.statusCode),
                let loc = http.headers["location"],
-               let next = URL(string: loc, relativeTo: current)?.absoluteURL {
-                current = Model.normalizedWebURL(next)
+               let next = URL(string: Model.normalizeWebURLString(loc), relativeTo: current)?.absoluteURL {
+                current = next
             } else { break }
         }
         return stops

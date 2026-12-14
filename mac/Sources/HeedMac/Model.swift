@@ -83,7 +83,17 @@ final class Model: ObservableObject {
     @Published var micLevel: Float = 0
     @Published var speaking = false
     @Published var defangCopied = false
+    @Published var stillSentryInstalled = false
     private let speaker = AVSpeechSynthesizer()
+
+    func refreshStillSentryStatus() {
+        DispatchQueue.global(qos: .utility).async {
+            let installed = (Access.stillSentryAppURL != nil)
+            DispatchQueue.main.async {
+                if self.stillSentryInstalled != installed { self.stillSentryInstalled = installed }
+            }
+        }
+    }
     private var speakerDelegate: SpeechDoneDelegate?
     private var listener: (any SpeechListener)?
     private var operationToken = 0
@@ -978,17 +988,16 @@ final class Model: ObservableObject {
         }
     }
 
-    /// Normalizes WHATWG http(s) backslashes (and percent-encoded %5C in authority) to forward slashes
-    /// so `https://evil.example\@paypal.com/login` resolves host `evil.example` — matching browsers and HeedLink.
+    /// Normalizes literal WHATWG http(s) backslashes in the authority to forward slashes
+    /// so `https://evil.example\@paypal.com/login` resolves host `evil.example` (while preserving
+    /// already-encoded `%5c` in userinfo so `https://paypal.com%5c@evil.example/login` keeps `evil.example`).
     static func normalizeWebURLString(_ raw: String) -> String {
         let low = raw.lowercased()
         guard low.hasPrefix("http://") || low.hasPrefix("https://") else { return raw }
         let schemeEnd = low.hasPrefix("https://") ? raw.index(raw.startIndex, offsetBy: 8) : raw.index(raw.startIndex, offsetBy: 7)
         let tail = raw[schemeEnd...]
         let endIdx = tail.firstIndex(where: { $0 == "/" || $0 == "?" || $0 == "#" }) ?? tail.endIndex
-        var auth = String(tail[..<endIdx])
-        auth = auth.replacingOccurrences(of: "\\", with: "/")
-        auth = auth.replacingOccurrences(of: "%5c", with: "/", options: .caseInsensitive)
+        let auth = String(tail[..<endIdx]).replacingOccurrences(of: "\\", with: "/")
         return String(raw[..<schemeEnd]) + auth + String(tail[endIdx...])
     }
 
@@ -998,20 +1007,35 @@ final class Model: ObservableObject {
         return fixed == raw ? url : (URL(string: fixed) ?? url)
     }
 
-    /// The first web link in what you gave Heed, if any (also recognizes pasted defanged hxxps://...[.]... links).
+    /// The first web link in what you gave Heed, if any (handles user@host, backslashes, bracketed IPv6, and pasted defanged hxxps://...[.]... links).
     var firstLink: URL? {
+        // Explicit http(s):// regex first so `NSDataDetector` neither mangles literal `\` nor drops `brand.com@evil.example` links.
+        if let re = try? NSRegularExpression(pattern: #"\bhttps?://(?:\[[0-9a-fA-F:]+\]|[^\s"'<>)]+)[^\s"'<>)]*"#, options: [.caseInsensitive]),
+           let m = re.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+           let r = Range(m.range, in: text) {
+            let trimmed = String(text[r]).trimmingCharacters(in: CharacterSet(charactersIn: ".,;:!?"))
+            if let u = URL(string: Self.normalizeWebURLString(trimmed)),
+               let h = u.host, !RedirectTracer.hasUnsafeHostChars(h) {
+                return u
+            }
+        }
         if let det = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) {
             let r = NSRange(text.startIndex..., in: text)
             for m in det.matches(in: text, options: [], range: r) {
                 if let u = m.url, ["http", "https"].contains(u.scheme?.lowercased() ?? "") {
+                    let candidate: URL
                     if let sr = Range(m.range, in: text) {
                         let rawMatch = String(text[sr])
-                        if rawMatch.lowercased().hasPrefix("http://") || rawMatch.lowercased().hasPrefix("https://"),
+                        if (rawMatch.lowercased().hasPrefix("http://") || rawMatch.lowercased().hasPrefix("https://")),
                            let fixed = URL(string: Self.normalizeWebURLString(rawMatch)) {
-                            return fixed
+                            candidate = fixed
+                        } else {
+                            candidate = Self.normalizedWebURL(u)
                         }
+                    } else {
+                        candidate = Self.normalizedWebURL(u)
                     }
-                    return Self.normalizedWebURL(u)
+                    if let h = candidate.host, !RedirectTracer.hasUnsafeHostChars(h) { return candidate }
                 }
             }
         }
@@ -1022,7 +1046,8 @@ final class Model: ObservableObject {
             if raw.lowercased().hasPrefix("hxxps://") { raw = "https://" + raw.dropFirst(8) }
             else if raw.lowercased().hasPrefix("hxxp://") { raw = "http://" + raw.dropFirst(7) }
             raw = raw.replacingOccurrences(of: "[.]", with: ".").replacingOccurrences(of: "(.)", with: ".")
-            if let u = URL(string: Self.normalizeWebURLString(raw)) { return u }
+            if let u = URL(string: Self.normalizeWebURLString(raw)),
+               let h = u.host, !RedirectTracer.hasUnsafeHostChars(h) { return u }
         }
         return nil
     }
@@ -1063,7 +1088,8 @@ final class Model: ObservableObject {
     /// Extracts the real owning site (unwrapping redirect query params and recognizing IP addresses & multi-tenant hosts).
     static func siteBreakdown(for url: URL) -> (label: String, prefix: String, site: String, via: String?)? {
         let normalized = normalizedWebURL(url)
-        guard let rawHost = normalized.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")), !rawHost.isEmpty else { return nil }
+        guard let rawHost = normalized.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")),
+              !rawHost.isEmpty, !RedirectTracer.hasUnsafeHostChars(rawHost) else { return nil }
         let outer = classifyHost(rawHost)
         if let items = URLComponents(url: normalized, resolvingAgainstBaseURL: false)?.queryItems {
             for item in items.prefix(20) {
@@ -1073,7 +1099,7 @@ final class Model: ObservableObject {
                 guard candidate.lowercased().hasPrefix("http://") || candidate.lowercased().hasPrefix("https://"),
                       let innerURL = URL(string: normalizeWebURLString(candidate)),
                       let innerRaw = innerURL.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")),
-                      !innerRaw.isEmpty else { continue }
+                      !innerRaw.isEmpty, !RedirectTracer.hasUnsafeHostChars(innerRaw) else { continue }
                 let inner = classifyHost(innerRaw)
                 if inner.site != outer.site {
                     let label = inner.isIP ? "REDIRECTS TO NUMBER" : "REDIRECTS TO"
