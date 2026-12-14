@@ -46,8 +46,14 @@ fi
 
 # Prefer dmgbuild (MIT, build-time only) because it writes the binary .DS_Store directly without needing Finder Automation.
 DMGBUILD="${DMGBUILD:-$(ls .build-tools/bin/dmgbuild 2>/dev/null || command -v dmgbuild || true)}"
-if [ -n "$DMGBUILD" ] && [ -f "$BG_FILE" ] && "$DMGBUILD" -s dmg-settings.py -D app="$APP" -D bg="$BG_FILE" -D icon="$APP/Contents/Resources/Heed.icns" "Heed" "$DMG" >/dev/null 2>&1 && hdiutil verify "$DMG" >/dev/null 2>&1; then
-  echo "DMG built with polished Retina window (dmgbuild)."
+if [ -n "$DMGBUILD" ] && [ -f "$BG_FILE" ]; then
+  if "$DMGBUILD" -s dmg-settings.py -D app="$APP" -D bg="$BG_FILE" -D icon="$APP/Contents/Resources/Heed.icns" "Heed" "$DMG" && hdiutil verify "$DMG" >/dev/null; then
+    echo "DMG built with polished Retina window (dmgbuild)."
+  else
+    echo "ERROR: dmgbuild failed to build or verify $DMG" >&2
+    rm -rf "$BG_TMP"
+    exit 1
+  fi
 else
   echo "note: dmgbuild unavailable; building fallback DMG."
   STAGE=$(mktemp -d)
@@ -64,30 +70,35 @@ else
       SetFile -a C "$MNT" 2>/dev/null || true
     fi
     BG_NAME="$(basename "$BG_FILE")"
-    osascript <<APPLESCRIPT 2>/dev/null || true
-tell application "Finder"
-  tell disk "Heed"
-    open
-    set current view of container window to icon view
-    set toolbar visible of container window to false
-    set statusbar visible of container window to false
-    set bounds of container window to {200, 140, 860, 580}
-    set opts to the icon view options of container window
-    set arrangement of opts to not arranged
-    set icon size of opts to 112
-    set text size of opts to 13
-    try
-      set background picture of opts to file ".background:$BG_NAME"
-    end try
-    set position of item "Heed.app" of container window to {170, 305}
-    set position of item "Applications" of container window to {490, 305}
-    close
-    open
-    update without registering applications
-    delay 1
-    close
+    VOL_NAME="$(basename "$MNT")"
+    osascript - "$VOL_NAME" "$BG_NAME" <<'APPLESCRIPT' 2>/dev/null || true
+on run argv
+  set volName to item 1 of argv
+  set bgName to item 2 of argv
+  tell application "Finder"
+    tell disk volName
+      open
+      set current view of container window to icon view
+      set toolbar visible of container window to false
+      set statusbar visible of container window to false
+      set bounds of container window to {200, 140, 860, 580}
+      set opts to the icon view options of container window
+      set arrangement of opts to not arranged
+      set icon size of opts to 112
+      set text size of opts to 13
+      try
+        set background picture of opts to file (".background:" & bgName)
+      end try
+      set position of item "Heed.app" of container window to {170, 305}
+      set position of item "Applications" of container window to {490, 305}
+      close
+      open
+      update without registering applications
+      delay 1
+      close
+    end tell
   end tell
-end tell
+end run
 APPLESCRIPT
     sync
     hdiutil detach "$MNT" -quiet || hdiutil detach "$MNT" -force -quiet || true

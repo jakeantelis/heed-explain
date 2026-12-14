@@ -28,7 +28,8 @@
       const card = document.createElement('div');
       card.className = 'card' + (b.title && b.title.startsWith('Looks like:') ? ' pattern' : '');
       const h = document.createElement('h3'); h.textContent = b.title || ''; card.appendChild(h);
-      if (b.quote) { const q = document.createElement('p'); q.className = 'quote'; q.textContent = 'Your words: “' + b.quote + '”'; card.appendChild(q); }
+      const phrases = Array.isArray(b.phrases) && b.phrases.length ? b.phrases : (b.quote ? [b.quote] : []);
+      if (phrases.length) { const q = document.createElement('p'); q.className = 'quote'; q.textContent = 'Your words: ' + phrases.map(s => '“' + s + '”').join(', '); card.appendChild(q); }
       const p = document.createElement('p'); p.textContent = b.body || ''; card.appendChild(p);
       blocks.appendChild(card);
     }

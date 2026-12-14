@@ -63,6 +63,7 @@ final class DragHelper {
         let height: CGFloat = needsRestart ? 196 : 162
         let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 376, height: height), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.contentView = host
+        p.isReleasedWhenClosed = false
         p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true
         p.level = .floating; p.isMovableByWindowBackground = false
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]

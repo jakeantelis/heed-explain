@@ -853,6 +853,7 @@ struct ContentView: View {
         }
         .onChange(of: model.screenOK) { _ in maybeAutoFinishOnboarding() }
         .onChange(of: model.micOK) { _ in maybeAutoFinishOnboarding() }
+        .onDisappear { onboardingFinishing = false }
     }
 
     private func maybeAutoFinishOnboarding() {
@@ -860,7 +861,7 @@ struct ContentView: View {
         guard allAllowed, model.showSetup, !onboardingFinishing, !CommandLine.arguments.contains("--setup") else { return }
         withAnimation(.easeInOut(duration: 0.22)) { onboardingFinishing = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.95) {
-            guard self.model.showSetup else { return }
+            guard self.model.showSetup else { self.onboardingFinishing = false; return }
             UserDefaults.standard.set(true, forKey: "heed-setup-seen")
             withAnimation(.easeInOut(duration: 0.28)) {
                 self.model.showSetup = false

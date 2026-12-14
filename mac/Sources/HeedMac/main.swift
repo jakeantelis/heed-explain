@@ -825,11 +825,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if !setupSeen && !CommandLine.arguments.contains("--background") && !CommandLine.arguments.contains("--selftest") { model.showSetup = true }
     }
 
-    /// If opened directly from a mounted DMG (/Volumes/...), offers a 1-click "Move to Applications" flow (like Tarn)
+    /// If opened directly from a read-only mounted DMG (/Volumes/...), offers a 1-click "Move to Applications" flow (like Tarn)
     /// so non-technical users don't have to drag-and-drop manually. Returns true if Heed moved and is relaunching.
     private func offerMoveToApplicationsIfOnDiskImage() -> Bool {
-        let srcPath = Bundle.main.bundlePath
-        guard srcPath.hasPrefix("/Volumes/"), srcPath.hasSuffix(".app") else { return false }
+        let srcURL = Bundle.main.bundleURL
+        let srcPath = srcURL.path
+        guard srcPath.hasPrefix("/Volumes/"), srcPath.hasSuffix(".app"),
+              let volVals = try? srcURL.resourceValues(forKeys: [.volumeIsReadOnlyKey, .volumeURLKey]),
+              volVals.volumeIsReadOnly == true,
+              let volURL = volVals.volumeURL else { return false }
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
@@ -839,27 +843,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         alert.addButton(withTitle: "Move to Applications")
         alert.addButton(withTitle: "Not Now")
         guard alert.runModal() == .alertFirstButtonReturn else { return false }
-        let destPath = "/Applications/Heed.app"
-        let tmpDest = "/Applications/.Heed-installing-\(getpid()).app"
-        let ditto = Process()
-        ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-        ditto.arguments = [srcPath, tmpDest]
+        let destURL = URL(fileURLWithPath: "/Applications/Heed.app")
+        let fm = FileManager.default
+        var stageDir: URL?
         do {
+            // If an older installed Heed is already running, ask it to quit cleanly before atomic replacement.
+            let myPID = ProcessInfo.processInfo.processIdentifier
+            for app in NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "com.stillsentry.heed") where app.processIdentifier != myPID {
+                app.terminate()
+            }
+            let tmpDir = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: destURL, create: true)
+            stageDir = tmpDir
+            let stagedApp = tmpDir.appendingPathComponent("Heed.app")
+            let ditto = Process()
+            ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+            ditto.arguments = [srcPath, stagedApp.path]
             try ditto.run(); ditto.waitUntilExit()
             guard ditto.terminationStatus == 0 else { throw NSError(domain: "HeedInstall", code: Int(ditto.terminationStatus)) }
-            let fm = FileManager.default
-            if fm.fileExists(atPath: destPath) { try fm.removeItem(atPath: destPath) }
-            try fm.moveItem(atPath: tmpDest, toPath: destPath)
-            let volPath = URL(fileURLWithPath: srcPath).deletingLastPathComponent().path
-            let pid = ProcessInfo.processInfo.processIdentifier
+            let kind = FileInspector.entryKind(at: destURL.path)
+            if kind == .symlink {
+                try fm.removeItem(at: destURL)
+                try fm.moveItem(at: stagedApp, to: destURL)
+            } else if kind != .missing {
+                _ = try fm.replaceItemAt(destURL, withItemAt: stagedApp)
+            } else {
+                try fm.moveItem(at: stagedApp, to: destURL)
+            }
+            try? fm.removeItem(at: tmpDir)
             let launcher = Process()
             launcher.executableURL = URL(fileURLWithPath: "/bin/sh")
-            launcher.arguments = ["-c", "while kill -0 \"$2\" 2>/dev/null; do sleep 0.1; done; sleep 0.2; open \"$0\"; sleep 0.8; hdiutil detach \"$1\" -quiet 2>/dev/null || diskutil unmount \"$1\" >/dev/null 2>&1 || true", destPath, volPath, String(pid)]
+            launcher.arguments = ["-c", "while kill -0 \"$2\" 2>/dev/null; do sleep 0.1; done; sleep 0.2; open \"$0\"; sleep 0.8; hdiutil detach \"$1\" -quiet 2>/dev/null || diskutil unmount \"$1\" >/dev/null 2>&1 || true", destURL.path, volURL.path, String(myPID)]
             try? launcher.run()
             NSApp.terminate(nil)
             return true
         } catch {
-            try? FileManager.default.removeItem(atPath: tmpDest)
+            if let dir = stageDir { try? fm.removeItem(at: dir) }
             let err = NSAlert()
             err.messageText = "Could not move Heed automatically"
             err.informativeText = "Drag Heed into the Applications folder in the installer window, then open it from Applications."
