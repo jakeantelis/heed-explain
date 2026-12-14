@@ -56,17 +56,19 @@ final class DragHelper {
     static func show(pane: String, label: String) {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?" + pane)!)
         close()
-        let view = DragCard(label: label, close: { close() })
+        let needsRestart = (pane == "Privacy_ScreenCapture")
+        let view = DragCard(label: label, needsRestart: needsRestart, close: { close() })
         let host = NSHostingView(rootView: view)
         host.appearance = NSAppearance(named: .darkAqua)
-        let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 340, height: 150), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let height: CGFloat = needsRestart ? 196 : 162
+        let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 376, height: height), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.contentView = host
         p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true
-        p.level = .floating; p.isMovableByWindowBackground = false   // a drag anywhere on the card drags Heed, not the card
+        p.level = .floating; p.isMovableByWindowBackground = false
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         if let screen = NSScreen.main {
             let f = screen.visibleFrame
-            p.setFrameOrigin(NSPoint(x: f.maxX - 380, y: f.minY + 60))
+            p.setFrameOrigin(NSPoint(x: f.maxX - 416, y: f.minY + 60))
         }
         p.orderFrontRegardless()
         panel = p
@@ -74,36 +76,109 @@ final class DragHelper {
     }
 }
 
+/// Native AppKit drag source that works on the first mouse drag even inside a non-activating floating panel
+/// while System Settings is frontmost, writing the exact synchronous NSURL (public.file-url) Finder uses.
+private struct DraggableAppIcon: NSViewRepresentable {
+    func makeNSView(context: Context) -> AppDragSourceView { AppDragSourceView() }
+    func updateNSView(_ nsView: AppDragSourceView, context: Context) {}
+}
+
+private final class AppDragSourceView: NSView, NSDraggingSource {
+    private var downPoint: NSPoint?
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .openHand)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSApp.applicationIconImage.draw(in: bounds)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        downPoint = convert(event.locationInWindow, from: nil)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        if let start = downPoint, hypot(p.x - start.x, p.y - start.y) < 3 { return }
+        downPoint = nil
+        let item = NSDraggingItem(pasteboardWriter: Bundle.main.bundleURL as NSURL)
+        let img = (NSApp.applicationIconImage?.copy() as? NSImage) ?? NSApp.applicationIconImage
+        img?.size = NSSize(width: 64, height: 64)
+        item.setDraggingFrame(bounds, contents: img)
+        beginDraggingSession(with: [item], event: event, source: self)
+    }
+
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        [.copy, .link, .generic]
+    }
+}
+
 private struct DragCard: View {
     let label: String
+    let needsRestart: Bool
     let close: () -> Void
     @State private var wiggle = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 16) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable().frame(width: 64, height: 64)
-                .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
-                .offset(x: reduceMotion ? 0 : (wiggle ? 4 : -4))
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: wiggle)
-                .accessibilityLabel("Heed app icon. Drag this card into the list in System Settings, or use the plus button there.")
-            VStack(alignment: .leading, spacing: 5) {
-                Text("Drag Heed into the list").font(.system(size: 14, weight: .semibold))
-                Text("In System Settings, \(label): drag from anywhere on this card into the list, or press the + button and choose Heed. Then switch it on.")
-                    .font(.system(size: 12)).foregroundColor(Color(white: 0.7)).fixedSize(horizontal: false, vertical: true)
-                Button("Done", action: close).buttonStyle(.plain).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(red: 0.271, green: 0.455, blue: 0.961))
+        HStack(alignment: .top, spacing: 15) {
+            VStack(spacing: 4) {
+                DraggableAppIcon()
+                    .frame(width: 64, height: 64)
+                    .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
+                    .offset(x: reduceMotion ? 0 : (wiggle ? 3 : -3))
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.85).repeatForever(autoreverses: true), value: wiggle)
+                    .help("Drag this Heed icon into the System Settings list")
+                    .accessibilityLabel("Heed app icon. Drag into the list in System Settings, or use the plus button there.")
+                Text("Drag me")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundColor(Color(white: 0.62))
+            }
+            .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(needsRestart ? "Turn on Screen Recording" : "Turn on \(label)")
+                    .font(.system(size: 14, weight: .semibold))
+                if needsRestart {
+                    Text("1. Switch Heed on in the list — if it’s not listed yet, drag this icon in or click +.")
+                        .font(.system(size: 11.8)).foregroundColor(Color(white: 0.78)).fixedSize(horizontal: false, vertical: true)
+                    Text("2. Apple requires Heed to close and reopen once. Click “Quit & Reopen” if macOS asks, or press Restart below.")
+                        .font(.system(size: 11.8)).foregroundColor(Color(white: 0.72)).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("In System Settings → \(label), switch Heed on — or drag this icon into the list if it isn’t listed yet.")
+                        .font(.system(size: 12)).foregroundColor(Color(white: 0.75)).fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 12) {
+                    if needsRestart {
+                        Button("Restart Heed") {
+                            DragHelper.close()
+                            Access.restart()
+                        }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Color(red: 0.35, green: 0.78, blue: 0.74))
+                    }
+                    Button("Reveal in Finder") {
+                        NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundColor(Color(white: 0.65))
+                    Spacer(minLength: 4)
+                    Button("Done", action: close)
+                        .buttonStyle(.plain)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Color(red: 0.271, green: 0.455, blue: 0.961))
+                }
+                .padding(.top, 2)
             }
         }
         .foregroundColor(.white)
-        .padding(18).frame(width: 340, alignment: .leading)
+        .padding(16).frame(width: 376, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(red: 0.07, green: 0.08, blue: 0.11)))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
-        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .onDrag({ NSItemProvider(contentsOf: Bundle.main.bundleURL) ?? NSItemProvider() },
-                preview: { Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64) })
-        .help("Drag this into the list in System Settings")
-        // Added after the drag, so a click on it is never taken for the start of one.
         .overlay(alignment: .topTrailing) {
             Button(action: close) { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundColor(Color(white: 0.7)).frame(width: 26, height: 26).contentShape(Rectangle()) }
                 .buttonStyle(.plain).accessibilityLabel("Close").padding(4)

@@ -65,8 +65,10 @@ enum Access {
     }
     /// Starts a fresh copy of Heed so a new Screen Recording permission takes effect, then quits this one.
     static func restart() {
+        DragHelper.close()
+        let pid = ProcessInfo.processInfo.processIdentifier
         let task = Process(); task.executableURL = URL(fileURLWithPath: "/bin/sh")
-        task.arguments = ["-c", "sleep 1; open \"$0\"", Bundle.main.bundlePath]   // the path is an argument, never part of the command
+        task.arguments = ["-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.1; done; sleep 0.2; open \"$0\"", Bundle.main.bundlePath, String(pid)]
         try? task.run(); NSApp.terminate(nil)
     }
 }
