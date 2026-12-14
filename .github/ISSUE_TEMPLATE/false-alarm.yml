@@ -1,0 +1,41 @@
+name: Report a false alarm
+description: Let us know when an everyday, ordinary message or link triggered a clue it shouldn't have.
+title: "[False alarm]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy first:** Never paste real personal details, phone numbers, email addresses, passwords, or codes. Swap them for made-up placeholders before submitting.
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sanitized everyday message or link
+      description: Short made-up equivalent that triggers the same false alarm.
+    validations:
+      required: true
+  - type: input
+    id: clue
+    attributes:
+      label: Which clue headline fired?
+      placeholder: "Example: Artificial hurry / Unusual way to pay"
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where did you see this?
+      options:
+        - Mac app
+        - Web app
+        - Browser extension
+        - MCP server
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed all real personal details, phone numbers, email addresses, and codes.
+          required: true

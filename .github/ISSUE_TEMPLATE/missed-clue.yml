@@ -1,0 +1,44 @@
+name: Suggest a scam wording or clue
+description: Share a common scam phrase, link pattern, or file trick Heed missed (sanitized only).
+title: "[Clue]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy first:** Never paste real names, phone numbers, email addresses, tracking numbers, passwords, or login codes. Replace personal details with made-up values like `555-0100` or `account-check.example`.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of item is this?
+      options:
+        - Text message / email wording
+        - Link / look-alike domain
+        - Terminal command or script
+        - File / attachment (.pdf, .zip, .eml, .mobileconfig, etc.)
+        - Phone call wording
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sanitized example (no personal info)
+      description: Replace any real names, numbers, or links with made-up placeholders.
+      placeholder: "Example: Urgent: confirm your account at https://bank.com.check-now.example or call 555-0100."
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What should Heed point out in plain words?
+      description: Remember Heed gives calm clues, never verdicts (never "scam", "fake", or "safe").
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed all real personal details, phone numbers, email addresses, and codes.
+          required: true
