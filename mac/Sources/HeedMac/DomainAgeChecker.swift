@@ -7,8 +7,9 @@ struct DomainAgeChecker {
     private static let blockedSuffixes = [".local", ".localhost", ".internal", ".home", ".lan", ".corp", ".arpa", ".invalid", ".example", ".test"]
 
     static func publicDomain(from url: URL) -> String? {
-        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
-              var host = url.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")) else { return nil }
+        let normalized = Model.normalizedWebURL(url)
+        guard let scheme = normalized.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              var host = normalized.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")) else { return nil }
         if host.hasPrefix("www.") { host = String(host.dropFirst(4)) }
         guard host.contains("."), !host.contains(":"), host.range(of: #"^\d+(\.\d+){3}$"#, options: .regularExpression) == nil else { return nil }
         if host == "localhost" || blockedSuffixes.contains(where: { host.hasSuffix($0) }) { return nil }
@@ -48,61 +49,56 @@ struct DomainAgeChecker {
         return "\(domain) was registered on \(dateStr) (about \(years) \(years == 1 ? "year" : "years") ago). Older sites can still be taken over, so age alone never proves a site is genuine."
     }
 
-    private final class RDAPRedirectGuard: NSObject, URLSessionTaskDelegate {
-        private var hops = 0
-        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
-            hops += 1
-            guard hops <= 5,
-                  let url = request.url,
-                  url.scheme?.lowercased() == "https",
-                  let host = url.host,
-                  !RedirectTracer.resolvesToPrivate(host) else {
-                completionHandler(nil)
-                return
-            }
-            completionHandler(request)
-        }
-    }
-
     func lookup(url: URL) async -> String {
         guard let domain = Self.publicDomain(from: url),
               let endpoint = URL(string: "https://rdap.org/domain/" + domain) else {
             return "Heed cannot check registration age for a local, example, or bare-number address."
         }
-        let cfg = URLSessionConfiguration.ephemeral
-        cfg.timeoutIntervalForRequest = 8
-        cfg.timeoutIntervalForResource = 10
-        cfg.httpShouldSetCookies = false
-        cfg.httpCookieStorage = nil
-        cfg.urlCache = nil
-        cfg.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
-        let guardDelegate = RDAPRedirectGuard()
-        let session = URLSession(configuration: cfg, delegate: guardDelegate, delegateQueue: nil)
-        defer { session.finishTasksAndInvalidate() }
-        var req = URLRequest(url: endpoint)
-        req.setValue("application/rdap+json, application/json", forHTTPHeaderField: "Accept")
-        req.setValue("Heed/0.1 (on-demand RDAP lookup)", forHTTPHeaderField: "User-Agent")
-        do {
-            let (bytes, resp) = try await session.bytes(for: req)
-            if let http = resp as? HTTPURLResponse, http.statusCode == 404 {
-                bytes.task.cancel()
+        let maxBytes = 256 * 1024
+        var current = endpoint
+        for _ in 0..<6 {
+            guard current.scheme?.lowercased() == "https", let host = current.host else {
+                return "Heed could not reach the public RDAP registry right now. Nothing about your message was sent."
+            }
+            guard case .ok(let ips) = RedirectTracer.resolvePublicAddresses(host) else {
+                return "Heed could not reach the public RDAP registry right now. Nothing about your message was sent."
+            }
+            var resp: RedirectTracer.PinnedHTTPResponse?
+            for ip in ips.prefix(2) {
+                resp = await RedirectTracer.pinnedRequest(
+                    url: current,
+                    ip: ip,
+                    headers: [
+                        ("Accept", "application/rdap+json, application/json"),
+                        ("User-Agent", "Heed/0.1 (on-demand RDAP lookup)")
+                    ],
+                    readBody: true,
+                    maxBodyBytes: maxBytes,
+                    timeout: 8
+                )
+                if resp != nil { break }
+            }
+            guard let http = resp else {
+                return "Heed could not reach the public RDAP registry right now. Nothing about your message was sent."
+            }
+            if (300..<400).contains(http.statusCode),
+               let loc = http.headers["location"],
+               let next = URL(string: loc, relativeTo: current)?.absoluteURL {
+                let norm = Model.normalizedWebURL(next)
+                guard norm.scheme?.lowercased() == "https" else {
+                    return "Heed could not reach the public RDAP registry right now. Nothing about your message was sent."
+                }
+                current = norm
+                continue
+            }
+            if http.statusCode == 404 {
                 return "No public registration record was found for \(domain). The domain may be unregistered or its registry does not publish RDAP."
             }
-            let maxBytes = 256 * 1024
-            var data = Data()
-            if resp.expectedContentLength > 0 && resp.expectedContentLength <= Int64(maxBytes) {
-                data.reserveCapacity(Int(resp.expectedContentLength))
-            }
-            for try await byte in bytes {
-                data.append(byte)
-                if data.count >= maxBytes { bytes.task.cancel(); break }
-            }
-            if let summary = Self.parseRDAP(data: data, domain: domain) {
+            if (200..<300).contains(http.statusCode), let summary = Self.parseRDAP(data: http.body, domain: domain) {
                 return summary
             }
             return "Heed reached the public registry for \(domain), but no registration date was listed."
-        } catch {
-            return "Heed could not reach the public RDAP registry right now. Nothing about your message was sent."
         }
+        return "Heed could not reach the public RDAP registry right now. Nothing about your message was sent."
     }
 }

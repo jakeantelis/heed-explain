@@ -58,6 +58,9 @@ final class DownloadsWatch {
             // Keep symlinks visible to FileInspector (never follow outside ~/Downloads automatically)
             let parentResolved = url.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL
             guard parentResolved.path == folder.path else { continue }
+            // Never trigger on named pipes (FIFOs), sockets, or device nodes.
+            let kind = FileInspector.entryKind(at: url.path)
+            guard kind == .regular || kind == .directory || kind == .symlink else { continue }
             DispatchQueue.main.async { self.onNewFile(url) }
             break // one calm alert at a time
         }

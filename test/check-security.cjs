@@ -11,11 +11,25 @@ assert.match(hosts, /"host":"evil\.example"/);
 console.log('PASS: a backslash in a link cannot pass another site off as the real one');
 
 // A very long header line must not stall the check.
-const { checkHeaders } = require('../src/header-check.js');
+const { checkHeaders, looksLikeHeaders } = require('../src/header-check.js');
 const long = 'From: ' + '<'.repeat(100000) + 'a@'.repeat(20000) + '\nReply-To: ' + 'a@'.repeat(40000) + '\nMessage-ID: <1@example.test>\nReceived: from x\n';
 let t = Date.now(); checkHeaders(long, () => null);
 assert.ok(Date.now() - t < 1500, 'headers took ' + (Date.now() - t) + ' ms');
 console.log('PASS: very long header lines are read quickly');
+
+// Prototype-property header names (Constructor, toString, valueOf, __proto__) must never crash parse/looksLikeHeaders/checkHeaders.
+for (const badHeader of [
+  'Constructor: ' + 'a'.repeat(50),
+  'toString: ' + 'b'.repeat(50) + '\n folded continuation',
+  'valueOf: ' + 'c'.repeat(50),
+  'hasOwnProperty: ' + 'd'.repeat(50),
+  'From: a@example.test\nConstructor: oops\nReceived: from mail.example.test\nMessage-ID: <1@example.test>'
+]) {
+  assert.doesNotThrow(() => looksLikeHeaders(badHeader));
+  assert.doesNotThrow(() => checkHeaders(badHeader, () => null));
+}
+assert.equal(looksLikeHeaders('Constructor: ' + 'a'.repeat(50)), false);
+console.log('PASS: prototype-property header names never crash header checks');
 
 // A photo whose tags all point at the same long text must not stall the check.
 const { checkFile } = require('../src/file-check.js');

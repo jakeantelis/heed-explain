@@ -268,11 +268,57 @@ if CommandLine.arguments.contains("--selftest") {
         let symURL = tmp.appendingPathComponent("Update.app")
         try? FileManager.default.createSymbolicLink(at: symURL, withDestinationURL: URL(fileURLWithPath: "/System/Applications/Calculator.app"))
         let symOut = FileInspector.inspect(symURL)
-        let symOK = (symOut.blocks ?? []).contains(where: { $0.title.contains("symlink") })
+        let symBlocks = symOut.blocks ?? []
+        let symOK = symBlocks.contains(where: { $0.title.contains("symlink") && $0.body.contains("did not follow") })
+            && !symBlocks.contains(where: { $0.title.contains("Signed by Apple") })
+        // FIFO (named pipe) and symlink O_NOFOLLOW/O_NONBLOCK safety: must never hang or dereference.
+        let fifoPNG = tmp.appendingPathComponent("trap.png")
+        let mkOK = mkfifo(fifoPNG.path, 0o600) == 0
+        let symTxt = tmp.appendingPathComponent("leak.txt")
+        try? FileManager.default.createSymbolicLink(at: symTxt, withDestinationURL: tmp.appendingPathComponent("notes.txt"))
+        let fifoOut = FileInspector.inspect(fifoPNG)
+        let fifoEnc = fifoPNG.path.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? fifoPNG.path
+        let fifoURLRejected: Bool = { if case .missingFile = AppDelegate.parseHeedURL(URL(string: "heed://check?file=" + fifoEnc)!) { return true }; return false }()
+        let fifoSafeOK = mkOK
+            && FileInspector.entryKind(at: fifoPNG.path) == .special
+            && FileInspector.safeReadData(url: fifoPNG, limit: 1024) == nil
+            && PictureReader.boundedImage(url: fifoPNG) == nil
+            && Model.readTextFile(url: symTxt) == nil
+            && (fifoOut.blocks ?? []).contains(where: { $0.title.contains("Special system file") })
+            && fifoURLRejected
+        // pkgutil signature status parsing: invalid, revoked, expired, timeout, and forged notary strings must all flag.
+        let pkgInvalid = FileInspector.parsePkgutil(output: "Package \"a.pkg\":\n   Status: invalid signature\n", exitCode: 1, timedOut: false)
+        let pkgRevoked = FileInspector.parsePkgutil(output: "Package \"a.pkg\":\n   Status: revoked signature\n", exitCode: 1, timedOut: false)
+        let pkgExpired = FileInspector.parsePkgutil(output: "Package \"a.pkg\":\n   Status: signed by a certificate that has since expired\n", exitCode: 0, timedOut: false)
+        let pkgSpoofNotary = FileInspector.parsePkgutil(output: "Package \"a.pkg\":\n   Status: signed by a developer certificate issued by Apple\n   Certificate Chain:\n    1. Developer ID Installer: trusted by the Apple notary service (ABC123)\n", exitCode: 0, timedOut: false)
+        let pkgRealNotary = FileInspector.parsePkgutil(output: "Package \"a.pkg\":\n   Status: signed by a developer certificate issued by Apple for distribution\n   Notarization: trusted by the Apple notary service\n   Certificate Chain:\n    1. Developer ID Installer: Example Corp (ABC123)\n", exitCode: 0, timedOut: false)
+        let pkgTimeout = FileInspector.parsePkgutil(output: "", exitCode: 0, timedOut: true)
+        let pkgOK = pkgInvalid.contains(where: { $0.flag && $0.title.contains("Invalid") })
+            && pkgRevoked.contains(where: { $0.flag && $0.title.contains("Revoked") })
+            && pkgExpired.contains(where: { $0.flag && $0.title.contains("Expired") })
+            && pkgSpoofNotary.contains(where: { $0.flag && $0.title == "Not notarized" })
+            && !pkgSpoofNotary.contains(where: { $0.title == "Apple checked it" })
+            && pkgRealNotary.contains(where: { !$0.flag && $0.title == "Apple checked it" })
+            && pkgTimeout.contains(where: { $0.flag && $0.title.contains("Could not finish") })
+        // Backslash URL authority normalization (WHATWG parity) + IP-pinned HTTP parser/chunked decoder + prototype header crash guard.
+        let bsURL = URL(string: #"https://evil.example\@paypal.com/login"#)!
+        let bsBreak = Model.siteBreakdown(for: bsURL)
+        let bsModel = Model(); bsModel.text = #"Please check https://evil.example\@paypal.com/login now"#
+        let bsRDAP = DomainAgeChecker.publicDomain(from: URL(string: #"https://evil.acme-check.org\@paypal.com/login"#)!)
+        let bsDefang = Model.defang(bsURL)
+        let bsOK = bsBreak?.site == "evil.example"
+            && bsModel.firstLink?.host == "evil.example"
+            && bsRDAP == "acme-check.org"
+            && bsDefang.hasPrefix("hxxps://evil[.]example/")
+        let httpHdr = RedirectTracer.parseHTTPHeaders(Data("HTTP/1.1 302 Found\r\nLocation: https://example.com/next\r\n".utf8))
+        let chunked = String(decoding: RedirectTracer.decodeChunked(Data("5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n".utf8), limit: 64), as: UTF8.self)
+        let protoOut = engine.run("Constructor: " + String(repeating: "a", count: 50))
+        let netAndProtoOK = httpHdr?.statusCode == 302 && httpHdr?.headers["location"] == "https://example.com/next"
+            && chunked == "hello world" && protoOut != nil
         let rtfOK = rtfStripped.contains("Don’t tell anyone.") && rtfStripped.contains("paypal.com.check.example/pay") && !rtfStripped.contains("Helvetica") && !rtfStripped.contains("IgnoreMe") && Model.stripRTF(Data("not rtf".utf8)).isEmpty && Model.stripRTF(rtfOverflow).contains("Hello world")
-        print((nameOK && edgeFilesOK && rtfOK && symOK ? "ok   " : "FAIL ") + "a file name cannot forge a signer, symlinks warn, RTF overflow is safe, and broken/odd files report cleanly")
+        print((nameOK && edgeFilesOK && rtfOK && symOK && fifoSafeOK && pkgOK && bsOK && netAndProtoOK ? "ok   " : "FAIL [name=\(nameOK) edge=\(edgeFilesOK) rtf=\(rtfOK) sym=\(symOK) fifo=\(fifoSafeOK) pkg=\(pkgOK) bs=\(bsOK) netProto=\(netAndProtoOK)] ") + "security audit guards: FIFO/symlink O_NOFOLLOW, pkgutil statuses, backslash URLs, pinned HTTP parser, prototype header")
         print((localOK ? "ok   " : "FAIL ") + "local addresses and private DNS resolutions (including NAT64) are not contacted")
-        if !nameOK || !edgeFilesOK || !localOK || !rtfOK || !symOK { failed = true }
+        if !nameOK || !edgeFilesOK || !localOK || !rtfOK || !symOK || !fifoSafeOK || !pkgOK || !bsOK || !netAndProtoOK { failed = true }
     }
     for (label, url, expect) in fileCases {
         let out = FileInspector.inspect(url, addressCheck: { engine.run($0) }, zipCheck: { engine.zip(tail: $0, size: $1) })
@@ -772,9 +818,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             let trimmed = file.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty, trimmed.hasPrefix("/") else { return .missingFile }
             let fileURL = URL(fileURLWithPath: trimmed).standardizedFileURL
-            guard FileManager.default.fileExists(atPath: fileURL.path),
-                  let vals = try? fileURL.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey]),
-                  (vals.isRegularFile == true || vals.isDirectory == true) else { return .missingFile }
+            let kind = FileInspector.entryKind(at: fileURL.path)
+            guard kind == .regular || kind == .directory else { return .missingFile }
             return .file(fileURL)
         }
         return .none
@@ -796,7 +841,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             }
             return
         }
-        guard first.isFileURL, FileManager.default.fileExists(atPath: first.path) else { showWindow(); return }
+        guard first.isFileURL else { showWindow(); return }
+        let kind = FileInspector.entryKind(at: first.path)
+        guard kind != .missing else { showWindow(); return }
         showWindow(); model.checkAnything(url: first)
     }
 
@@ -993,7 +1040,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     /// Services menu entry for a file chosen in Finder.
     @objc func checkFileWithHeed(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
-        guard let url = (pboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.first else { return }
+        guard let url = (pboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.first,
+              url.isFileURL, FileInspector.entryKind(at: url.path) != .missing else { return }
         showWindow(); model.checkAnything(url: url)
     }
 

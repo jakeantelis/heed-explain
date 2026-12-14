@@ -32,7 +32,7 @@ enum Access {
     static var microphoneAsked: Bool { AVCaptureDevice.authorizationStatus(for: .audio) != .notDetermined }
     static func openScreenSettings() { DragHelper.show(pane: "Privacy_ScreenCapture", label: "Screen Recording") }
     static func openMicrophoneSettings() { DragHelper.show(pane: "Privacy_Microphone", label: "Microphone") }
-    /// Verifies a candidate StillSentry bundle is a real directory (not a symlink) signed by Antelis Labs LLC (6G8C59T679).
+    /// Verifies a candidate StillSentry bundle is a real directory (not a symlink) with a full, intact Antelis Labs LLC (6G8C59T679) code + resource signature.
     static func verifyStillSentryBundle(_ url: URL) -> Bool {
         var st = stat()
         guard lstat(url.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFDIR else { return false }
@@ -41,7 +41,7 @@ enum Access {
         let rule = #"anchor apple generic and identifier "com.antelislabs.stillsentry" and certificate leaf[subject.OU] = "6G8C59T679""# as CFString
         guard SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess, let staticCode = code,
               SecRequirementCreateWithString(rule, [], &req) == errSecSuccess, let requirement = req else { return false }
-        return SecStaticCodeCheckValidity(staticCode, SecCSFlags(rawValue: kSecCSDoNotValidateResources), requirement) == errSecSuccess
+        return SecStaticCodeCheckValidity(staticCode, SecCSFlags(rawValue: 0), requirement) == errSecSuccess
     }
     /// StillSentry (Heed's sibling Mac guard) if installed and verified locally. Read-only check; never opens unless clicked.
     static var stillSentryAppURL: URL? {
@@ -52,11 +52,15 @@ enum Access {
         return candidates.first(where: verifyStillSentryBundle)
     }
     static func openStillSentry() {
-        guard let url = stillSentryAppURL else { return }
-        if let deepLink = URL(string: "stillsentry://open/wiretaps") {
-            NSWorkspace.shared.open([deepLink], withApplicationAt: url, configuration: NSWorkspace.OpenConfiguration())
-        } else {
-            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard let url = stillSentryAppURL, verifyStillSentryBundle(url) else { return }
+            DispatchQueue.main.async {
+                if let deepLink = URL(string: "stillsentry://open/wiretaps") {
+                    NSWorkspace.shared.open([deepLink], withApplicationAt: url, configuration: NSWorkspace.OpenConfiguration())
+                } else {
+                    NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+                }
+            }
         }
     }
     /// Starts a fresh copy of Heed so a new Screen Recording permission takes effect, then quits this one.
@@ -123,10 +127,40 @@ final class Model: ObservableObject {
         note = "There is nothing copied that Heed can read."
     }
 
-    /// Reads a picture you choose or drop (words, QR code, and EXIF/GPS metadata). Everything happens on this Mac.
+    /// Reads a picture you choose or drop (words, QR code, and EXIF/GPS metadata) off the main thread. Everything happens on this Mac.
     func checkPicture(url: URL) {
-        guard let image = PictureReader.boundedImage(url: url) else { note = "Heed could not open that file as a picture."; return }
-        checkPicture(image, sourceURL: url)
+        let op = nextOperation(busy: true)
+        note = "Reading the picture on this Mac…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard let image = PictureReader.boundedImage(url: url) else {
+                DispatchQueue.main.async {
+                    guard self.operationToken == op else { return }
+                    self.busy = false
+                    self.note = "Heed could not open that file as a picture."
+                }
+                return
+            }
+            let reading = PictureReader.read(image)
+            let details = PictureReader.readPhotoDetails(url: url)
+            DispatchQueue.main.async {
+                guard self.operationToken == op else { return }
+                self.busy = false
+                guard let reading = reading else { self.note = "Heed could not read that picture."; return }
+                let picked = Self.pictureContent(reading)
+                if !picked.text.isEmpty {
+                    self.showingFile = false; self.text = picked.text; self.check()
+                    self.note = picked.note + (details?.hasGPS == true ? " This picture also stores GPS location data." : "")
+                } else if let details = details {
+                    self.showingFile = true; self.text = ""; self.showSetup = false; self.showAfter = false; self.showPrivacy = false; self.showHelp = false
+                    self.outcome = PictureReader.photoOutcome(details, fileName: url.lastPathComponent)
+                    self.note = "Checked " + url.lastPathComponent + " on this Mac. Nothing left this Mac."
+                } else {
+                    self.showingFile = false; self.text = ""; self.check()
+                    self.note = picked.note
+                }
+                self.announce(self.outcome?.headline ?? self.note)
+            }
+        }
     }
 
     static func pictureContent(_ reading: PictureReader.Reading) -> (text: String, note: String) {
@@ -260,13 +294,36 @@ final class Model: ObservableObject {
     /// Pictures, PDFs, Office docs, emails, shortcuts, HTML pages, calendar invites, scripts, profiles, voice notes, zips, apps, disk images and installers are all read on this Mac without opening or running them.
     func checkAnything(url: URL) {
         let ext = url.pathExtension.lowercased()
-        var isDir: ObjCBool = false
-        if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue, !["app", "pkg", "mpkg", "bundle", "prefpane"].contains(ext) {
+        let kind = FileInspector.entryKind(at: url.path)
+        switch kind {
+        case .missing:
             _ = nextOperation()
-            showingFile = false; text = ""; outcome = nil; showSetup = false; showAfter = false; showPrivacy = false; showHelp = false
-            note = "That’s a folder (“" + url.lastPathComponent + "”). Drop a single file from inside it — like a PDF, screenshot, email, zip, or installer — and Heed will inspect it without opening it."
+            showingFile = false; text = ""; outcome = nil
+            note = "Heed could not find that file."
             announce(note)
             return
+        case .special:
+            _ = nextOperation()
+            showingFile = false; text = ""; outcome = nil; showSetup = false; showAfter = false; showPrivacy = false; showHelp = false
+            note = "Heed did not read “" + FileInspector.clean(url.lastPathComponent) + "” because it is a special system pipe, socket, or device rather than an ordinary file."
+            announce(note)
+            return
+        case .symlink:
+            // Never silently follow a symlink for any extension; let FileInspector warn without dereferencing.
+            checkFile(url: url)
+            return
+        case .directory:
+            if !["app", "pkg", "mpkg", "bundle", "prefpane"].contains(ext) {
+                _ = nextOperation()
+                showingFile = false; text = ""; outcome = nil; showSetup = false; showAfter = false; showPrivacy = false; showHelp = false
+                note = "That’s a folder (“" + FileInspector.clean(url.lastPathComponent) + "”). Drop a single file from inside it — like a PDF, screenshot, email, zip, or installer — and Heed will inspect it without opening it."
+                announce(note)
+                return
+            }
+            checkFile(url: url)
+            return
+        case .regular:
+            break
         }
         if ["png", "jpg", "jpeg", "heic", "gif", "tiff", "tif", "bmp", "webp"].contains(ext) { checkPicture(url: url) }
         else if ext == "pdf" { checkPDF(url: url) }
@@ -384,9 +441,7 @@ final class Model: ObservableObject {
         note = "Reading " + url.lastPathComponent + " on this Mac…"
         DispatchQueue.global(qos: .userInitiated).async {
             var extracted = ""
-            if let handle = try? FileHandle(forReadingFrom: url),
-               let data = try? handle.read(upToCount: 512_000), !data.isEmpty {
-                try? handle.close()
+            if let data = FileInspector.safeReadData(url: url, limit: 512_000), !data.isEmpty {
                 extracted = Self.stripRTF(data)
             }
             DispatchQueue.main.async {
@@ -445,11 +500,9 @@ final class Model: ObservableObject {
     static func inspectMobileConfig(url: URL) -> Outcome {
         let name = url.lastPathComponent
         let limits = "Heed read this configuration profile as data without installing it. Only install profiles from an organization or IT team you already trust."
-        guard let handle = try? FileHandle(forReadingFrom: url),
-              let data = try? handle.read(upToCount: 512_000), !data.isEmpty else {
+        guard let data = FileInspector.safeReadData(url: url, limit: 512_000), !data.isEmpty else {
             return Outcome(empty: false, mode: "file", headline: "Heed could not read this configuration profile.", blocks: [Block(title: "Unreadable profile", body: "The file may be damaged or empty.")], limits: limits, summary: nil)
         }
-        try? handle.close()
         // Signed .mobileconfig files may wrap XML or binary plist bytes inside CMS/DER. Unwrap with Apple's CMSDecoder first.
         var plistData = data
         var decoder: CMSDecoder?
@@ -542,9 +595,7 @@ final class Model: ObservableObject {
 
     /// Reads the target address inside a .webloc (macOS plist) or .url (Windows INI) shortcut without opening it.
     static func readWebShortcut(url: URL) -> String? {
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
-        defer { try? handle.close() }
-        guard let data = try? handle.read(upToCount: 65_536), !data.isEmpty else { return nil }
+        guard let data = FileInspector.safeReadData(url: url, limit: 65_536), !data.isEmpty else { return nil }
         if url.pathExtension.lowercased() == "webloc",
            let dict = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any],
            let target = dict["URL"] as? String {
@@ -743,9 +794,7 @@ final class Model: ObservableObject {
 
     /// Reads up to 200 KB of a plain text or .eml file on this Mac so you can drop an email straight from Mail.
     static func readTextFile(url: URL, limit: Int = 200_000) -> String? {
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
-        defer { try? handle.close() }
-        guard let data = try? handle.read(upToCount: limit), !data.isEmpty else { return nil }
+        guard let data = FileInspector.safeReadData(url: url, limit: limit), !data.isEmpty else { return nil }
         let s = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1)
         let trimmed = s?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return trimmed.isEmpty ? nil : trimmed
@@ -770,6 +819,10 @@ final class Model: ObservableObject {
 
     /// Writes down what is said in a voice note or recording you choose, on this Mac, then checks the words. Nothing is saved or sent.
     func transcribeFile(url: URL) {
+        guard FileInspector.entryKind(at: url.path) == .regular else {
+            note = "Heed could not read that recording."
+            return
+        }
         guard SpeechEngine.supportsOnDevice else {
             note = "On-device speech recognition isn’t available on this Mac, so Heed cannot write down voice notes here. The rest of Heed still works."
             return
@@ -925,11 +978,42 @@ final class Model: ObservableObject {
         }
     }
 
+    /// Normalizes WHATWG http(s) backslashes (and percent-encoded %5C in authority) to forward slashes
+    /// so `https://evil.example\@paypal.com/login` resolves host `evil.example` — matching browsers and HeedLink.
+    static func normalizeWebURLString(_ raw: String) -> String {
+        let low = raw.lowercased()
+        guard low.hasPrefix("http://") || low.hasPrefix("https://") else { return raw }
+        let schemeEnd = low.hasPrefix("https://") ? raw.index(raw.startIndex, offsetBy: 8) : raw.index(raw.startIndex, offsetBy: 7)
+        let tail = raw[schemeEnd...]
+        let endIdx = tail.firstIndex(where: { $0 == "/" || $0 == "?" || $0 == "#" }) ?? tail.endIndex
+        var auth = String(tail[..<endIdx])
+        auth = auth.replacingOccurrences(of: "\\", with: "/")
+        auth = auth.replacingOccurrences(of: "%5c", with: "/", options: .caseInsensitive)
+        return String(raw[..<schemeEnd]) + auth + String(tail[endIdx...])
+    }
+
+    static func normalizedWebURL(_ url: URL) -> URL {
+        let raw = url.absoluteString
+        let fixed = normalizeWebURLString(raw)
+        return fixed == raw ? url : (URL(string: fixed) ?? url)
+    }
+
     /// The first web link in what you gave Heed, if any (also recognizes pasted defanged hxxps://...[.]... links).
     var firstLink: URL? {
         if let det = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) {
             let r = NSRange(text.startIndex..., in: text)
-            for m in det.matches(in: text, options: [], range: r) { if let u = m.url, ["http", "https"].contains(u.scheme?.lowercased() ?? "") { return u } }
+            for m in det.matches(in: text, options: [], range: r) {
+                if let u = m.url, ["http", "https"].contains(u.scheme?.lowercased() ?? "") {
+                    if let sr = Range(m.range, in: text) {
+                        let rawMatch = String(text[sr])
+                        if rawMatch.lowercased().hasPrefix("http://") || rawMatch.lowercased().hasPrefix("https://"),
+                           let fixed = URL(string: Self.normalizeWebURLString(rawMatch)) {
+                            return fixed
+                        }
+                    }
+                    return Self.normalizedWebURL(u)
+                }
+            }
         }
         if let re = try? NSRegularExpression(pattern: #"\bhxxps?://[^\s"'<>)\]]+"#, options: [.caseInsensitive]),
            let m = re.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
@@ -938,7 +1022,7 @@ final class Model: ObservableObject {
             if raw.lowercased().hasPrefix("hxxps://") { raw = "https://" + raw.dropFirst(8) }
             else if raw.lowercased().hasPrefix("hxxp://") { raw = "http://" + raw.dropFirst(7) }
             raw = raw.replacingOccurrences(of: "[.]", with: ".").replacingOccurrences(of: "(.)", with: ".")
-            if let u = URL(string: raw) { return u }
+            if let u = URL(string: Self.normalizeWebURLString(raw)) { return u }
         }
         return nil
     }
@@ -946,7 +1030,7 @@ final class Model: ObservableObject {
     /// Defangs ALL http(s):// schemes and authority segments (including user@host and wrapped inner URLs)
     /// so messaging apps (iMessage, Mail, Slack) won't turn any part of it into a clickable link.
     static func defang(_ url: URL) -> String {
-        var s = url.absoluteString
+        var s = normalizedWebURL(url).absoluteString
         if let re = try? NSRegularExpression(pattern: #"https?://([^/?#&\s]+)"#, options: [.caseInsensitive]) {
             let matches = re.matches(in: s, range: NSRange(s.startIndex..., in: s))
             for m in matches.reversed() {
@@ -978,15 +1062,16 @@ final class Model: ObservableObject {
 
     /// Extracts the real owning site (unwrapping redirect query params and recognizing IP addresses & multi-tenant hosts).
     static func siteBreakdown(for url: URL) -> (label: String, prefix: String, site: String, via: String?)? {
-        guard let rawHost = url.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")), !rawHost.isEmpty else { return nil }
+        let normalized = normalizedWebURL(url)
+        guard let rawHost = normalized.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")), !rawHost.isEmpty else { return nil }
         let outer = classifyHost(rawHost)
-        if let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems {
+        if let items = URLComponents(url: normalized, resolvingAgainstBaseURL: false)?.queryItems {
             for item in items.prefix(20) {
                 guard redirectParamNames.contains(item.name.lowercased()), let rawVal = item.value?.trimmingCharacters(in: .whitespacesAndNewlines), !rawVal.isEmpty else { continue }
                 let candidate = rawVal.lowercased().hasPrefix("http://") || rawVal.lowercased().hasPrefix("https://")
                     ? rawVal : (rawVal.removingPercentEncoding ?? rawVal)
                 guard candidate.lowercased().hasPrefix("http://") || candidate.lowercased().hasPrefix("https://"),
-                      let innerURL = URL(string: candidate),
+                      let innerURL = URL(string: normalizeWebURLString(candidate)),
                       let innerRaw = innerURL.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")),
                       !innerRaw.isEmpty else { continue }
                 let inner = classifyHost(innerRaw)

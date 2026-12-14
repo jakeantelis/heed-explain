@@ -34,12 +34,26 @@
   }
 
   function parse(text) {
-    const lines = String(text).replace(/\r/g, '').split('\n'); const h = {}; let cur = '';
+    const lines = String(text || '').slice(0, 200000).replace(/\r/g, '').split('\n');
+    const h = Object.create(null);
+    let cur = '', headerCount = 0;
     for (const line of lines) {
-      if (/^\s*$/.test(line)) { if (Object.keys(h).length) break; else continue; }
-      if (/^[ \t]/.test(line) && cur) { h[cur][h[cur].length - 1] += ' ' + line.trim(); continue; }
+      if (/^\s*$/.test(line)) { if (headerCount) break; else continue; }
+      if (/^[ \t]/.test(line) && cur && h[cur] && h[cur].length) {
+        const last = h[cur].length - 1;
+        if (h[cur][last].length < 4000) h[cur][last] += ' ' + line.trim();
+        continue;
+      }
       const m = /^([A-Za-z][A-Za-z0-9-]{1,40}):\s?(.*)$/.exec(line);
-      if (m) { cur = m[1].toLowerCase(); (h[cur] = h[cur] || []).push(m[2].trim()); } else { cur = ''; }
+      if (m) {
+        cur = m[1].toLowerCase();
+        if (!h[cur]) {
+          if (headerCount >= 200) { cur = ''; continue; }
+          h[cur] = [];
+          headerCount++;
+        }
+        if (h[cur].length < 20) h[cur].push(m[2].trim().slice(0, 4000));
+      } else { cur = ''; }
     }
     // Real header values are short. Long ones are cut so the address patterns below cannot stall on them.
     for (const k of Object.keys(h)) h[k] = h[k].slice(0, 20).map(v => decodeRFC2047(v.slice(0, 2000)));

@@ -30,8 +30,10 @@ enum PictureReader {
     }
 
     /// Decodes an image file downsampled to at most `maxPixelSize` on its longest edge so a compressed decompression-bomb PNG/JPEG cannot exhaust RAM.
+    /// Reads through FileInspector.safeReadData (O_NOFOLLOW | O_NONBLOCK + regular-file check) so symlinks, FIFOs, and device nodes can never hang or be followed.
     static func boundedImage(url: URL, maxPixelSize: Int = 4096) -> NSImage? {
-        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        guard let data = FileInspector.safeReadData(url: url, limit: 50 * 1024 * 1024), !data.isEmpty,
+              let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let opts: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
@@ -59,7 +61,8 @@ enum PictureReader {
     /// Reads selectable text and clickable link targets from up to 10 pages of a PDF on this Mac, never opening it or running scripts.
     /// Flags password-locked PDFs immediately. If a page is a scanned image with almost no text, falls back to Apple Vision OCR + QR reading.
     static func readPDF(url: URL, maxPages: Int = 10, maxChars: Int = 50_000) -> PDFReading? {
-        guard let doc = PDFDocument(url: url), doc.pageCount > 0 else { return nil }
+        guard let data = FileInspector.safeReadData(url: url, limit: 50 * 1024 * 1024), !data.isEmpty,
+              let doc = PDFDocument(data: data), doc.pageCount > 0 else { return nil }
         if doc.isLocked {
             return PDFReading(text: "", pagesRead: 0, totalPages: doc.pageCount, usedOCR: false, hasQR: false, isLocked: true)
         }
@@ -128,7 +131,8 @@ enum PictureReader {
 
     /// Reads EXIF, GPS, and software metadata from a picture file on this Mac using Apple's ImageIO.
     static func readPhotoDetails(url: URL) -> PhotoDetails? {
-        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+        guard let data = FileInspector.safeReadData(url: url, limit: 50 * 1024 * 1024), !data.isEmpty,
+              let src = CGImageSourceCreateWithData(data as CFData, nil),
               let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [String: Any] else { return nil }
         let gps = props[kCGImagePropertyGPSDictionary as String] as? [String: Any]
         let hasGPS = (gps?[kCGImagePropertyGPSLatitude as String] != nil && gps?[kCGImagePropertyGPSLongitude as String] != nil)
