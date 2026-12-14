@@ -76,10 +76,17 @@ final class DragHelper {
     }
 }
 
+private final class DragSourceProxy: NSObject, NSDraggingSource {
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        [.copy, .link, .generic]
+    }
+}
+
 /// Native AppKit hosting view that accepts first-mouse drags from ANYWHERE on the floating card
 /// (even while System Settings is frontmost) while keeping all SwiftUI buttons clickable,
 /// writing the exact synchronous NSURL (public.file-url) pasteboard item Finder uses.
-private final class DragHostingView<Content: View>: NSHostingView<Content>, NSDraggingSource {
+private final class DragHostingView<Content: View>: NSHostingView<Content> {
+    private let dragProxy = DragSourceProxy()
     private var downPoint: NSPoint?
     private var didDrag = false
 
@@ -101,7 +108,7 @@ private final class DragHostingView<Content: View>: NSHostingView<Content>, NSDr
             img?.size = NSSize(width: 64, height: 64)
             let frame = NSRect(x: p.x - 32, y: p.y - 32, width: 64, height: 64)
             item.setDraggingFrame(frame, contents: img)
-            beginDraggingSession(with: [item], event: event, source: self)
+            beginDraggingSession(with: [item], event: event, source: dragProxy)
             return
         }
         super.mouseDragged(with: event)
@@ -111,10 +118,6 @@ private final class DragHostingView<Content: View>: NSHostingView<Content>, NSDr
         downPoint = nil
         if didDrag { didDrag = false; return }
         super.mouseUp(with: event)
-    }
-
-    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
-        [.copy, .link, .generic]
     }
 }
 

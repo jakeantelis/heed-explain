@@ -23,6 +23,7 @@ struct ContentView: View {
     @State private var showCodeWord = false
     @State private var showPick = false
     @State private var showIntro = false
+    @State private var onboardingFinishing = false
     @State private var expandedText = false
     @FocusState private var typing: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -78,6 +79,7 @@ struct ContentView: View {
         .overlay { if dropping { DropOverlay(reduceMotion: reduceMotion) } }
         .overlay { if showIntro { PauseIntro { showIntro = false } } }
         .animation(.easeOut(duration: 0.18), value: dropping)
+        .animation(.easeInOut(duration: 0.28), value: model.showSetup)
         .onChange(of: model.clearToken) { _ in pending = ""; expandedText = false; typing = true }
         .onChange(of: model.text) { _ in expandedText = false; if model.showingFile && model.text.isEmpty { return }; model.showingFile = false; model.check() }
         .onDrop(of: [.fileURL, .url, .utf8PlainText], isTargeted: $dropping) { providers in
@@ -805,31 +807,66 @@ struct ContentView: View {
             Rectangle().fill(Look.line).frame(height: 1)
                 .padding(.bottom, 12)
             HStack {
-                Button("Skip for now") {
-                    UserDefaults.standard.set(true, forKey: "heed-setup-seen")
-                    model.showSetup = false
+                if onboardingFinishing {
+                    Spacer()
+                    HStack(spacing: 6) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 13))
+                            .foregroundColor(accentBlue)
+                        Text("All set — opening Heed…")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Look.ink)
+                    }
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    Spacer()
+                } else {
+                    Button("Skip for now") {
+                        UserDefaults.standard.set(true, forKey: "heed-setup-seen")
+                        withAnimation(.easeInOut(duration: 0.24)) { model.showSetup = false }
+                    }
+                    .buttonStyle(.plain).font(.system(size: 12.5, weight: .medium)).foregroundColor(Look.muted)
+                    .keyboardShortcut(.escape, modifiers: [])
+                    Spacer()
+                    Button("Start using Heed") {
+                        UserDefaults.standard.set(true, forKey: "heed-setup-seen")
+                        withAnimation(.easeInOut(duration: 0.24)) { model.showSetup = false; showIntro = !reduceMotion }
+                    }.buttonStyle(HeedButton(prominent: true, compact: true))
                 }
-                .buttonStyle(.plain).font(.system(size: 12.5, weight: .medium)).foregroundColor(Look.muted)
-                .keyboardShortcut(.escape, modifiers: [])
-                Spacer()
-                Button("Start using Heed") {
-                    UserDefaults.standard.set(true, forKey: "heed-setup-seen")
-                    model.showSetup = false; showIntro = !reduceMotion
-                }.buttonStyle(HeedButton(prominent: true, compact: true))
             }
+            .animation(.easeInOut(duration: 0.22), value: onboardingFinishing)
         }
         .frame(maxHeight: .infinity)
         .onAppear {
             model.refreshAccess()
             if model.screenOK { screenAsked = false }
+            maybeAutoFinishOnboarding()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refreshAccess()
             if model.screenOK { screenAsked = false }
+            maybeAutoFinishOnboarding()
         }
         .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
             model.refreshAccess()
             if model.screenOK { screenAsked = false }
+            maybeAutoFinishOnboarding()
+        }
+        .onChange(of: model.screenOK) { _ in maybeAutoFinishOnboarding() }
+        .onChange(of: model.micOK) { _ in maybeAutoFinishOnboarding() }
+    }
+
+    private func maybeAutoFinishOnboarding() {
+        let allAllowed = model.screenOK && (!SpeechEngine.supportsOnDevice || model.micOK)
+        guard allAllowed, model.showSetup, !onboardingFinishing, !CommandLine.arguments.contains("--setup") else { return }
+        withAnimation(.easeInOut(duration: 0.22)) { onboardingFinishing = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.95) {
+            guard self.model.showSetup else { return }
+            UserDefaults.standard.set(true, forKey: "heed-setup-seen")
+            withAnimation(.easeInOut(duration: 0.28)) {
+                self.model.showSetup = false
+                self.onboardingFinishing = false
+                self.showIntro = !self.reduceMotion
+            }
         }
     }
 
