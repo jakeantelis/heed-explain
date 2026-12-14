@@ -512,27 +512,30 @@ if let i = CommandLine.arguments.firstIndex(of: "--dmg-bg"), i + 1 < CommandLine
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
         let ctx = NSGraphicsContext.current!.cgContext
         let cs = CGColorSpaceCreateDeviceRGB()
-        // Deep modern slate-blue gradient matching Heed's UI
+        // Sleek Tarn-inspired slate-blue gradient: deep calm navy-slate at top (for crisp white headline)
+        // transitioning smoothly into luminous slate-blue at the bottom so macOS Finder's dark icon labels
+        // ("Heed" and "Applications") stay unmistakably legible even when unselected.
         let grad = CGGradient(colorsSpace: cs, colors: [
-            NSColor(srgbRed: 0.068, green: 0.084, blue: 0.125, alpha: 1).cgColor,
-            NSColor(srgbRed: 0.043, green: 0.052, blue: 0.078, alpha: 1).cgColor
-        ] as CFArray, locations: [0, 1])!
+            NSColor(srgbRed: 0.155, green: 0.210, blue: 0.315, alpha: 1).cgColor,
+            NSColor(srgbRed: 0.245, green: 0.320, blue: 0.455, alpha: 1).cgColor,
+            NSColor(srgbRed: 0.435, green: 0.515, blue: 0.645, alpha: 1).cgColor
+        ] as CFArray, locations: [0, 0.48, 1])!
         ctx.drawLinearGradient(grad, start: CGPoint(x: 0, y: CGFloat(h)), end: CGPoint(x: 0, y: 0), options: [])
         // Soft ambient top glow behind the Heed mark
         if let topGlow = CGGradient(colorsSpace: cs, colors: [
-            NSColor(srgbRed: 0.32, green: 0.50, blue: 0.98, alpha: 0.20).cgColor,
-            NSColor(srgbRed: 0.32, green: 0.50, blue: 0.98, alpha: 0.0).cgColor
+            NSColor(srgbRed: 0.48, green: 0.64, blue: 1.0, alpha: 0.28).cgColor,
+            NSColor(srgbRed: 0.48, green: 0.64, blue: 1.0, alpha: 0.0).cgColor
         ] as CFArray, locations: [0, 1]) {
             ctx.drawRadialGradient(topGlow, startCenter: CGPoint(x: 330 * s, y: 342 * s), startRadius: 0, endCenter: CGPoint(x: 330 * s, y: 342 * s), endRadius: 150 * s, options: [])
         }
-        // Soft radial spotlights behind the Heed.app (left) and Applications (right) icon wells
+        // Soft luminous radial spotlights behind the Heed.app (left) and Applications (right) icon wells
         if let spot = CGGradient(colorsSpace: cs, colors: [
-            NSColor(srgbRed: 0.42, green: 0.58, blue: 1.0, alpha: 0.14).cgColor,
-            NSColor(srgbRed: 0.42, green: 0.58, blue: 1.0, alpha: 0.0).cgColor
+            NSColor(srgbRed: 0.78, green: 0.85, blue: 0.96, alpha: 0.34).cgColor,
+            NSColor(srgbRed: 0.78, green: 0.85, blue: 0.96, alpha: 0.0).cgColor
         ] as CFArray, locations: [0, 1]) {
             let iconY = (440 - 305) * s
-            ctx.drawRadialGradient(spot, startCenter: CGPoint(x: 170 * s, y: iconY), startRadius: 0, endCenter: CGPoint(x: 170 * s, y: iconY), endRadius: 96 * s, options: [])
-            ctx.drawRadialGradient(spot, startCenter: CGPoint(x: 490 * s, y: iconY), startRadius: 0, endCenter: CGPoint(x: 490 * s, y: iconY), endRadius: 96 * s, options: [])
+            ctx.drawRadialGradient(spot, startCenter: CGPoint(x: 170 * s, y: iconY), startRadius: 0, endCenter: CGPoint(x: 170 * s, y: iconY), endRadius: 105 * s, options: [])
+            ctx.drawRadialGradient(spot, startCenter: CGPoint(x: 490 * s, y: iconY), startRadius: 0, endCenter: CGPoint(x: 490 * s, y: iconY), endRadius: 105 * s, options: [])
         }
         // Centered crisp Heed emblem at top
         let markPx = Int(74 * s)
@@ -542,7 +545,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--dmg-bg"), i + 1 < CommandLine
         let centerP = NSMutableParagraphStyle(); centerP.alignment = .center
         let titleAttrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 20 * s, weight: .semibold),
-            .foregroundColor: NSColor(white: 0.96, alpha: 1),
+            .foregroundColor: NSColor(white: 0.98, alpha: 1),
             .paragraphStyle: centerP
         ]
         ("Double click Heed, then choose Move to Applications" as NSString).draw(
@@ -551,7 +554,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--dmg-bg"), i + 1 < CommandLine
         )
         let subAttrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 13.5 * s, weight: .regular),
-            .foregroundColor: NSColor(white: 0.68, alpha: 1),
+            .foregroundColor: NSColor(white: 0.86, alpha: 1),
             .paragraphStyle: centerP
         ]
         ("Or drag Heed onto Applications yourself." as NSString).draw(
@@ -563,7 +566,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--dmg-bg"), i + 1 < CommandLine
         let arrow = NSBezierPath()
         arrow.move(to: NSPoint(x: 274 * s, y: arrowY)); arrow.line(to: NSPoint(x: 386 * s, y: arrowY))
         arrow.move(to: NSPoint(x: 374 * s, y: arrowY + 10 * s)); arrow.line(to: NSPoint(x: 386 * s, y: arrowY)); arrow.line(to: NSPoint(x: 374 * s, y: arrowY - 10 * s))
-        NSColor(srgbRed: 0.56, green: 0.68, blue: 0.96, alpha: 0.72).setStroke()
+        NSColor(white: 0.95, alpha: 0.82).setStroke()
         arrow.lineWidth = 2.0 * s; arrow.lineCapStyle = .round; arrow.lineJoinStyle = .round; arrow.stroke()
         NSGraphicsContext.restoreGraphicsState()
         try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
@@ -848,9 +851,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             if fm.fileExists(atPath: destPath) { try fm.removeItem(atPath: destPath) }
             try fm.moveItem(atPath: tmpDest, toPath: destPath)
             let volPath = URL(fileURLWithPath: srcPath).deletingLastPathComponent().path
+            let pid = ProcessInfo.processInfo.processIdentifier
             let launcher = Process()
             launcher.executableURL = URL(fileURLWithPath: "/bin/sh")
-            launcher.arguments = ["-c", "sleep 0.4; open \"$0\"; sleep 0.6; hdiutil detach \"$1\" -quiet 2>/dev/null || true", destPath, volPath]
+            launcher.arguments = ["-c", "while kill -0 \"$2\" 2>/dev/null; do sleep 0.1; done; sleep 0.2; open \"$0\"; sleep 0.8; hdiutil detach \"$1\" -quiet 2>/dev/null || diskutil unmount \"$1\" >/dev/null 2>&1 || true", destPath, volPath, String(pid)]
             try? launcher.run()
             NSApp.terminate(nil)
             return true
