@@ -25,7 +25,7 @@
   &nbsp;·&nbsp;
   <a href="https://stillsentry.com/training/">Free Training</a>
   &nbsp;·&nbsp;
-  <a href="https://stillsentry.com/tools/">50 Offline Web Tools</a>
+  <a href="https://stillsentry.com/tools/">Offline Web Tools</a>
 </p>
 
 <p align="center">
@@ -83,7 +83,7 @@ Everything works completely on its own — **zero accounts, zero lock-in, zero t
 | Tool | What layer it covers | Cost &amp; license |
 | --- | --- | --- |
 | **[Heed](https://github.com/jakeantelis/heed-explain)** *(this repo)* | **Before you act:** spot pressure tactics, look-alike domains, risky files, and commands on-device before clicking, replying, paying, or running. | Free · MIT open source |
-| **[Free Training &amp; 57 Offline Browser Tools](https://stillsentry.com/training/)** | **Build the habit when calm:** 31 short scam-spotting lessons, 35 interactive swipe cards, 108 plain-English guides, and [57 zero-upload browser tools](https://stillsentry.com/tools/) for any Mac, PC, or phone. | Free · No account |
+| **[Free Training &amp; Offline Browser Tools](https://stillsentry.com/training/)** | **Build the habit when calm:** 31 short scam-spotting lessons, 35 interactive swipe cards, 108 plain-English guides, and [zero-upload browser tools](https://stillsentry.com/tools/). | Free · No account |
 | **[StillSentry for Mac](https://stillsentry.com/mac/)** | **Already on your Mac:** local visibility into which apps use your microphone, camera, or system audio right now, which apps have Screen Recording permission, AI/MCP exposure, and a sealed Linux VM Sandbox. | Free for personal use (Open Beta) |
 
 ---
