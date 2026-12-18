@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Heed — Pause. Look closer.",
   "short_name": "Heed",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Right-click any message or link to look closer on your own device. Plain-word clues, never verdicts. Zero uploads, zero tracking.",
   "permissions": ["contextMenus", "storage"],
   "content_security_policy": {
