@@ -793,6 +793,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         NotificationCenter.default.addObserver(forName: .heedClearNudge, object: nil, queue: .main) { [weak self] _ in self?.showNudge(false) }
         NotificationCenter.default.addObserver(forName: .heedAbout, object: nil, queue: .main) { [weak self] _ in self?.showAbout() }
         NotificationCenter.default.addObserver(forName: .heedPopOut, object: nil, queue: .main) { [weak self] _ in self?.showWindow() }
+        NSWindow.allowsAutomaticWindowTabbing = false // no tabs: Settings and About must stay their own windows
         Self.buildMenu()
         registerHotKey()
         NotificationCenter.default.addObserver(forName: .heedWillCapture, object: nil, queue: .main) { [weak self] _ in

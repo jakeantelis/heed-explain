@@ -10,7 +10,7 @@ struct AboutView: View {
         guard let url = Bundle.main.url(forResource: "engine", withExtension: "js"), let js = try? String(contentsOf: url, encoding: .utf8),
               let r = js.range(of: key) else { return "" }
         let date = String(js[r.upperBound...].prefix(10))
-        return date.count == 10 ? "Built-in lists dated " + date + ". They update when Heed does." : ""
+        return date.count == 10 ? "Domain list dated " + date + ". They update when Heed does." : ""
     }()
     private var dataNote: String { Self.dataNoteText }
     private static func bundledNoticesText() -> String {

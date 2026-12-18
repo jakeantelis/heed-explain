@@ -339,3 +339,10 @@ console.log('PASS: after-help for people who already clicked, paid or shared som
   }
   console.log('PASS: genuine regional and notification sites of known names are not flagged');
 }
+
+// A scammer-registered amazon.<odd tld> must not pass as Amazon; only the listed real Amazon sites do.
+{
+  const r = require('../src/runner.js').run('Amazon: your account is locked, sign in at https://amazon.xyz/login now');
+  assert.match(JSON.stringify(r), /not a website Heed knows/, 'amazon.xyz must be flagged');
+  console.log('PASS: an odd amazon.* domain is still flagged');
+}
