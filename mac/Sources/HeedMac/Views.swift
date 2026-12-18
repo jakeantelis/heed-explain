@@ -219,7 +219,7 @@ struct ContentView: View {
                 }
                 .padding(.top, 2)
                 HStack {
-                    Text("Clues, never a verdict · 100% on this Mac.").font(.system(size: 11)).foregroundColor(Look.muted)
+                    Text("Clues, never a verdict · On this Mac by default.").font(.system(size: 11)).foregroundColor(Look.muted)
                     Spacer()
                     Button("Back") { model.showHelp = false }.buttonStyle(HeedButton(compact: true)).keyboardShortcut(.escape, modifiers: [])
                 }
@@ -764,7 +764,7 @@ struct ContentView: View {
                             .frame(maxWidth: 380)
 
                         HStack(spacing: 8) {
-                            Text("100% on this Mac")
+                            Text("On this Mac by default")
                             Text("·").foregroundColor(Look.muted.opacity(0.5))
                             Text("Clues, not verdicts")
                             Text("·").foregroundColor(Look.muted.opacity(0.5))
@@ -804,7 +804,7 @@ struct ContentView: View {
                             }
                             if SpeechEngine.supportsOnDevice {
                                 groupDivider
-                                setupRow("mic", "Listen live", "Hear a call or voicemail on speaker — stays 100% on this Mac.", ok: model.micOK, action: Access.microphoneAsked ? "Open Settings" : "Turn on") {
+                                setupRow("mic", "Listen live", "Hear a call or voicemail on speaker — stays on this Mac.", ok: model.micOK, action: Access.microphoneAsked ? "Open Settings" : "Turn on") {
                                     if Access.microphoneAsked { Access.openMicrophoneSettings() }
                                     else { AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { self.model.refreshAccess() } } }
                                 }
@@ -904,7 +904,7 @@ struct ContentView: View {
                 }
                 .pickerStyle(.segmented).labelsHidden()
             } else {
-                Text("Heed works without any of these. Turn on only what you want. Everything stays on this Mac.")
+                Text("Heed works without any of these. Turn on only what you want. Checks stay on this Mac unless you switch on a link or registration lookup.")
                     .font(.system(size: 12.5)).foregroundColor(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
             MoreBelow {
@@ -1045,7 +1045,7 @@ struct ContentView: View {
             .frame(maxHeight: .infinity)
             Rectangle().fill(Look.line).frame(height: 1)
             HStack {
-                Text("Everything stays on this Mac.").font(.system(size: 11.5)).foregroundColor(Look.muted)
+                Text("Checks stay on this Mac unless you switch on a lookup.").font(.system(size: 11.5)).foregroundColor(Look.muted)
                 Spacer()
                 Button(settingsOnly ? "Done" : "Continue to Heed") {
                     UserDefaults.standard.set(true, forKey: "heed-setup-seen")

@@ -5,18 +5,18 @@
   // Well-known names that messages pretend to come from, and the websites each one really uses. If a message sounds like it is from one
   // of them but its link goes somewhere else, Heed says so. The list is short on purpose: only names that are hard to mix up with ordinary words.
   const BRANDS = [
-    ['USPS', /\busps\b|postal service/i, ['usps.com', 'usps.gov']], ['Amazon', /\bamazon\b|\bamzn\b/i, ['amazon.com', 'amzn.com', 'amzn.to', 'amazon.co.uk', 'amazon.ca', 'amazon.de', 'amazon.in']],
+    ['USPS', /\busps\b|postal service/i, ['usps.com', 'usps.gov']], ['Amazon', /\bamazon\b|\bamzn\b/i, ['amazon.com', 'amzn.com', 'amzn.to', 'amazon.co.uk', 'amazon.ca', 'amazon.de', 'amazon.in', 'amazon.fr', 'amazon.es', 'amazon.it', 'amazon.nl', 'amazon.com.au', 'amazon.co.jp', 'amazon.com.mx', 'amazon.com.br', 'a.co', 'amazon.se', 'amazon.sg', 'amazon.pl']],
     ['Netflix', /\bnetflix\b/i, ['netflix.com']], ['PayPal', /\bpaypal\b/i, ['paypal.com', 'paypal.me']], ['Venmo', /\bvenmo\b/i, ['venmo.com', 'paypal.com']],
-    ['Apple', /\bapple (id|support|pay|account|icloud)\b|\bicloud\b/i, ['apple.com', 'icloud.com']], ['Microsoft', /\bmicrosoft\b|\boutlook\b/i, ['microsoft.com', 'live.com', 'outlook.com', 'office.com', 'microsoftonline.com']],
+    ['Apple', /\bapple (id|support|pay|account|icloud)\b|\bicloud\b/i, ['apple.com', 'icloud.com', 'apple.co', 'itunes.com', 'me.com']], ['Microsoft', /\bmicrosoft\b|\boutlook\b/i, ['microsoft.com', 'live.com', 'outlook.com', 'office.com', 'microsoftonline.com', 'hotmail.com', 'microsoft365.com', 'xbox.com', 'skype.com']],
     ['Google', /\bgoogle\b|\bgmail\b/i, ['google.com', 'gmail.com', 'g.co', 'goo.gl']], ['Wells Fargo', /\bwells ?fargo\b|\bwf fraud\b/i, ['wellsfargo.com']],
-    ['Chase', /\bchase (bank|card|alert|fraud|online)\b|\bchase:/i, ['chase.com']], ['Bank of America', /\bbank of america\b|\bbofa\b/i, ['bankofamerica.com', 'bofa.com']],
+    ['Chase', /\bchase (bank|card|alert|fraud|online)\b|\bchase:/i, ['chase.com', 'jpmorganchase.com']], ['Bank of America', /\bbank of america\b|\bbofa\b/i, ['bankofamerica.com', 'bofa.com']],
     ['Capital One', /\bcapital ?one\b/i, ['capitalone.com']], ['U.S. Bank', /\bu\.?s\.? bank\b/i, ['usbank.com']], ['Navy Federal', /\bnavy ?federal\b/i, ['navyfederal.org']],
-    ['American Express', /\bamerican express\b|\bamex\b/i, ['americanexpress.com', 'amex.com']], ['Citi', /\bcitibank\b|\bciti (bank|card|alert)\b/i, ['citi.com', 'citibank.com']],
+    ['American Express', /\bamerican express\b|\bamex\b/i, ['americanexpress.com', 'amex.com']], ['Citi', /\bcitibank\b|\bciti (bank|card|alert)\b/i, ['citi.com', 'citibank.com', 'citicards.com']],
     ['FedEx', /\bfedex\b/i, ['fedex.com']], ['UPS', /\bups (package|parcel|delivery)\b|\bunited parcel\b/i, ['ups.com']], ['DHL', /\bdhl\b/i, ['dhl.com']],
-    ['the IRS', /\birs\b|\binternal revenue\b/i, ['irs.gov']], ['Social Security', /\bsocial security\b|\bssa\b/i, ['ssa.gov']], ['Medicare', /\bmedicare\b/i, ['medicare.gov', 'cms.gov']],
-    ['Comcast', /\bcomcast\b|\bxfinity\b/i, ['comcast.com', 'xfinity.com']], ['AT&T', /\bat&t\b/i, ['att.com']], ['Verizon', /\bverizon\b/i, ['verizon.com']], ['T-Mobile', /\bt-?mobile\b/i, ['t-mobile.com']],
+    ['the IRS', /\birs\b|\binternal revenue\b/i, ['irs.gov']], ['Social Security', /\bsocial security\b|\bssa\b/i, ['ssa.gov']], ['Medicare', /\bmedicare\b/i, ['medicare.gov', 'cms.gov', 'mymedicare.gov']],
+    ['Comcast', /\bcomcast\b|\bxfinity\b/i, ['comcast.com', 'xfinity.com', 'comcast.net']], ['AT&T', /\bat&t\b/i, ['att.com', 'att.net']], ['Verizon', /\bverizon\b/i, ['verizon.com', 'verizonwireless.com']], ['T-Mobile', /\bt-?mobile\b/i, ['t-mobile.com']],
     ['Walmart', /\bwalmart\b/i, ['walmart.com']], ['Costco', /\bcostco\b/i, ['costco.com']], ['Home Depot', /\bhome ?depot\b/i, ['homedepot.com']], ['Coinbase', /\bcoinbase\b/i, ['coinbase.com']],
-    ['Instagram', /\binstagram\b/i, ['instagram.com']], ['Facebook', /\bfacebook\b/i, ['facebook.com', 'fb.com', 'meta.com']], ['Snapchat', /\bsnapchat\b/i, ['snapchat.com']], ['Cash App', /\bcash ?app\b/i, ['cash.app', 'square.com']],
+    ['Instagram', /\binstagram\b/i, ['instagram.com', 'instagr.am']], ['Facebook', /\bfacebook\b/i, ['facebook.com', 'fb.com', 'meta.com', 'fb.me', 'facebookmail.com']], ['Snapchat', /\bsnapchat\b/i, ['snapchat.com', 'snap.com']], ['Cash App', /\bcash ?app\b/i, ['cash.app', 'square.com', 'squareup.com']],
   ];
   const nameOnly = t => t.replace(/(?:https?:\/\/|www\.)\S+|\b[a-z0-9.-]+\.(?:com|net|org|co|io|info|xyz|top|app|link|site|me|gov|us)\b\S*/gi, ' ');
 
@@ -281,7 +281,7 @@
           const inHost = !shortener && (re.test(targetHost.replace(/[-.]/g, ' ')) || re.test(targetHost.replace(/\./g, '')));
           const inPath = !shortener && re.test(pathWords) && /\b(login|signin|sign|verify|verification|account|billing|payment|pay|redelivery|update|confirm|unlock|support|security|wallet|refund|claim|password)\b/i.test(pathWords);
           if (!inName && !inHost && !inPath) continue;
-          if (sites.some(d => targetSite === d || targetSite.endsWith('.' + d)) || (name === 'Amazon' && /^amazon\.[a-z.]+$/.test(targetSite))) break;
+          if (sites.some(d => targetSite === d || targetSite.endsWith('.' + d))) break;
           l.notes.unshift('The message sounds like it is from ' + name + ', but this link goes to ' + targetSite + ', which is not a website Heed knows ' + name + ' uses. To reach ' + name + ', type its own address yourself.');
           l.flagged = true; break;
         }
