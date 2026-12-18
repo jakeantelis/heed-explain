@@ -7,7 +7,7 @@
   {
    "id": "whisper-base-en",
    "name": "Better voice-to-words (English)",
-   "what": "A larger speech model that writes down voice notes and recordings more accurately than the one built into the page. In our test it caught about 90% of scam-related words on phone-quality clips, against 84% for the built-in one. It is slower.",
+   "what": "A larger speech model that writes down voice notes and recordings more accurately than the one built into the page. It is slower. It is meant to be more accurate than the built-in one, but we have not published a measured comparison.",
    "kind": "speech-model",
    "modelDir": "whisper-base.en",
    "bytes": 80553222,
