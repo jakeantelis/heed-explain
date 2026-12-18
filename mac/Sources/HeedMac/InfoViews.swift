@@ -4,6 +4,15 @@ import SwiftUI
 struct AboutView: View {
     @State private var showNotices = false
     private var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
+    /// How old the built-in lists are, read once from the lists themselves. They only change when Heed itself is updated.
+    private static let dataNoteText: String = {
+        let key = "Public Suffix List data, version "
+        guard let url = Bundle.main.url(forResource: "engine", withExtension: "js"), let js = try? String(contentsOf: url, encoding: .utf8),
+              let r = js.range(of: key) else { return "" }
+        let date = String(js[r.upperBound...].prefix(10))
+        return date.count == 10 ? "Built-in lists dated " + date + ". They update when Heed does." : ""
+    }()
+    private var dataNote: String { Self.dataNoteText }
     private static func bundledNoticesText() -> String {
         var parts: [String] = []
         if let u = Bundle.main.url(forResource: "LICENSE", withExtension: "txt"),
@@ -25,7 +34,8 @@ struct AboutView: View {
             Text("Heed").font(.system(size: 26, weight: .semibold))
             Text("Pause. Look closer — by StillSentry").font(.system(size: 13)).foregroundColor(Look.muted)
             Text("Version " + version).font(.system(size: 11)).foregroundColor(Look.muted.opacity(0.85))
-            Text("Heed points out what to notice in messages, links, pictures, files and calls. It gives clues, not a verdict, and everything stays on this Mac.")
+            if !dataNote.isEmpty { Text(dataNote).font(.system(size: 10.5)).foregroundColor(Look.muted.opacity(0.7)) }
+            Text("Heed points out what to notice in messages, links, pictures, files and calls. It gives clues, not a verdict, and what you check stays on this Mac unless you switch on an online lookup.")
                 .font(.system(size: 12.5)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             Text("Local Mac guard & free scam-spotting training.")
                 .font(.system(size: 11.5)).foregroundColor(Look.muted).multilineTextAlignment(.center).padding(.top, 4)
@@ -110,7 +120,7 @@ struct WhyView: View {
             Text("What it’s for").font(.system(size: 13, weight: .semibold))
             para("• Before you click, pay, reply or share a code\n• Learning how the common tricks work\n• Helping someone you care about practice")
             Text("What it isn’t").font(.system(size: 13, weight: .semibold))
-            para("A judge. It never says something is real or fake, and everything stays on this Mac.")
+            para("A judge. It never says something is real or fake, and what you check stays on this Mac unless you switch on an online lookup.")
             Text("People who care about you won’t mind that you checked.").font(.system(size: 12.5, weight: .semibold)).foregroundColor(Look.accent).fixedSize(horizontal: false, vertical: true)
         }
         .padding(18).frame(width: 320, alignment: .leading)

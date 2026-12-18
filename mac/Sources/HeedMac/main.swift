@@ -827,6 +827,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             NSApp.terminate(nil); return
         }
         #endif
+        // `--window-report file` opens the real window, tries every window control, writes what happened and quits.
+        if let i = CommandLine.arguments.firstIndex(of: "--window-report"), i + 1 < CommandLine.arguments.count {
+            runWindowReport(to: CommandLine.arguments[i + 1]); return
+        }
         let setupSeen = UserDefaults.standard.bool(forKey: "heed-setup-seen")
         let quietLaunch = CommandLine.arguments.contains("--background") || (setupSeen && model.startQuietly)
         if !quietLaunch && offerMoveToApplicationsIfOnDiskImage() { return }
@@ -919,6 +923,67 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         present(settingsWindow)
     }
 
+    /// Opens the main window and tries the controls people use, so a window that quietly lost full screen, zoom or minimize shows up in a test.
+    private func runWindowReport(to path: String) {
+        var out: [String] = []
+        func note(_ t: String) { out.append(t) }
+        func menuState() {
+            NSApp.mainMenu?.update()
+            for top in NSApp.mainMenu?.items ?? [] {
+                for it in top.submenu?.items ?? [] where ["Enter Full Screen", "Exit Full Screen", "Zoom", "Minimize", "Close Window", "Tile Window to Left of Screen", "Tile Window to Right of Screen"].contains(it.title) || it.title.contains("Full Screen") {
+                    note("menu \(top.title) > \(it.title): enabled=\(it.isEnabled)")
+                }
+            }
+        }
+        func finish() { try? out.joined(separator: "\n").appending("\n").write(toFile: path, atomically: true, encoding: .utf8); NSApp.terminate(nil) }
+        showWindow()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            guard let w = self.window else { note("no window"); finish(); return }
+            note("collectionBehavior=\(w.collectionBehavior.rawValue) fullScreenPrimary=\(w.collectionBehavior.contains(.fullScreenPrimary)) fullScreenAuxiliary=\(w.collectionBehavior.contains(.fullScreenAuxiliary)) fullScreenNone=\(w.collectionBehavior.contains(.fullScreenNone)) fullScreenAllowsTiling=\(w.collectionBehavior.contains(.fullScreenAllowsTiling))")
+            note("key=\(w.isKeyWindow) visible=\(w.isVisible) resizable=\(w.styleMask.contains(.resizable)) activationPolicy=\(NSApp.activationPolicy().rawValue)")
+            for (name, b) in [("close", NSWindow.ButtonType.closeButton), ("minimize", .miniaturizeButton), ("green", .zoomButton)] {
+                note("button \(name): enabled=\(w.standardWindowButton(b)?.isEnabled ?? false)")
+            }
+            menuState()
+            let startFrame = w.frame
+            w.zoom(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                note("zoom: frame changed=\(w.frame != startFrame) isZoomed=\(w.isZoomed)")
+                w.zoom(nil)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    w.toggleFullScreen(nil)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                        note("fullscreen entered=\(w.styleMask.contains(.fullScreen))")
+                        menuState()
+                        w.toggleFullScreen(nil)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                            note("fullscreen left=\(!w.styleMask.contains(.fullScreen))")
+                            w.miniaturize(nil)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                                note("minimize: miniaturized=\(w.isMiniaturized)")
+                                _ = self.applicationShouldHandleReopen(NSApp, hasVisibleWindows: false)
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                                    note("reopen after minimize: miniaturized=\(w.isMiniaturized) visible=\(w.isVisible)")
+                                    w.performClose(nil)
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                        note("close: visible=\(w.isVisible) policy=\(NSApp.activationPolicy().rawValue)")
+                                        _ = self.applicationShouldHandleReopen(NSApp, hasVisibleWindows: false)
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                                            let w2 = self.window
+                                            note("reopen after close: visible=\(w2?.isVisible ?? false) sameWindow=\(w2 === w) collectionBehavior=\(w2?.collectionBehavior.rawValue ?? 0)")
+                                            menuState()
+                                            finish()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// Opening Heed again while it is already running brings its window back.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         showWindow(); return true
@@ -981,6 +1046,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             w.appearance = NSAppearance(named: .darkAqua)
             w.backgroundColor = Self.windowBG
             w.isReleasedWhenClosed = false
+            // Say it outright: left at the default, the green button and View > Enter Full Screen can come up greyed out.
+            w.collectionBehavior = [.fullScreenPrimary, .fullScreenAllowsTiling]
             w.contentMinSize = NSSize(width: 440, height: 560)
             w.setContentSize(NSSize(width: 500, height: 640))
             if !w.setFrameUsingName("HeedMainWindow") || !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(w.frame) }) { w.center() }
@@ -1139,7 +1206,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                      ("-", #selector(AppDelegate.showAbout), ""), ("Who Can See or Hear This Mac?", #selector(AppDelegate.openPrivacy), ""), ("Close Window", #selector(NSWindow.performClose(_:)), "w")])
         add("Edit", [("Undo", Selector(("undo:")), "z"), ("Redo", Selector(("redo:")), "Z"), ("Cut", #selector(NSText.cut(_:)), "x"),
                      ("Copy", #selector(NSText.copy(_:)), "c"), ("Paste", #selector(AppDelegate.smartPaste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")])
+        add("View", [("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f")])
+        if let fs = main.items.last?.submenu?.items.first { fs.keyEquivalentModifierMask = [.command, .control] }
         add("Window", [("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"), ("Zoom", #selector(NSWindow.performZoom(_:)), "")])
+        NSApp.windowsMenu = main.items.last?.submenu
         add("Help", [("Learn the Tricks", #selector(AppDelegate.openLearn), ""), ("Free Training", #selector(AppDelegate.openTraining), ""), ("Free Web Tools", #selector(AppDelegate.openTools), "")])
         NSApp.mainMenu = main
     }

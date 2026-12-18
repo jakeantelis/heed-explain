@@ -328,3 +328,14 @@ console.log('PASS: after-help for people who already clicked, paid or shared som
   assert.ok(!(wrappedRun.blocks[0].body || '').startsWith('The website is really google.com.'), 'wrapped redirect block must not contradict itself with google.com as the real website');
   console.log('PASS: zero-width word splitting, fullwidth/math-bold evasion, and defanged URL inspection');
 }
+
+// Genuine regional and notification sites of well-known names must not be called "not a website Heed knows" (a false alarm).
+{
+  const runnerB = require('../src/runner.js');
+  for (const t of ['Your Amazon order has shipped: https://www.amazon.fr/gp/css/order-details', 'Amazon: track it at https://www.amazon.com.au/gp/your-account/order-history',
+                   'Facebook: you have a new notification https://www.facebook.com/notifications and https://fb.me/abc', 'Facebook sent you a message: https://facebookmail.com/x']) {
+    const r = runnerB.run(t); const all = JSON.stringify(r);
+    assert.doesNotMatch(all, /not a website Heed knows/, 'false alarm on genuine regional or notification site: ' + t);
+  }
+  console.log('PASS: genuine regional and notification sites of known names are not flagged');
+}
