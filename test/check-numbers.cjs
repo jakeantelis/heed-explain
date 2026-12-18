@@ -60,3 +60,4 @@ assert.ok(!/\bis (a |an )?(scam|fake|fraud|genuine|safe)\b/i.test(all([j, r, goo
   assert.equal(D('+1 800 555 0199').flagged, false);                                          // toll-free alone is not flagged
   assert.doesNotMatch(words('+1 800 555 0199') + words('+44 9061 234567'), /\b(is a scam|fake|safe)\b/i); }
 console.log('PASS: phone numbers and email details described in plain words, no verdicts, junk survived');
+assert.equal(checkNumber('+1 658 555 0100').numbers[0].flagged, true); // Jamaica's second area code
