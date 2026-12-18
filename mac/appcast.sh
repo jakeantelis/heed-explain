@@ -15,5 +15,7 @@ DMG=$(ls -t dist/Heed-*.dmg 2>/dev/null | head -1)
 rm -rf dist/update; mkdir -p dist/update; cp "$DMG" dist/update/
 if [ -n "$HEED_KEY_FILE" ]; then "$TOOL" --ed-key-file "$HEED_KEY_FILE" --download-url-prefix "$URL" dist/update
 else "$TOOL" --account heed --download-url-prefix "$URL" dist/update; fi
-grep -q 'sparkle:edSignature' dist/update/appcast.xml || { echo "The feed has no signature. Do not upload it."; exit 1; }
-echo "Ready in mac/dist/update/: upload both files to $URL"
+FEED=$(ls dist/update/*.xml 2>/dev/null | head -1)
+[ -n "$FEED" ] || { echo "No feed file was written."; exit 1; }
+grep -q 'sparkle:edSignature' "$FEED" || { echo "The feed has no signature. Do not upload it."; exit 1; }
+echo "Ready in mac/dist/update/: the feed ($(basename "$FEED")) goes where the app looks for it; the DMG goes to $URL"
