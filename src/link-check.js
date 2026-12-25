@@ -81,12 +81,36 @@
     return '';
   }
 
+  // Real pages whose job is signing in some other device. A code sent by someone else and typed there signs that person in.
+  const DEVICE_PAGES = /^(?:aka\.ms\/devicelogin|(?:www\.)?microsoft\.com\/(?:devicelogin|link)|login\.microsoftonline\.com\/(?:[^/]+\/)?oauth2\/deviceauth|login\.microsoft\.com\/device|(?:www\.)?google\.com\/device|(?:www\.)?github\.com\/login\/device)\/?(?:[?#]|$)/i;
+
+  // A link that opens Script Editor with a script already typed in. Explain the script, and never run it.
+  function scriptEditorNotes(text) {
+    const notes = ['This link opens Script Editor on a Mac with a script already filled in. If you press Run, the script can do things on your Mac. A web page or message that asks you to run one is worth stopping on.'];
+    const given = /[?&]script=([^&]*)/i.exec(text);
+    if (!given) return notes;
+    let script;
+    try { script = decodeURIComponent(given[1].replace(/\+/g, ' ')); } catch (e) { return notes.concat('Heed could not read the script inside it.'); }
+    // Written by someone else: strip control and direction characters, quote it, and say when it is cut.
+    const shown = script.replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]+/g, ' ').replace(/\s+/g, ' ').trim();
+    notes.push('The script inside, written by whoever made the link (don’t trust what it says about itself)' + (shown.length > 200 ? ', only the start is shown' : '') + ': “' + clip(shown, 200) + '”');
+    const Paste = root.PasteCheck || (typeof require === 'function' ? require('./paste-check.js') : null);
+    const shell = /do shell script\s+"((?:\\.|[^"\\])*)"/i.exec(script);
+    if (shell && Paste) for (const w of Paste.explain(shell[1].replace(/\\(.)/g, '$1')).warnings) notes.push(w);
+    return notes;
+  }
+
   function checkOne(raw, depth) {
     const d = depth || 0;
     const text = refang(trimEnd(raw));
     const item = { text: clip(text, 160), raw: text, host: '', site: '', path: '', notes: [], flagged: false };
     const lower = text.toLowerCase();
     const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(text);
+    if (scheme && /^applescript$/i.test(scheme[1])) {
+      item.notes.push(...scriptEditorNotes(text));
+      item.flagged = true;
+      return item;
+    }
     if (scheme && !/^https?$/i.test(scheme[1])) {
       item.notes.push('This is not a normal web address. The start (“' + scheme[1].toLowerCase() + ':”) tells the browser to do something else, so it is not simply a page to visit.');
       item.flagged = true;
@@ -138,6 +162,10 @@
       }
     }
     if (item.site !== host && !item.lookalike && !SHORTENERS.has(host) && !numeric && !tunnel && !freeHost) item.notes.push('The website really belongs to ' + item.site + '. Everything in front of that is just a name its owner picked, and it can say anything, even the name of a company you know.');
+    if (DEVICE_PAGES.test(host + pathname)) {
+      item.notes.push('This is a real page for signing in another device. If someone else sent you a code to type here, typing it can sign them in to your account. Only use a code shown on your own device in front of you.');
+      item.devicePage = true;
+    }
     if (host === 'wa.me' || host === 't.me' || (host === 'api.whatsapp.com' && /^\/send\b/i.test(url.pathname || ''))) {
       item.notes.push('This link opens a direct chat in WhatsApp or Telegram. Scammers often try to move conversations onto private messaging apps away from the original site.');
     }
@@ -164,6 +192,7 @@
       if (!(Psl.isTld(host.split('.').pop()) || RESERVED.has(host.split('.').pop()))) continue;
       found.push({ text: t, start: m.index, end: m.index + t.length });
     }
+    for (const m of text.matchAll(/\bapplescript:[^\s"'<>]+/gi)) if (!found.some(f => m.index < f.end && m.index + m[0].length > f.start)) found.push({ text: trimEnd(m[0]), start: m.index, end: m.index + trimEnd(m[0]).length });
     found.sort((a, b) => a.start - b.start);
     return found;
   }

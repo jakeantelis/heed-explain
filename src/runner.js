@@ -15,7 +15,7 @@
     if (Headers.looksLikeHeaders(t)) return 'headers';
     const digits = (t.match(/\d/g) || []).length;
     if (/^\+?[\d\s().\-]{7,24}$/.test(t) && digits >= 7 && digits <= 15) return 'number';
-    if (/^(?:hxxps?:\/\/|https?:\/\/|www\.)\S+$/i.test(t)) return 'link';
+    if (/^(?:hxxps?:\/\/|https?:\/\/|www\.|applescript:)\S+$/i.test(t)) return 'link';
     if (/^\s*(sudo\s+)?(curl|wget|bash|sh|zsh|brew|npm|npx|pip3?|git|echo|eval|python3?|osascript|xattr|chmod|rm|sed|cat|ls|cd|tar|unzip)\b/.test(t) && /[|;&$`]|\s-{1,2}\w/.test(t)) return 'command';
     return 'message';
   }
@@ -36,7 +36,7 @@
       for (const num of flaggedNums) blocks.push({ title: 'The number ' + num.text, body: num.notes.join(' ') });
       const generalFlags = found.general.filter(g => !g.startsWith('Only the first '));
       const n = found.matches.length + found.links.filter(l => l.flagged).length + flaggedNums.length + generalFlags.length;
-      if (Guide && (n >= 2 || found.matches.some(m => ['money', 'newbank', 'sendback', 'code', 'deposit', 'fee'].includes(m.id)))) blocks.push({ title: Guide.PAUSE.title, body: Guide.PAUSE.steps.join(' ') });
+      if (Guide && (n >= 2 || found.links.some(l => l.devicePage) || found.matches.some(m => ['handoff', 'wallet', 'money', 'newbank', 'sendback', 'code', 'deposit', 'fee'].includes(m.id)))) blocks.push({ title: Guide.PAUSE.title, body: Guide.PAUSE.steps.join(' ') });
       headline = n ? (n === 1 ? 'One thing worth a second look' : n + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s genuine.';
       if (!blocks.length) { // nothing to point at: say what would help, never that it is fine
         const words = text.trim().split(/\s+/).length;

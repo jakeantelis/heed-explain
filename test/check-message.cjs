@@ -16,6 +16,8 @@ for (const t of ['See you at lunch tomorrow.', 'Hey Sam, long time no speak!', '
 
 // Every category flags a scam-shaped message.
 const scams = [
+  ['handoff', 'Withdraw cash and hand it to our courier today.'],
+  ['wallet', 'Add this card to your Apple Wallet to finish verification.'],
   ['hurry', 'Your payment is due. Act now or lose your discount. Final notice.'],
   ['secret', 'Please do not tell anyone about this, keep it between us.'],
   ['pay', 'To fix this, buy gift cards and send the numbers.'],
