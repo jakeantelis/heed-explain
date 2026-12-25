@@ -46,10 +46,10 @@ Each category has a plain label, a short original note and a Learn topic on stil
 | A threat to cut something off | Threats to shut off power, benefits or service are used to rush you into paying. Contact the company using a number you already have. | `attack-phishing` |
 | Scan this code | A QR code hides the address it opens. Be careful with codes that ask you to verify, pay or sign in. | `web-qr` |
 | An attachment you didn’t expect | Don’t open attachments you were not expecting, even if they look like a bill or a document. | `attack-malware` |
-| Handing cash, gold or a card to someone | Someone coming to collect cash, gold or your bank card is a known trick. Banks and police don’t ask for this. | `attack-fake-support` |
+| Handing cash, gold or a card to someone | Someone coming to collect cash, gold or your bank card is a known trick. Your bank or the police would not normally ask for this. | `attack-fake-support` |
 | Adding a card to a phone wallet | A message asking you to add a card to a phone wallet can be a way to move your money. Open your bank’s own app instead. | `attack-smishing` |
 
-Links also get two extra explanations: real pages for signing in another device (a code someone else sent you can sign them in), and `applescript:` links, where the script inside is shown and any `do shell script` command is explained. Nothing is run.
+Links also get two extra explanations: pages for signing in another device (a code someone else sent you can sign them in), and `applescript:` links, where the script inside is shown and any `do shell script` command is explained. Nothing is run.
 
 ## Tests
 - Fictional messages only (reserved example domains, documentation phone and IP ranges).

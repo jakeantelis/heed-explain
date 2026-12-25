@@ -103,6 +103,17 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
   assert.doesNotMatch(shown, /[\u061c\u3164\u{e0041}]|http:\/\//u);
 
   const scams = [
+    'Our courier will come at 3pm, do not give the cash to anyone else.',
+    'Do not send the cash by post as our courier will collect the money tonight.',
+    'A courier will come\nto collect your cash today.',
+    'Our officer will collect the cash and give you a receipt on delivery.',
+    'Do not send it by bank transfer - withdraw the cash and hand it to our courier.',
+    'Go to microsoft.com/devicelogin and enter the code below:\nHJKQPRSTX',
+    'Fraudsters are trying to get your money, so withdraw the cash and hand it to our courier today.',
+    'Don’t give anyone your PIN, just withdraw cash and hand it to our courier.',
+    'To stop scammers getting your card, add this card to your Apple Wallet.',
+    'Go to microsoft.com/devicelogin and enter code BQ7XK2LM, not the code shown on your screen.',
+    'Do not tell the bank, withdraw the money and our agent will collect it.',
     'If you don’t want to be arrested withdraw the cash and give it to our agent who will collect it.',
     'Do not worry and give it to our agent.',
     'Fraud alert: withdraw cash and hand it to our courier today.',
@@ -117,6 +128,15 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
   ];
   assert.deepEqual(scams.filter(t => !flagged(t)), [], 'missed after review');
   const calm = [
+    'We will never ask customers to hand cash to a courier.',
+    'A real police officer will never come to collect your card.',
+    'We will never ask you to add your card to Apple Pay to verify your account.',
+    'Nunca le pediremos que retire efectivo y entréguelo al mensajero.',
+    'Heben Sie niemals Bargeld ab und übergeben Sie es einem Kurier.',
+    'Nous n’envoyons jamais de coursier récupérer votre carte.',
+    'I’ll withdraw the cash tomorrow and give it to the letting agent for the deposit.',
+    'Your gold coins have shipped. The courier will collect a signature.',
+    'Season 2025-2026 setup: visit google.com/device on your new tablet.',
     'Fraud warning: criminals ask you to withdraw cash and hand it to a courier.',
     'News: Pensioner loses £20,000 after being told to withdraw cash and give it to a courier.',
     'Nunca retire efectivo y lo entregue a un mensajero.',
