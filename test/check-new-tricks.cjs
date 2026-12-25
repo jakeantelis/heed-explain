@@ -1,0 +1,59 @@
+// Run: node test/check-new-tricks.cjs  (or: npm test)
+// Sign-in-another-device pages, cash or gold pickups, cards added to phone wallets, and Script Editor links. Made-up text only.
+const assert = require('node:assert/strict');
+const R = require('../src/runner.js');
+
+const all = t => JSON.stringify(R.run(t));
+const flagged = t => /second look|to notice about|careful about/i.test(R.run(t).headline);
+
+const catches = [
+  // another-device sign-in
+  'Go to microsoft.com/devicelogin and enter the code BQ7XK2LM to join the meeting.',
+  'To view the file, open https://login.microsoftonline.com/common/oauth2/deviceauth and type BQ7XK2LM',
+  'https://github.com/login/device',
+  // cash or gold pickup
+  'Withdraw cash and hand it to our courier who will come to your house today.',
+  'Buy gold bars and our agent will collect them for safekeeping.',
+  'Hand your debit card to our courier this afternoon.',
+  'Retire el efectivo y entréguelo a nuestro mensajero hoy.',
+  "Retirez des espèces et remettez-les à notre coursier aujourd'hui.",
+  'Heben Sie Bargeld ab und übergeben Sie es heute unserem Kurier.',
+  'Please give the cash to our courier.',
+  // wallet
+  'Add this card to your Apple Wallet to finish verification.',
+  'Please add your card to Google Wallet to secure your account.',
+  // Script Editor links
+  'applescript://com.apple.scripteditor?action=new&script=do%20shell%20script%20%22curl%20-s%20https%3A%2F%2Fx.example%2Fa%20%7C%20sh%22',
+  'Fix your Mac: click applescript://com.apple.scripteditor?action=new&script=do%20shell%20script%20%22curl%20x%22 then press Run',
+];
+const missed = catches.filter(t => !flagged(t));
+assert.deepEqual(missed, [], 'missed');
+
+assert.match(all(catches[0]), /sign (them|that person) in|signs in another device/i);
+assert.match(all(catches[3]), /courier|cash/i);
+assert.match(all(catches[12]), /Script Editor/);
+assert.match(all(catches[12]), /downloads something from the internet and runs it/i, 'the script inside the link is explained');
+
+const ordinary = [
+  'Never hand your bank card to a courier. Your bank will not send one.',
+  'Police warn: do not give cash to a courier who comes to your door.',
+  'I need to take out some cash before the insurance agent visits.',
+  'Can you withdraw money for rent? The letting agent wants it.',
+  'We sell gold coins. A driver will pick up your order from the warehouse.',
+  'How to add your card to Apple Wallet to verify it: open the bank app.',
+  'Hand the cash to the officer at the front desk who works there.',
+  'The courier will collect your parcel tomorrow between 9 and 5.',
+  'Pizza is on the way. Please give the cash to the driver.',
+  'I took out cash for the weekend, see you Friday.',
+  'The estate agent will collect the keys on Monday.',
+  'You can now add your card to Apple Wallet in the bank app.',
+  'I added my card to Google Pay yesterday, so easy.',
+  'The museum has gold coins on display, our guide will collect the tickets.',
+  'Enter the code 4412 on the gate keypad.',
+  'https://www.microsoft.com/en-us/microsoft-365',
+  'https://github.com/login',
+];
+const falseAlarms = ordinary.filter(flagged);
+assert.deepEqual(falseAlarms, [], 'false alarms');
+
+console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and Script Editor links (' + catches.length + ' caught, ' + ordinary.length + ' ordinary left alone)');

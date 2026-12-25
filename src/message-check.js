@@ -39,6 +39,12 @@
     { id: 'deposit', label: 'Pay before you see it', learn: 'attack-too-good',
       note: 'Money up front for something you haven’t seen (a rental, a pet, tickets, a car) is worth stopping on. See it, or pay in a way that protects you.',
       re: /\b((deposit|payment|down ?payment|holding fee) (to (hold|reserve|secure)|(is )?(required|needed) (before|prior to))[^.]{0,30}\b(view|viewing|see|seeing|visit|it|the (apartment|house|room|unit|puppy|car|tickets?))|(send|pay) (a |the )?(deposit|holding fee) (before|to (hold|reserve|secure))|(before|without) (a |the )?(viewing|seeing it)[^.]{0,30}(deposit|pay|send))\b/gi },
+    { id: 'handoff', label: 'Handing cash, gold or a card to someone', learn: 'attack-fake-support',
+      note: 'Someone coming to collect cash, gold or your bank card is a known trick. Banks and police don’t ask for this. Hand nothing over, and call your bank on the number on your card.',
+      re: /\b((?<!\b(?:never|not|don'?t|don’t) )(withdraw|take out)\b[^\n]{0,30}\b(cash|money|savings)\b[^\n]{0,100}\b(courier\b|(agent|officer)\b[^.\n]{0,20}\b(will |is going to |to )(come|collect|pick))|gold (bars?|coins?|bullion)\b[^\n]{0,80}\b(courier|agent|officer)\b[^\n]{0,30}\b(collect|pick ?up|come)|(?<!\b(?:never|not|don'?t|don’t) )(hand|give) (over )?(your |the )?(cash|money|gold|bank ?card|debit card|credit card)( over)? to ((our|a) (courier|agent|officer)\b|(the|my) (courier|agent|officer)\b[^.\n]{0,20}\b(today|tonight|who will (come|collect|pick)))|(?<!\b(?:never|not|don'?t|don’t) )(hand|give) your (bank ?card|debit card|credit card) to the courier\b)/gi },
+    { id: 'wallet', label: 'Adding a card to a phone wallet', learn: 'attack-smishing',
+      note: 'A message asking you to add a card to a phone wallet can be a way to move your money, or to use someone else’s card in your name. Open your bank’s own app instead.',
+      re: /\b(add (this|our) (new |secure |temporary |virtual )?(debit |credit )?card (to|in(to)?) (your )?(apple|google|samsung) ?(wallet|pay)|add (your|the|my) card to (your )?(apple|google|samsung) ?(wallet|pay) to (verify|confirm|secure|protect|restore|unlock) (your|the) (account|identity|money|funds))\b/gi },
     { id: 'favor', label: 'A quiet favor', learn: 'attack-bec',
       note: '“Are you free? I need a favor, keep it between us” is how someone posing as a boss or friend often starts. Check with them in person or on a known number.',
       re: /\b((are you|r u) (available|free|at your desk)\?[^\n]{0,80}\b(favor|favour|task|gift ?cards?|discreet|confidential)|i need (a |you to do (me )?a )?(quick )?(favor|favour)[^\n]{0,80}\b(gift ?cards?|discreet|confidential|can'?t (talk|take calls)|in a meeting)|(i'?m|i am) in a meeting[^\n]{0,60}\b(gift ?cards?|favor|favour|text me))\b/gi },
@@ -127,6 +133,8 @@
 
   // Which well-known trick this most resembles, so people can learn how it works. A best guess from the signs found, never a verdict.
   const TRICKS = [
+    { when: h => h('handoff'), name: 'the cash or gold pickup trick', source: 'Your bank, using the number on your card, and someone you trust.', how: 'Someone posing as your bank, the police or a company says your money is at risk and sends a person to collect it. Once it is handed over it is very hard to get back.' },
+    { when: (h, link, device) => device, name: 'the sign-in code trick', source: 'The company’s own app or website, opened yourself.', how: 'You are sent a code and a real sign-in page. Typing their code there signs their device in to your account.' },
     { when: h => h('threat'), name: 'a threat to scare you into paying', source: 'Don’t reply to it. Ask someone you trust, or your official fraud-reporting site.', how: 'Someone claims to have something on you and wants money to keep quiet. The same words are often sent to many people.' },
     { when: h => h('person') && (h('money') || h('pay') || h('secret')), name: 'the family emergency trick', source: 'Call that person, or someone close to them, on a number you already saved.', how: 'Someone says they are family or a friend in trouble, needs money fast, and may ask you not to tell anyone. Voices and names can be copied. Hang up and call them on the number you already have, or ask for your code word.' },
     { when: h => h('sendback'), name: 'the “send it back” trick', source: 'Your bank or the payment app, opened yourself.', how: 'Money or a check arrives “by mistake” and they ask you to return some. The first payment can be reversed, and the money you sent is gone. Don’t send it back or reply. Contact your bank or the payment app and let them handle it.' },
@@ -150,7 +158,7 @@
   ];
   function guess(result) {
     const has = id => result.matches.some(m => m.id === id);
-    const t = TRICKS.find(x => x.when(has, result.links.length > 0));
+    const t = TRICKS.find(x => x.when(has, result.links.length > 0, result.links.some(l => l.devicePage)));
     return t ? { name: t.name, how: t.how, source: t.source, learn: (result.matches[0] || {}).learn } : null;
   }
 
@@ -175,6 +183,7 @@
 
   // Core multilingual scam phrase patterns (Spanish, French, German). High-precision multi-word phrases only to avoid false alarms.
   const MULTILINGUAL = {
+    handoff: /(?:(?:retire|saque)[^\n]{0,20}(?:efectivo|dinero)[^\n]{0,80}(?:mensajero|agente)|(?:retirez)[^\n]{0,20}(?:espèces|argent|liquide)[^\n]{0,80}(?:coursier|agent)|(?:heben sie|hebe)[^\n]{0,30}(?:bargeld|geld)[^\n]{0,20}\bab\b[^\n]{0,80}(?:kurier|beamten))/gi,
     alarm: /(?:su cuenta ha sido (?:suspendida|bloqueada|restringida)|actividad sospechosa en su cuenta|acceso (?:bloqueado|suspendido)|votre compte a (?:été|ete) (?:suspendu|bloqué|bloque|restreint)|activit(?:é|e) suspecte sur votre compte|ihr konto wurde (?:gesperrt|eingeschränkt|eingeschraenkt)|ungew(?:ö|o)hnliche aktivit(?:ä|a)t auf ihrem konto|konto vor(?:ü|u)bergehend gesperrt)/gi,
     hurry: /(?:act(?:ú|u)e (?:ahora|de inmediato)|(?:ú|u)ltimo aviso|en las pr(?:ó|o)ximas \d+ horas|vence hoy|agissez (?:maintenant|imm(?:é|e)diatement)|dernier avertissement|dans les \d+ heures|expire aujourd['’]hui|handeln sie (?:sofort|jetzt)|letzte (?:warnung|mahnung)|innerhalb von \d+ stunden)/gi,
     secret: /(?:no (?:se )?lo digas a nadie|no le digas a nadie|mant(?:é|e)n esto en secreto|ne le dis (?:à|a) personne|n['’]en parle (?:à|a) personne|garde (?:ça|ca|ceci) secret|sag es niemandem|erz(?:ä|a)hl es niemandem|halte es geheim)/gi,
@@ -297,7 +306,7 @@
   }
 
   // For the opt-in copied-text nudge: only money, payment, codes and look-alike links, so it stays quiet the rest of the time.
-  const NUDGE = ['money', 'newbank', 'sendback', 'deposit', 'fee', 'pay', 'code'];
+  const NUDGE = ['money', 'newbank', 'handoff', 'wallet', 'sendback', 'deposit', 'fee', 'pay', 'code'];
   const nudge = text => { const r = checkMessage(text); return r.matches.some(m => NUDGE.includes(m.id)) || r.links.some(l => l.lookalike); };
   const api = { checkMessage, nudge, CATEGORIES, LIMIT, LIMITS };
   if (typeof module !== 'undefined') { module.exports = api; return; }
