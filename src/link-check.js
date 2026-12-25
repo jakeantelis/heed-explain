@@ -82,7 +82,7 @@
   }
 
   // Real pages whose job is signing in some other device. A code sent by someone else and typed there signs that person in.
-  const DEVICE_PAGES = /^(?:aka\.ms\/devicelogin|(?:www\.)?microsoft\.com\/(?:devicelogin|link)|login\.microsoftonline\.com\/(?:[^/]+\/)?oauth2\/deviceauth|login\.microsoft\.com\/device|(?:www\.)?google\.com\/device|(?:www\.)?github\.com\/login\/device)\/?(?:[?#]|$)/i;
+  const DEVICE_PAGES = /^(?:aka\.ms\/devicelogin|(?:www\.)?microsoft\.com\/(?:[a-z]{2}-[a-z]{2}\/)?(?:devicelogin|link)|login\.microsoftonline\.com\/(?:[^/]+\/)?oauth2\/deviceauth|login\.microsoft\.com\/device|(?:www\.)?google\.com\/device|(?:www\.)?github\.com\/login\/device)\/?(?:[?#]|$)/i;
 
   // A link that opens Script Editor with a script already typed in. Explain the script, and never run it.
   function scriptEditorNotes(text) {
@@ -91,12 +91,20 @@
     if (!given) return notes;
     let script;
     try { script = decodeURIComponent(given[1].replace(/\+/g, ' ')); } catch (e) { return notes.concat('Heed could not read the script inside it.'); }
-    // Written by someone else: strip control and direction characters, quote it, and say when it is cut.
-    const shown = script.replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]+/g, ' ').replace(/\s+/g, ' ').trim();
+    // Written by someone else: strip control, direction and invisible characters, keep it inside one quotation,
+    // make addresses unclickable, and say when it is cut.
+    const shown = script.replace(/[\p{Cc}\p{Cf}\u115f\u1160\u2028\u2029\u3164\uffa0]+/gu, ' ').replace(/\s+/g, ' ').replace(/[“”"]/g, "'").replace(/\bhttp(s?):\/\//gi, 'hxxp$1://').trim();
     notes.push('The script inside, written by whoever made the link (don’t trust what it says about itself)' + (shown.length > 200 ? ', only the start is shown' : '') + ': “' + clip(shown, 200) + '”');
+    // Explain every command in the whole script, not only the part that is shown.
     const Paste = root.PasteCheck || (typeof require === 'function' ? require('./paste-check.js') : null);
-    const shell = /do shell script\s+"((?:\\.|[^"\\])*)"/i.exec(script);
-    if (shell && Paste) for (const w of Paste.explain(shell[1].replace(/\\(.)/g, '$1')).warnings) notes.push(w);
+    const seen = new Set();
+    let unreadable = false;
+    for (const m of script.matchAll(/\bdo (?:shell )?script\b\s*\(?\s*(?:"((?:\\.|[^"\\])*)")?/gi)) {
+      if (m[1] === undefined) { unreadable = true; continue; }
+      if (Paste) for (const w of Paste.explain(m[1].replace(/\\(.)/g, '$1')).warnings) seen.add(w);
+    }
+    notes.push(...[...seen].slice(0, 6));
+    if (unreadable) notes.push('It also runs a command that is put together inside the script, which Heed can’t read.');
     return notes;
   }
 
@@ -163,7 +171,7 @@
     }
     if (item.site !== host && !item.lookalike && !SHORTENERS.has(host) && !numeric && !tunnel && !freeHost) item.notes.push('The website really belongs to ' + item.site + '. Everything in front of that is just a name its owner picked, and it can say anything, even the name of a company you know.');
     if (DEVICE_PAGES.test(host + pathname)) {
-      item.notes.push('This is a real page for signing in another device. If someone else sent you a code to type here, typing it can sign them in to your account. Only use a code shown on your own device in front of you.');
+      item.notes.push('This address is a sign-in page for another device. If someone else sent you a code to type here, typing it can sign them in to your account. Only use a code shown on your own device in front of you.');
       item.devicePage = true;
     }
     if (host === 'wa.me' || host === 't.me' || (host === 'api.whatsapp.com' && /^\/send\b/i.test(url.pathname || ''))) {
@@ -192,7 +200,11 @@
       if (!(Psl.isTld(host.split('.').pop()) || RESERVED.has(host.split('.').pop()))) continue;
       found.push({ text: t, start: m.index, end: m.index + t.length });
     }
-    for (const m of text.matchAll(/\bapplescript:[^\s"'<>]+/gi)) if (!found.some(f => m.index < f.end && m.index + m[0].length > f.start)) found.push({ text: trimEnd(m[0]), start: m.index, end: m.index + trimEnd(m[0]).length });
+    for (const m of text.matchAll(/\bapplescript:[^\s"'<>]+/gi)) {
+      const t = trimEnd(m[0]), end = m.index + t.length;
+      for (let i = found.length - 1; i >= 0; i--) if (found[i].start < end && found[i].end > m.index) found.splice(i, 1);
+      found.push({ text: t, start: m.index, end });
+    }
     found.sort((a, b) => a.start - b.start);
     return found;
   }

@@ -71,7 +71,7 @@
           for (const l of msg.links) blocks.push({ title: l.text, body: (l.wrappedSite ? '' : (l.site ? 'The website is really ' + safe(l.site) + '. ' : '')) + l.notes.join(' ') });
           for (const g of bodyGen) blocks.push({ title: 'Also', body: g });
           for (const num of bodyNums) blocks.push({ title: 'The number ' + num.text, body: num.notes.join(' ') });
-          if (Guide && (bodyFlags >= 2 || msg.matches.some(m => ['money', 'newbank', 'sendback', 'code', 'deposit', 'fee'].includes(m.id)))) blocks.push({ title: Guide.PAUSE.title, body: Guide.PAUSE.steps.join(' ') });
+          if (Guide && (bodyFlags >= 2 || msg.links.some(l => l.devicePage) || msg.matches.some(m => ['handoff', 'wallet', 'money', 'newbank', 'sendback', 'code', 'deposit', 'fee'].includes(m.id)))) blocks.push({ title: Guide.PAUSE.title, body: Guide.PAUSE.steps.join(' ') });
           found.bodySummary = msg;
           found.bodySummary.flaggedNumbers = bodyNums;
           totalFlags += bodyFlags;
