@@ -170,7 +170,8 @@ struct ContentView: View {
         model.clear(); pending = t
         let token = model.clearToken
         sentToken = token
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { if pending == t && model.clearToken == token { go() } }
+        let textBefore = model.text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { if pending == t && model.clearToken == token { if model.text == textBefore { go() } else { pending = "" } } }
     }
 
     private func answerBubble(_ a: HeedAnswer) -> some View {

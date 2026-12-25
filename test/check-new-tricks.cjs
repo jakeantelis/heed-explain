@@ -151,4 +151,22 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
   for (const t of ['From: a@example.com\nSubject: hi\n\nAdd this card to your Apple Wallet to finish verification.', 'From: a@example.com\nSubject: hi\n\nWithdraw cash and hand it to our courier today.'])
     assert.match(all(t), /Pause before you act/, 'pause card in an email');
 }
+// Found in the release review.
+{
+  for (const u of ['https://paypal.com.account-check.example/login?x=applescript:a', 'https://developer.example.com/docs/applescript:intro']) {
+    const out = all(u);
+    assert.doesNotMatch(out, /Script Editor/, u);
+    assert.ok(out.includes(new URL(u).hostname), 'the web address is still the thing described: ' + u);
+  }
+  assert.ok(!flagged('https://developer.example.com/docs/applescript:intro'));
+  assert.deepEqual([
+    'Your bank will never send a courier to collect your card.',
+    'We won’t send a courier to collect your card.',
+    'The police will never send an officer to collect your cash.',
+    'No genuine bank will send a courier to collect your card.',
+    'Nunca enviaremos un mensajero a recoger su tarjeta.',
+    'Kein Kurier holt Ihre Bankkarte.',
+  ].filter(flagged), [], 'bank warnings stay quiet');
+  assert.ok(flagged('We never send emails about this, so we will send a courier to collect your card.'));
+}
 console.log('PASS: review findings stay fixed');
