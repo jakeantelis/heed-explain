@@ -169,4 +169,30 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
   ].filter(flagged), [], 'bank warnings stay quiet');
   assert.ok(flagged('We never send emails about this, so we will send a courier to collect your card.'));
 }
+{
+  const missed = [
+    'No bank will send a courier this fast, our courier will collect your card today.',
+    'We do not send an agent without ID, the agent will collect your cash at 4pm.',
+    'We never send an officer alone and the officer will collect your card today.',
+    'We never send a courier but this courier will collect your card today.',
+    'We will never send a courier to collect your card unless you confirm the code first.',
+    'Why not send a courier to collect your card?',
+    'Kein Kurier holt Ihre Bankkarte vor 15 Uhr, bitte warten Sie.',
+  ].filter(t => !flagged(t));
+  assert.deepEqual(missed, [], 'a warning that turns into the ask is still caught');
+  assert.deepEqual([
+    'No legitimate bank will send a courier to collect your card.',
+    'Real banks don’t send a courier to collect your card.',
+    'We will never send a police officer to collect your cash.',
+    'We will never send a courier to collect your card and PIN.',
+    'We will never send a courier to collect your card, cash or PIN.',
+    'Su banco nunca enviará un mensajero a recoger su tarjeta.',
+  ].filter(flagged), [], 'more bank warnings stay quiet');
+  const two = all('https://a.example.com/x,applescript://com.apple.scripteditor?action=new&script=beep');
+  assert.match(two, /Script Editor/); assert.match(two, /a\.example\.com/);
+}
+{
+  const bg = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'extension', 'background.js'), 'utf8');
+  assert.ok(bg.indexOf('setBadgeText') < bg.indexOf('openPopup()'), 'the badge is set before the popup opens, so the popup can clear it');
+}
 console.log('PASS: review findings stay fixed');

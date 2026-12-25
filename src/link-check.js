@@ -203,7 +203,12 @@
     for (const m of text.matchAll(/\bapplescript:[^\s"'<>]+/gi)) {
       const t = trimEnd(m[0]), end = m.index + t.length;
       // Inside a web address it is only part of that address, not a link of its own.
-      if (found.some(f => f.start < m.index && f.end > m.index && /^(?:h(?:tt|xx)ps?|www\.)/i.test(f.text))) continue;
+      const web = found.find(f => f.start < m.index && f.end > m.index && /^(?:h(?:tt|xx)ps?|www\.)/i.test(f.text));
+      if (web) {
+        if (!/^applescript:\/\//i.test(t) || !/[,;|]/.test(text[m.index - 1])) continue;
+        // Two links stuck together with a comma: keep both, each on its own.
+        web.text = trimEnd(text.slice(web.start, m.index - 1)); web.end = web.start + web.text.length;
+      }
       for (let i = found.length - 1; i >= 0; i--) if (found[i].start < end && found[i].end > m.index) found.splice(i, 1);
       found.push({ text: t, start: m.index, end });
     }

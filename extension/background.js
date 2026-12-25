@@ -32,11 +32,12 @@ chrome.contextMenus.onClicked.addListener(async (info) => {
     // Fallback if session storage is unavailable on older browsers; popup wipes it immediately on read.
     await chrome.storage.local.set({ pendingText: trimmed });
   }
+  // Before the popup opens: the popup clears the badge, so setting it afterwards would leave it stuck.
+  try {
+    await chrome.action.setBadgeText({ text: '1' });
+    chrome.action.setBadgeBackgroundColor({ color: '#4574f5' });
+  } catch (e) {}
   if (chrome.action && typeof chrome.action.openPopup === 'function') {
     try { await chrome.action.openPopup(); } catch (e) { /* User can click toolbar icon; badge notifies them */ }
   }
-  try {
-    chrome.action.setBadgeText({ text: '1' });
-    chrome.action.setBadgeBackgroundColor({ color: '#4574f5' });
-  } catch (e) {}
 });

@@ -220,13 +220,22 @@
 
   // "We will never ask you to hand cash to a courier" is a warning, not the ask. Scam messages also talk about fraud,
   // so a warning only counts when it directly governs the ask: no comma or "just / so / but / then" in between.
-  const WARNS = /(?:\b(?:(?:never|not|won['’]?t)(?:,? ever)?|no (?:genuine |real )?(?:bank|company|police)(?: force)? (?:will|would)(?: ever)?)\s+send\s+(?:a|an|any)\s+(?=courier|agent|officer)|\bnunca\s+(?:le\s+|te\s+)?(?:enviaremos|enviamos|mandaremos|mandamos)\s+(?:un|a un)\s+(?=mensajero|agente)|\bkein\s+(?=kurier)|\b(?:never|not|won['’]?t|don['’]?t)(?:,? ever)?\s+(?:(?:ask|tell|require|need|want|expect)(?:s|ed)?\s+(?:(?:you|customers|anyone|people|members)\s+)?to\s+)?(?=(?:withdraw|take out|hand|give|add|send|come|collect)\b)|\b(?:criminals|scammers|fraudsters|thieves)\b(?:\s+\w+){0,2}?\s+(?:ask|tell|get|persuade|want)s?\s+(?:you|people|victims)\s+to\s+|\bafter being told to\s+|\bnunca\s+(?:(?:le|te)\s+)?(?:(?:pediremos|pedirá|pide|pedimos)\s+(?:que\s+)?)?(?=retire|saque|entregue)|\b(?=heben sie (?:kein|nie))|\bne\s+(?=(?:retirez|remettez)\s+(?:jamais|pas))|\bn['’](?:envoyons|envoie)\s+(?:jamais|pas)\s+(?:de\s+|un\s+)?)/gi;
+  const WARNS = /(?:\b(?:(?:never|not|won['’]?t)(?:,? ever)?|don['’]?t|no (?:genuine |real |legitimate |reputable )?(?:bank|company|police)(?: force)? (?:will|would)(?: ever)?)\s+send\s+(?:a|an|any)\s+(?:police\s+)?(?=courier|agent|officer)|\bnunca\s+(?:le\s+|te\s+)?(?:enviaremos|enviamos|enviará|mandaremos|mandamos|mandará)\s+(?:un|a un)\s+(?=mensajero|agente)|\bkein\s+(?=kurier)|\b(?:never|not|won['’]?t|don['’]?t)(?:,? ever)?\s+(?:(?:ask|tell|require|need|want|expect)(?:s|ed)?\s+(?:(?:you|customers|anyone|people|members)\s+)?to\s+)?(?=(?:withdraw|take out|hand|give|add|send|come|collect)\b)|\b(?:criminals|scammers|fraudsters|thieves)\b(?:\s+\w+){0,2}?\s+(?:ask|tell|get|persuade|want)s?\s+(?:you|people|victims)\s+to\s+|\bafter being told to\s+|\bnunca\s+(?:(?:le|te)\s+)?(?:(?:pediremos|pedirá|pide|pedimos)\s+(?:que\s+)?)?(?=retire|saque|entregue)|\b(?=heben sie (?:kein|nie))|\bne\s+(?=(?:retirez|remettez)\s+(?:jamais|pas))|\bn['’](?:envoyons|envoie)\s+(?:jamais|pas)\s+(?:de\s+|un\s+)?)/gi;
   const PHYSICAL = /courier|agent|officer|wallet|(?:apple|google|samsung) pay|coursier|mensajero|agente|coursier|kurier/i;
+  // "We never send a courier to collect your card" is a warning only when nothing else follows it:
+  // "…never send a courier alone, our agent will collect it" is the trick itself.
+  const SENDS = /\bsend\s+(?:a|an|any)\s+(?:police\s+)?$|\b(?:envi|mand)\S+\s+(?:un|a un)\s+$|\bkein\s+$/i;
+  const MORE = /[;:–—]| - |(?:,|\b(?:and|y|und)\b)(?!\s+(?:or\s+|and\s+)?(?:your\s+|su\s+|tu\s+|ihre\s+)?(?:pin|cash|cards?|money|gold|tarjeta|dinero|efectivo|karte|bankkarte|bargeld)\b)|\b(?:but|so|unless|except|until|before|without|instead|only|pero|salvo|excepto|hasta|sin|aber|sondern|außer|bis|vor|nur|ohne)\b|\b(?:courier|agent|officer|mensajero|agente|kurier)\b.*\b(?:courier|agent|officer|mensajero|agente|kurier)\b/i;
+  function wholeWarning(src, start, from) {
+    const stop = src.slice(from).search(/[.!?\n]/), end = stop < 0 ? src.length : from + stop;
+    return src[end] !== '?' && !/^\s*why\b/i.test(src.slice(start, from)) && !MORE.test(src.slice(from, end));
+  }
   function isWarning(src, m) {
     if (!PHYSICAL.test(m[0])) return false;
     const start = Math.max(...['.', '!', '?', '\n'].map(c => src.lastIndexOf(c, m.index - 1))) + 1;
     for (const w of src.slice(start, m.index + m[0].length).matchAll(WARNS)) {
       const governed = start + w.index + w[0].length;
+      if (SENDS.test(w[0]) && !wholeWarning(src, start, governed)) continue;
       // Inside the match it only counts as "an officer will never come…", not as a later "do not…" about something else.
       if (governed > m.index + 2) { if (/^(?:courier|agent|officer)\s+(?:will\s+)?$/i.test(src.slice(m.index, start + w.index))) return true; continue; }
       if (governed >= m.index - 2) return true;

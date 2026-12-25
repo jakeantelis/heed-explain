@@ -98,7 +98,7 @@ final class Model: ObservableObject {
     }
     private var speakerDelegate: SpeechDoneDelegate?
     private var listener: (any SpeechListener)?
-    private var operationToken = 0
+    private(set) var operationToken = 0
     private var lastCheckedText: String?
     /// Advances the async cancellation token and clears any superseded in-flight link/age/busy state.
     private func nextOperation(busy: Bool = false) -> Int {
