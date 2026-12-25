@@ -156,7 +156,7 @@ Needs Node 18 or newer. There is nothing to install.
 npm test
 ```
 
-The tests use made-up messages, links and commands only (14 suites, 0 false alarms across 106 everyday messages, 65/65 scam-style messages flagged, plus fuzz, security, MCP, and extension checks).
+The tests use made-up messages, links and commands only (15 suites, 0 false alarms across 106 everyday messages, 65/65 scam-style messages flagged, plus fuzz, security, MCP, and extension checks).
 
 ## How it is built
 

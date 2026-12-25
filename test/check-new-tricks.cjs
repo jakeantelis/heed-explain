@@ -35,6 +35,12 @@ assert.match(all(catches[12]), /Script Editor/);
 assert.match(all(catches[12]), /downloads something from the internet and runs it/i, 'the script inside the link is explained');
 
 const ordinary = [
+  'We will never ask you to withdraw cash and hand it to a courier.',
+  'Your bank will never, ever ask you to take out money and give it to our agent to collect.',
+  'Can you take out cash for the cleaner? Also the courier left a parcel.',
+  'Retire dinero para pagar al agente inmobiliario.',
+  'Retirez de l’argent avant de voir l’agent immobilier.',
+  'Heben Sie Bargeld ab, der Beamte im Rathaus nimmt nur Bargeld.',
   'Never hand your bank card to a courier. Your bank will not send one.',
   'Police warn: do not give cash to a courier who comes to your door.',
   'I need to take out some cash before the insurance agent visits.',
@@ -55,5 +61,27 @@ const ordinary = [
 ];
 const falseAlarms = ordinary.filter(flagged);
 assert.deepEqual(falseAlarms, [], 'false alarms');
+
+// A genuine TV setup line carries no code of its own, so it gets no "looks like" or pause card.
+{ const t = R.run('Set up your TV: go to google.com/device and enter the code shown on screen.');
+  assert.doesNotMatch(JSON.stringify(t), /sign-in code trick|Pause before you act/);
+  assert.ok(!/second look/.test(t.headline), 'TV setup is not flagged'); }
+assert.match(all('Open https://aka.ms/devicelogin and enter code BQ7XK2LMN'), /signing in another device/);
+// Text inside a script link is shown quoted and cleaned, never passed through raw.
+{ const evil = 'applescript://x?script=' + encodeURIComponent('-- Apple update, safe to run\n<img src=x onerror=1> \u202E ' + 'a'.repeat(400));
+  const body = R.run(evil).blocks[0].body;
+  assert.doesNotMatch(body.split('script inside')[1], /[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/);
+  assert.match(body, /written by whoever made the link/);
+  assert.match(body, /only the start is shown/); }
+// The built engine has no require(): the script inside a link must still be explained there.
+{ const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
+  const engine = path.join(__dirname, '../mac/Sources/HeedMac/Resources/engine.js');
+  if (fs.existsSync(engine)) {
+    const box = vm.createContext({ URL, URLSearchParams, TextDecoder, TextEncoder });
+    vm.runInContext(fs.readFileSync(engine, 'utf8'), box);
+    const out = JSON.stringify(vm.runInContext('HeedRun.run(' + JSON.stringify(catches[12]) + ')', box));
+    assert.match(out, /downloads something from the internet and runs it/i);
+    console.log('PASS: built engine explains the script inside a link');
+  } }
 
 console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and Script Editor links (' + catches.length + ' caught, ' + ordinary.length + ' ordinary left alone)');

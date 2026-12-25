@@ -82,7 +82,7 @@
   }
 
   // Real pages whose job is signing in some other device. A code sent by someone else and typed there signs that person in.
-  const DEVICE_PAGES = /^(?:(?:www\.)?microsoft\.com\/(?:devicelogin|link)|login\.microsoftonline\.com\/(?:[^/]+\/)?oauth2\/deviceauth|login\.microsoft\.com\/device|(?:www\.)?google\.com\/device|(?:www\.)?github\.com\/login\/device)\/?(?:[?#]|$)/i;
+  const DEVICE_PAGES = /^(?:aka\.ms\/devicelogin|(?:www\.)?microsoft\.com\/(?:devicelogin|link)|login\.microsoftonline\.com\/(?:[^/]+\/)?oauth2\/deviceauth|login\.microsoft\.com\/device|(?:www\.)?google\.com\/device|(?:www\.)?github\.com\/login\/device)\/?(?:[?#]|$)/i;
 
   // A link that opens Script Editor with a script already typed in. Explain the script, and never run it.
   function scriptEditorNotes(text) {
@@ -91,7 +91,9 @@
     if (!given) return notes;
     let script;
     try { script = decodeURIComponent(given[1].replace(/\+/g, ' ')); } catch (e) { return notes.concat('Heed could not read the script inside it.'); }
-    notes.push('The script inside says: ' + clip(script, 200));
+    // Written by someone else: strip control and direction characters, quote it, and say when it is cut.
+    const shown = script.replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]+/g, ' ').replace(/\s+/g, ' ').trim();
+    notes.push('The script inside, written by whoever made the link (don’t trust what it says about itself)' + (shown.length > 200 ? ', only the start is shown' : '') + ': “' + clip(shown, 200) + '”');
     const Paste = root.PasteCheck || (typeof require === 'function' ? require('./paste-check.js') : null);
     const shell = /do shell script\s+"((?:\\.|[^"\\])*)"/i.exec(script);
     if (shell && Paste) for (const w of Paste.explain(shell[1].replace(/\\(.)/g, '$1')).warnings) notes.push(w);
