@@ -19,6 +19,7 @@ struct ContentView: View {
     }
     @State private var draft = ""
     @State private var pending = ""      // just sent, while the three dots show
+    @State private var sentToken = -1    // the clear that send() itself made, so it does not wipe what was just sent
     @State private var showWhy = false
     @State private var showCodeWord = false
     @State private var showPick = false
@@ -81,7 +82,7 @@ struct ContentView: View {
         .overlay { if showIntro { PauseIntro { showIntro = false } } }
         .animation(.easeOut(duration: 0.18), value: dropping)
         .animation(.easeInOut(duration: 0.28), value: model.showSetup)
-        .onChange(of: model.clearToken) { _ in pending = ""; expandedText = false; typing = true }
+        .onChange(of: model.clearToken) { cleared in if cleared != sentToken { pending = "" }; expandedText = false; typing = true }
         .onChange(of: model.text) { _ in expandedText = false; if model.showingFile && model.text.isEmpty { return }; model.showingFile = false; model.check() }
         .onDrop(of: [.fileURL, .url, .utf8PlainText], isTargeted: $dropping) { providers in
             guard let provider = providers.first else { return false }
@@ -168,6 +169,7 @@ struct ContentView: View {
         if reduceMotion { go(); return }
         model.clear(); pending = t
         let token = model.clearToken
+        sentToken = token
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { if pending == t && model.clearToken == token { go() } }
     }
 

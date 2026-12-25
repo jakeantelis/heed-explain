@@ -40,11 +40,11 @@
       note: 'Money up front for something you haven’t seen (a rental, a pet, tickets, a car) is worth stopping on. See it, or pay in a way that protects you.',
       re: /\b((deposit|payment|down ?payment|holding fee) (to (hold|reserve|secure)|(is )?(required|needed) (before|prior to))[^.]{0,30}\b(view|viewing|see|seeing|visit|it|the (apartment|house|room|unit|puppy|car|tickets?))|(send|pay) (a |the )?(deposit|holding fee) (before|to (hold|reserve|secure))|(before|without) (a |the )?(viewing|seeing it)[^.]{0,30}(deposit|pay|send))\b/gi },
     { id: 'handoff', label: 'Handing cash, gold or a card to someone', learn: 'attack-fake-support',
-      note: 'Someone coming to collect cash, gold or your bank card is a known trick. Banks and police don’t ask for this. Hand nothing over, and call your bank on the number on your card.',
-      re: /\b((?<!\b(?:never|not|don'?t|don’t)\b[^.!?\n]{0,40})(withdraw|take out)\b[^\n]{0,30}\b(cash|money|savings)\b[^\n]{0,80}\b(hand|give|courier will|(courier|agent|officer)\b[^.\n]{0,20}\b(will |is going to |to )(come|collect|pick))[^\n]{0,60}\b(courier|agent|officer)\b|(?<!\b(?:never|not|don'?t|don’t)\b[^.!?\n]{0,40})(withdraw|take out)\b[^\n]{0,30}\b(cash|money|savings)\b[^\n]{0,80}\b(courier|agent|officer)\b[^.\n]{0,20}\b(will |is going to |to )(come|collect|pick)|gold (bars?|coins?|bullion)\b[^\n]{0,80}\b(courier|agent|officer)\b[^\n]{0,30}\b(collect|pick ?up|come)|(?<!\b(?:never|not|don'?t|don’t)\b[^.!?\n]{0,40})(hand|give) (over )?(your |the )?(cash|money|gold|bank ?card|debit card|credit card)( over)? to ((our|a) (courier|agent|officer)\b|(the|my) (courier|agent|officer)\b[^.\n]{0,20}\b(today|tonight|who will (come|collect|pick)))|(?<!\b(?:never|not|don'?t|don’t)\b[^.!?\n]{0,40})(hand|give) your (bank ?card|debit card|credit card) to the courier\b|(courier|agent|officer|driver|someone) (will|is going to) (come|pick ?up|collect)[^.]{0,40}\b(cash|money|gold|bank card|your card))\b/gi },
+      note: 'Someone coming to collect cash, gold or your bank card is a known trick. Your bank or the police would not normally ask for this. Hand nothing over, and call your bank at the number on your card.',
+      re: /\b((withdraw|take out)\b[^\n]{0,30}\b(cash|money|savings)\b[^\n]{0,80}\b((hand|give)\b[^.\n]{0,40}\bto\s+(our|a|an|the|my)\s+(courier|agent|officer)|courier will|(courier|agent|officer)\b[^.\n]{0,20}\b(will |is going to |to )(come|collect|pick))\b|(withdraw|take out)\b[^\n]{0,30}\b(cash|money|savings)\b[^\n]{0,80}\b(courier|agent|officer)\b[^.\n]{0,20}\b(will |is going to |to )(come|collect|pick)|gold (bars?|coins?|bullion)\b[^.\n]{0,80}\b(courier|agent|officer)\b\s+(will |is going to |to |can )?(come|collect|pick)|(hand|give) (over )?(your |the )?(cash|money|gold|bank ?card|debit card|credit card)( over)? to ((our|a) (courier|agent|officer)\b|(the|my) (courier|agent|officer)\b[^.\n]{0,20}\b(today|tonight|who will (come|collect|pick)))|(hand|give) your (bank ?card|debit card|credit card|card) to the (courier|officer)\b|(courier|agent|officer)\b[^.\n]{0,30}\b(collect|pick ?up) your (bank ?card|debit card|credit card|card|gold|cash)|(courier|agent|officer)\s+(will|is going to)\s+(come|pick ?up|collect)(?!\s+(?:the\s+|your\s+)?(?:cash|money|payment)\s+on\s+delivery)[^.]{0,40}\b(cash|money|gold|bank card|your card))\b/gi },
     { id: 'wallet', label: 'Adding a card to a phone wallet', learn: 'attack-smishing',
       note: 'A message asking you to add a card to a phone wallet can be a way to move your money, or to use someone else’s card in your name. Open your bank’s own app instead.',
-      re: /\b(add (this|our) (new |secure |temporary |virtual )?(debit |credit )?card (to|in(to)?) (your )?(apple|google|samsung) ?(wallet|pay)|add (your|the|my) card to (your )?(apple|google|samsung) ?(wallet|pay) to (verify|confirm|secure|protect|restore|unlock) (your|the) (account|identity|money|funds))\b/gi },
+      re: /\b(add (this|our) (new |secure |temporary |virtual )?(debit |credit )?card (to|in(to)?) (your )?(apple|google|samsung) ?(wallet|pay)|add (your|the|my) card to (your )?(apple|google|samsung) ?(wallet|pay) to (verify|confirm|secure|protect|restore|unlock) (your|the) (account|identity|money|funds)|to (verify|confirm|secure|restore|unlock) (your|the) (account|identity)\b[^.\n]{0,20}\badd (your|the|a) card to (your )?(apple|google|samsung) ?(wallet|pay))\b/gi },
     { id: 'favor', label: 'A quiet favor', learn: 'attack-bec',
       note: '“Are you free? I need a favor, keep it between us” is how someone posing as a boss or friend often starts. Check with them in person or on a known number.',
       re: /\b((are you|r u) (available|free|at your desk)\?[^\n]{0,80}\b(favor|favour|task|gift ?cards?|discreet|confidential)|i need (a |you to do (me )?a )?(quick )?(favor|favour)[^\n]{0,80}\b(gift ?cards?|discreet|confidential|can'?t (talk|take calls)|in a meeting)|(i'?m|i am) in a meeting[^\n]{0,60}\b(gift ?cards?|favor|favour|text me))\b/gi },
@@ -134,7 +134,7 @@
   // Which well-known trick this most resembles, so people can learn how it works. A best guess from the signs found, never a verdict.
   const TRICKS = [
     { when: h => h('handoff'), name: 'the cash or gold pickup trick', source: 'Your bank, using the number on your card, and someone you trust.', how: 'Someone posing as your bank, the police or a company says your money is at risk and sends a person to collect it. Once it is handed over it is very hard to get back.' },
-    { when: (h, link, device) => device, name: 'the sign-in code trick', source: 'The company’s own app or website, opened yourself.', how: 'You are sent a code and a real sign-in page. Typing their code there signs their device in to your account.' },
+    { when: (h, link, device) => device, name: 'the sign-in code trick', source: 'The company’s own app or website, opened yourself.', how: 'You are sent a code and a sign-in page. Typing their code there signs their device in to your account.' },
     { when: h => h('threat'), name: 'a threat to scare you into paying', source: 'Don’t reply to it. Ask someone you trust, or your official fraud-reporting site.', how: 'Someone claims to have something on you and wants money to keep quiet. The same words are often sent to many people.' },
     { when: h => h('person') && (h('money') || h('pay') || h('secret')), name: 'the family emergency trick', source: 'Call that person, or someone close to them, on a number you already saved.', how: 'Someone says they are family or a friend in trouble, needs money fast, and may ask you not to tell anyone. Voices and names can be copied. Hang up and call them on the number you already have, or ask for your code word.' },
     { when: h => h('sendback'), name: 'the “send it back” trick', source: 'Your bank or the payment app, opened yourself.', how: 'Money or a check arrives “by mistake” and they ask you to return some. The first payment can be reversed, and the money you sent is gone. Don’t send it back or reply. Contact your bank or the payment app and let them handle it.' },
@@ -169,7 +169,7 @@
     authority: /\b(this is (agent|officer|sergeant|detective|deputy|inspector) [A-Z]\w+|this is (social security|medicare|the (irs|police|sheriff|gas company|electric company|federal trade commission))|badge (number |#)?\d{3,}|(there is |we have )?(a )?(bench )?warrant (in your name|for your arrest)|you (missed|skipped) jury duty|officers will (be|come)|(your (social security )?number (was|is|has been) (suspended|tied to)))\b/gi,
     secret: /\b((do not|don'?t) (tell|mention)( this| anything)?( to)? (anyone( else)?|your (family|friends))\b|handled (quietly|discreetly)|fix it quietly|if (the|your) bank asks[^.?!\n]{0,20}\bsay|stay on the (phone|line) with me)/gi,
     renewal: /\b((renews?|renewing|renewed)[^.?!\n]{0,30}\$\s?\d{2,}|\$\s?\d{2,}[^.\n]{0,30}\bcharged to your card|(call|phone)[^.?!\n]{0,30}\bif you did not (order|make|authori[sz]e)|reply (no|yes) if you did not|press 1 (now )?to)\b/gi,
-    newbank: /\b((we|i) (have )?(changed|switched) banks|change my direct deposit|(cannot|can'?t) accept payment to (our|the) (usual|old) account|disregard the (wir(e|ing) )?instructions|(send|pay|move)[^.?!\n]{0,30}\b(the )?(account|details) i give you|(?<!\b(?:never|not|don'?t|don’t)\b[^.!?\n]{0,60})give it to (our|the|my) (agent|courier)|move (the |your )?(money|savings|everything)[^.?!\n]{0,30}\b(before|account))\b/gi,
+    newbank: /\b((we|i) (have )?(changed|switched) banks|change my direct deposit|(cannot|can'?t) accept payment to (our|the) (usual|old) account|disregard the (wir(e|ing) )?instructions|(send|pay|move)[^.?!\n]{0,30}\b(the )?(account|details) i give you|give it to (our|the|my) (agent|courier)|(driver|someone) (will|is going to) (come|pick ?up|collect)(?!\s+(?:the\s+|your\s+)?(?:cash|money|payment)\s+on\s+delivery)[^.]{0,40}\b(cash|money|gold|bank card|your card)|move (the |your )?(money|savings|everything)[^.?!\n]{0,30}\b(before|account))\b/gi,
     sendback: /\b(send (me |us )?back \$\s?\d|(send|wire) the (extra|rest|difference)( back)?|wire the extra back|sent you \$\s?[\d,]+ instead of|over-?(paid|refunded) (you|your)|deposit (it|this check|the check) and (wire|send|buy|order))\b/gi,
     pay: /\b((payment app|zelle|cash) only|pay (by|with|through) (a )?payment app|post the bond|send (the courier|him|her) (his|her|the) fee|buy the cards)\b/gi,
     remote: /\b(install (this|the) [^.?!\n]{0,20}app so (i|we) can|type the [^.?!\n]{0,25}code i give you|stay connected so (we|i) can|open the support app)\b/gi,
@@ -183,7 +183,7 @@
 
   // Core multilingual scam phrase patterns (Spanish, French, German). High-precision multi-word phrases only to avoid false alarms.
   const MULTILINGUAL = {
-    handoff: /(?:(?:retire|saque)[^\n]{0,20}(?:efectivo|dinero)[^\n]{0,80}(?:entr[eé]gu\w*|d[eé]selo)[^\n]{0,60}(?:mensajero|agente)|(?:retirez)[^\n]{0,20}(?:espèces|argent|liquide)[^\n]{0,80}(?:remettez|donnez)[^\n]{0,60}(?:coursier|agent)|(?:heben sie|hebe)[^\n]{0,30}(?:bargeld|geld)[^\n]{0,20}\bab\b[^\n]{0,80}(?:übergeben|übergib|geben sie|gib)[^\n]{0,60}(?:kurier|beamten))/gi,
+    handoff: /(?:(?:retire|saque)[^\n]{0,20}(?:efectivo|dinero)[^\n]{0,80}(?:entr[eé]gu(?:elo|e (?:el )?(?:efectivo|dinero))|d[eé]selo)[^\n]{0,60}(?:mensajero|agente)|retirez[^\n]{0,20}(?:espèces|argent|liquide)[^\n]{0,80}(?:remettez|donnez)(?:-les|-le| les (?:espèces|billets)| l['’]argent)[^\n]{0,60}(?:coursier|agent)|(?:heben sie|hebe)[^\n]{0,30}(?:bargeld|geld)[^\n]{0,20}\bab\b[^\n]{0,80}(?:übergeben|übergib|geben sie|gib)[^\n]{0,60}(?:kurier|beamten)|mensajero[^.\n]{0,40}recoger[^.\n]{0,20}(?:su|tu) tarjeta|coursier[^.\n]{0,40}(?:récupérer|chercher) votre carte|kurier holt (?:ihre|deine) (?:bank|ec-?)?karte)/gi,
     alarm: /(?:su cuenta ha sido (?:suspendida|bloqueada|restringida)|actividad sospechosa en su cuenta|acceso (?:bloqueado|suspendido)|votre compte a (?:été|ete) (?:suspendu|bloqué|bloque|restreint)|activit(?:é|e) suspecte sur votre compte|ihr konto wurde (?:gesperrt|eingeschränkt|eingeschraenkt)|ungew(?:ö|o)hnliche aktivit(?:ä|a)t auf ihrem konto|konto vor(?:ü|u)bergehend gesperrt)/gi,
     hurry: /(?:act(?:ú|u)e (?:ahora|de inmediato)|(?:ú|u)ltimo aviso|en las pr(?:ó|o)ximas \d+ horas|vence hoy|agissez (?:maintenant|imm(?:é|e)diatement)|dernier avertissement|dans les \d+ heures|expire aujourd['’]hui|handeln sie (?:sofort|jetzt)|letzte (?:warnung|mahnung)|innerhalb von \d+ stunden)/gi,
     secret: /(?:no (?:se )?lo digas a nadie|no le digas a nadie|mant(?:é|e)n esto en secreto|ne le dis (?:à|a) personne|n['’]en parle (?:à|a) personne|garde (?:ça|ca|ceci) secret|sag es niemandem|erz(?:ä|a)hl es niemandem|halte es geheim)/gi,
@@ -218,6 +218,25 @@
     return { text: clean, starts, ends, stylizedCount };
   }
 
+  // "We will never ask you to hand cash to a courier" is a warning, not the ask. Scam messages also talk about fraud,
+  // so a warning only counts when it directly governs the ask: no comma or "just / so / but / then" in between.
+  const WARNS = /(?:\b(?:never|not|won['’]?t|don['’]?t)(?:,? ever)?\s+(?:(?:ask|tell|require|need|want|expect)(?:s|ed)?\s+(?:(?:you|customers|anyone|people|members)\s+)?to\s+)?(?=(?:withdraw|take out|hand|give|add|send|come|collect)\b)|\b(?:criminals|scammers|fraudsters|thieves)\b(?:\s+\w+){0,2}?\s+(?:ask|tell|get|persuade|want)s?\s+(?:you|people|victims)\s+to\s+|\bafter being told to\s+|\bnunca\s+(?:(?:le|te)\s+)?(?:(?:pediremos|pedirá|pide|pedimos)\s+(?:que\s+)?)?(?=retire|saque|entregue)|\b(?=heben sie (?:kein|nie))|\bne\s+(?=(?:retirez|remettez)\s+(?:jamais|pas))|\bn['’](?:envoyons|envoie)\s+(?:jamais|pas)\s+(?:de\s+|un\s+)?)/gi;
+  const PHYSICAL = /courier|agent|officer|wallet|(?:apple|google|samsung) pay|coursier|mensajero|agente|coursier|kurier/i;
+  function isWarning(src, m) {
+    if (!PHYSICAL.test(m[0])) return false;
+    const start = Math.max(...['.', '!', '?', '\n'].map(c => src.lastIndexOf(c, m.index - 1))) + 1;
+    for (const w of src.slice(start, m.index + m[0].length).matchAll(WARNS)) {
+      const governed = start + w.index + w[0].length;
+      // Inside the match it only counts as "an officer will never come…", not as a later "do not…" about something else.
+      if (governed > m.index + 2) { if (/^(?:courier|agent|officer)\s+(?:will\s+)?$/i.test(src.slice(m.index, start + w.index))) return true; continue; }
+      if (governed >= m.index - 2) return true;
+      // Further back, it only carries over along "and / or": "never ask you to take out money and give it to our agent".
+      const between = src.slice(governed, m.index);
+      if (between.length <= 60 && /\b(?:and|or|y|und|et)\b/i.test(between) && !/[,;:\n–—]| - |\b(?:just|so|but|then|instead|as|because|since)\b/i.test(between)) return true;
+    }
+    return false;
+  }
+
   function checkMessage(input) {
     const result = { empty: false, truncated: false, matches: [], links: [], general: [], limits: LIMITS };
     let text = String(input == null ? '' : input);
@@ -235,6 +254,7 @@
           if (phrases.length >= 5) break;
           const t = m[0].replace(/\s+$/, '');
           if (!t.length) continue;
+          if (['handoff', 'wallet', 'newbank'].includes(cat.id) && isWarning(src, m)) continue;
           const start = map ? map.starts[m.index] : m.index;
           const end = map ? map.ends[m.index + t.length - 1] : m.index + t.length;
           const shown = map ? text.slice(start, end) : t;
@@ -277,8 +297,10 @@
 
     if (linkApi) for (const l of linkApi.checkLink(text).links) if (l.host || l.flagged) result.links.push(l);
     // A sign-in-another-device page matters when the message hands you the code to type there. A TV setup that says "the code on screen" does not.
-    const carriesCode = /\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{8,10}\b|\b[A-Z0-9]{4}-[A-Z0-9]{4}\b|\b[Cc]ode[:\s]+[A-Z]{8,10}\b/.test(scanText);
-    for (const l of result.links) if (l.devicePage && !carriesCode) { l.devicePage = false; l.flagged = l.notes.some(n => !/^(This is a real page for signing in|The website really belongs|This link opens a direct chat)/.test(n)); }
+    const typedCode = /\b[Cc]ode(?: is| below)?[:\s]+(?:[A-Z]{6,10}\b|(?=[A-Za-z-]*\d)[A-Za-z0-9-]{6,10}\b)/.test(scanText);
+    const onScreen = /(?<!\bnot (?:the |a )?)\bcode\b[^.\n]{0,30}\b(?:shown|displayed|appears) on (?:(?:your|the) )?(?:own )?(?:screen|tv|device)/i.test(scanText);
+    const carriesCode = typedCode || (!onScreen && /\b(?:code|type|enter)\b/i.test(scanText) && /\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{8,9}\b|\b(?=[A-Z0-9-]*[A-Z])[A-Z0-9]{4}-[A-Z0-9]{4}\b/.test(scanText));
+    for (const l of result.links) if (l.devicePage && !carriesCode) { l.devicePage = false; l.flagged = l.notes.some(n => !/^(This address is a sign-in page|The website really belongs|This link opens a direct chat)/.test(n)); }
     // A message that sounds like a well-known name but links somewhere that name does not use.
     if (result.links.length) {
       const body = nameOnly(text), early = body.slice(0, 60);

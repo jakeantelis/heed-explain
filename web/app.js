@@ -181,7 +181,7 @@
     else if (!found.matches.length && !found.general.length && !flaggedNums.length) warnings.appendChild(make('li', 'Heed did not spot a pressure pattern in the words. See the link notes on the left.'));
     const generalFlags = found.general.filter(g => !g.startsWith('Only the first '));
     const n = found.matches.length + found.links.filter(l => l.flagged).length + flaggedNums.length + generalFlags.length;
-    if (n >= 2 && window.HeedGuide) { const G = window.HeedGuide, c = make('div', '', 'facts'); c.style.marginTop = '14px'; c.appendChild(make('h3', G.PAUSE.title)); const ol = make('ol'); for (const t of G.PAUSE.steps) ol.appendChild(make('li', t)); c.appendChild(ol); left.appendChild(c); }
+    if ((n >= 2 || found.links.some(l => l.devicePage) || found.matches.some(m => ['handoff', 'wallet', 'money', 'newbank', 'sendback', 'code', 'deposit', 'fee'].includes(m.id))) && window.HeedGuide) { const G = window.HeedGuide, c = make('div', '', 'facts'); c.style.marginTop = '14px'; c.appendChild(make('h3', G.PAUSE.title)); const ol = make('ol'); for (const t of G.PAUSE.steps) ol.appendChild(make('li', t)); c.appendChild(ol); left.appendChild(c); }
     $('headline').textContent = n ? (n === 1 ? 'One thing worth a second look' : n + ' things worth a second look') : 'Nothing stood out. That doesn’t mean it’s genuine.';
     return found.limits;
   }
