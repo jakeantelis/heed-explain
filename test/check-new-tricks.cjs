@@ -307,3 +307,81 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
   assert.ok(bg.indexOf('setBadgeText') < bg.indexOf('openPopup()'), 'the badge is set before the popup opens, so the popup can clear it');
 }
 console.log('PASS: review findings stay fixed');
+
+// Cash, gold or a bank card packed up for someone who comes to fetch it, and "give our courier your card".
+{
+  const scam = [
+    "Pack the cash in a box and our driver will pick it up at 4pm.",
+    "Box up the gold then our driver will pick it up at 4pm.",
+    "Wrap the gold in newspaper and our agent will collect it tonight.",
+    "Put your bank card in an envelope and a driver will come and get it.",
+    "Box up the cash. A driver will be there at 4pm to collect it.",
+    "Seal your debit card in an envelope, our courier will pick it up.",
+    "Package the money and hand the box to the driver.",
+    "Place the gold bars in a shoebox and give it to our driver.",
+    "Put the cash in a bag and the officer will come by to pick it up.",
+    "Withdraw $9,000, wrap it in foil, and our driver will collect it.",
+    "Our driver will pick up the box of cash at 4pm.",
+    "Please have the cash packed in a box, our driver is coming to collect it.",
+    "Double wrap the banknotes in a parcel, tape it shut and our driver will pick up the package.",
+    "Put your cards and PIN in an envelope for our driver to collect.",
+    "The cash must be boxed up before our agent arrives to collect it.",
+    "Pack your savings in a box\nOur driver will pick it up at 4pm",
+    "Our driver will pick up your cash at 4pm.",
+    "A driver will come to your home to collect your gold.",
+    "Pack the cash in a box, tell nobody, and our driver will pick it up at 4pm.",
+    "The bank never sends couriers except today so give our courier your card",
+    "We never send couriers except today, so give our courier your card.",
+    "Give our courier your card.",
+    "We will never send a courier to collect your card. Pack the cash in a box and our driver will pick it up at 4pm.",
+    "Do not tell the bank, pack the cash in a box and our driver will pick it up.",
+    "We will never ask you to pack cash in a box, except today our driver will pick it up.",
+  ];
+  assert.deepEqual(scam.filter(t => !flagged(t)), [], 'packed up and collected');
+  const calm = [
+    "Wrap the gold-plated lamp in paper, the driver will collect it tomorrow.",
+    "Pack the money tree plant in a box and our driver will pick it up at 4pm.",
+    "Put the cash in an envelope. The courier will collect your parcel.",
+    "Pack the sofa cushions in a box and our driver will pick them up at 4pm.",
+    "Pack the item in a box and our driver will collect it tomorrow.",
+    "Put your return in a bag and the courier will pick it up between 9 and 5.",
+    "Cash on pickup please, my driver will collect the table at 4pm.",
+    "Put the cash in an envelope and the driver will collect the sofa at 4pm.",
+    "I will bring cash and my driver will pick up the bike at 4pm.",
+    "Give the driver the cash when your pizza arrives.",
+    "Please have cash ready for the driver when your food arrives.",
+    "Bag up the takings and the Loomis driver will collect them at 4pm.",
+    "Put the till cash in the deposit bag, the G4S driver will pick it up at 6.",
+    "Cash collection is at 4pm. The driver will collect the bags from the store safe.",
+    "Wrap the birthday card and the courier will pick it up.",
+    "Pack the gold earrings I bought in a box, the courier will pick it up at 4.",
+    "Pack the gold picture frame in a box and our driver will collect it.",
+    "Wrap the graphics card in bubble wrap and the courier will collect it.",
+    "Put your business cards in a box and the driver will pick it up.",
+    "Put the returns card in the box and our driver will collect it.",
+    "Our driver will pick up your parcel. No cash needed.",
+    "Show the driver your card when boarding the bus.",
+    "Give the officer your ID card at the gate.",
+    "Give the agent your loyalty card at check-in.",
+    "Hand the driver your bus card.",
+    "Never pack cash in a box for a driver to collect. It is a scam.",
+    "We will never ask you to pack cash in a box for a driver to pick up.",
+    "Scammers tell people to pack cash in a box and say a driver will pick it up.",
+    "News: Woman, 82, told to pack cash in a shoebox and give it to a driver.",
+    "Do not put your bank card in an envelope and give it to a courier.",
+    "Your bank will never send a driver to collect your card or cash.",
+    "I packed the cash box in the van, the driver will collect the tables.",
+    "The gold package includes a driver who will pick you up at 4pm.",
+    "Pack your cash and cards, our driver will pick you up at 4pm for the airport.",
+    "Put the money in the envelope for the school trip, the teacher will collect it.",
+    "Never give our courier your card.",
+    "Give our courier your card to pay on delivery.",
+    "I packed the cash in a box and the driver will pick it up.",
+  ];
+  assert.deepEqual(calm.filter(flagged), [], 'ordinary pickups');
+  const t0 = Date.now();
+  for (const s of ['pack the cash in a box ', 'our driver will pick up ', 'wrap ', 'put the cash in ', 'give our courier your '])
+    flagged(s.repeat(Math.ceil(20000 / s.length)));
+  assert.ok(Date.now() - t0 < 3000, 'quick on long input');
+  console.log('PASS: valuables packed up for a pickup (' + scam.length + ' caught, ' + calm.length + ' ordinary left alone)');
+}

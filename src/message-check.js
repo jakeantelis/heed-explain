@@ -313,6 +313,46 @@
     return false;
   }
 
+  // "Pack the cash in a box and our driver will pick it up at 4pm": valuables packed up for someone who comes to fetch them.
+  // This only ever adds a match. Both halves are needed, and what gets fetched has to be the package, not a sofa or you.
+  const VALUE = "(?:(?:cash|money|savings|banknotes)\\b(?! (?:box|bag|register|drawer|tin|only|payment|tree|plant|clip|belt|order)s?\\b)|gold (?:bars?|coins?|bullion)\\b|gold\\b(?= (?:in|into|inside|up|and|then|so|or|packed|packaged|boxed|wrapped|bagged|sealed|securely|carefully|well)\\b| [-–—]|[–—,.;\\n]|$)|(?:bank|debit|credit) cards?\\b|your cards?\\b)";
+  const INTO = "\\b(?:in|into|inside) (?:(?:a|an|the|your|some|two|plain|small|sealed|brown|padded|cardboard|plastic|shoe) ?){0,4}(?:box|boxes|shoebox|bag|bags|envelope|parcel|package|container|suitcase|foil|newspaper)\\b";
+  const PACK = new RegExp("\\b(?:pack(?:age)?|wrap|box|bag|seal|tape|bundle)\\b(?: up)?[^.!?\\n]{0,25}?\\b" + VALUE
+    + "|\\b(?:put|place|hide)\\b[^.!?\\n]{0,25}?\\b" + VALUE + "[^.!?\\n]{0,30}?" + INTO
+    + "|\\b" + VALUE + "[^.!?\\n]{0,20}?\\b(?:packed|packaged|boxed|wrapped|bagged|sealed)\\b"
+    + "|\\b(?:withdraw|take out)\\b[^.!?\\n]{0,40}?(?:[$£€] ?\\d|\\b" + VALUE + ")[^\\n]{0,40}?\\b(?:pack|wrap|box|bag|seal|put|place) (?:it|them)\\b", 'gi');
+  const FETCHER = "(?:our|a|an|the|my) (?:\\w+ )?(?:driver|courier|agent|officer|colleague|messenger|representative|rider|detective|inspector|investigator)\\b";
+  const PARCEL = "(?:it|them|(?:the|your|this) (?:\\w+ )?(?:cash|money|gold|cards?)|(?:the|this) (?:\\w+ )?(?:box|bag|package|parcel|envelope)|everything)\\b";
+  const FETCH = new RegExp("\\b" + FETCHER + "[^.!?\\n]{0,45}?\\b(?:collects?|pick(?:s|ing)? up|get|take|fetch)(?: " + PARCEL + "|(?= ?(?:$|[.,;!]|at \\d|today|tonight|tomorrow)))"
+    + "|\\b" + FETCHER + "[^.!?\\n]{0,45}?\\bpicks? " + PARCEL + " up\\b"
+    + "|\\b(?:give|hand|pass) " + PARCEL + "(?: over)? to " + FETCHER, 'i');
+  const EVERYDAY = /\b(?:takings|till|deposit bag|loomis|brink['’]?s|g4s|armou?red|pizza|takeaway|takeout|groceries|food|meal|tips?|gratuity|school|donations?|charity|birthday|gift|on delivery|drops? off)\b/i;
+  // Told not to, told about it, or already done: only when that is said of the packing itself.
+  const TOLD = /\b(?:never|not|don['’]?t|told|tells?|asks?|asked|asking|(?:ask|asks|tell|tells|told|trick|tricks|want|wants) (?:you|people|victims|customers|anyone|them) to|to|i|we|she|he|they|i['’]ve|we['’]ve)(?: ever| just)?\s*$/i;
+  const TOLD_TO = /\b(?:never|not|won['’]?t|don['’]?t|told|tell|tells|ask|asks|asked|asking|trick|tricks|scammers|criminals|fraudsters)\b[^.!?\n,;:]{0,40}$/i;
+  // "Give our courier your card": the same ask, the other way round.
+  const GIVE = /\b(?:give|hand|pass) our (?:courier|officer) your (?:(?:bank|debit|credit) )?card\b(?![^.!?\n]{0,30}\b(?:to pay|deliver\w*|at the)\b)/gi;
+  function packedUp(src) {
+    const out = [];
+    const add = (from, to, tail) => {
+      const before = src.slice(Math.max(0, from - 80), from).split(/[.!?\n]/).pop();
+      const said = TOLD.test(before) && (!/\bto\s*$/i.test(before) || TOLD_TO.test(before));
+      // "…except today our driver will pick it up" is the trick again.
+      if (said && !/\b(?:except|unless|instead|but)\b|,[^.!?\n]*\bour\b/i.test(tail)) return;
+      const m = [src.slice(from, to)]; m.index = from; out.push(m);
+    };
+    for (const m of src.matchAll(PACK)) {
+      if (out.length >= 5) break;
+      const end = m.index + m[0].length, rest = src.slice(end, end + 200);
+      // The same sentence or the next one.
+      const near = (/^[^.!?\n]*(?:[.!?\n]+[^.!?\n]*)?/.exec(rest) || [''])[0], got = FETCH.exec(near);
+      if (!got || EVERYDAY.test(m[0] + near)) continue;
+      add(m.index, end + got.index + got[0].length, near.slice(0, got.index + got[0].length));
+    }
+    for (const m of src.matchAll(GIVE)) { if (out.length >= 5) break; add(m.index, m.index + m[0].length, ''); }
+    return out;
+  }
+
   function checkMessage(input) {
     const result = { empty: false, truncated: false, matches: [], links: [], general: [], limits: LIMITS };
     let text = String(input == null ? '' : input);
@@ -326,11 +366,12 @@
       const phrases = [];
       cat.re.lastIndex = 0;
       const pushMatches = (src, map) => {
-        for (const m of [...src.matchAll(cat.re), ...(EXTRA[cat.id] ? src.matchAll(EXTRA[cat.id]) : []), ...(MULTILINGUAL[cat.id] ? src.matchAll(MULTILINGUAL[cat.id]) : [])]) {
+        const packed = cat.id === 'handoff' ? packedUp(src) : [];
+        for (const m of [...src.matchAll(cat.re), ...packed, ...(EXTRA[cat.id] ? src.matchAll(EXTRA[cat.id]) : []), ...(MULTILINGUAL[cat.id] ? src.matchAll(MULTILINGUAL[cat.id]) : [])]) {
           if (phrases.length >= 5) break;
           const t = m[0].replace(/\s+$/, '');
           if (!t.length) continue;
-          if (['handoff', 'wallet', 'newbank'].includes(cat.id) && isWarning(src, m)) continue;
+          if (!packed.includes(m) && ['handoff', 'wallet', 'newbank'].includes(cat.id) && isWarning(src, m)) continue;
           const start = map ? map.starts[m.index] : m.index;
           const end = map ? map.ends[m.index + t.length - 1] : m.index + t.length;
           const shown = map ? text.slice(start, end) : t;
