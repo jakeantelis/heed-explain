@@ -234,7 +234,7 @@
   const COMING = /^\w+\s+(?:will|is|has|can|must|comes|collects)\b/i;
   // Anywhere else in the message, a person on the way or something to hand over means the warning is only cover for the ask.
   const PERSON = "(?:courier|agent|officer|detective|inspector|investigator|driver|colleague|engineer|messenger|representative|specialist|manager|man|men|woman|lady|guy|boy|partner|team|person|people|someone|somebody|one of us|he|she|they)";
-  const HANDOVER = new RegExp("\\b" + PERSON + "\\b[^.!?\\n]{0,40}\\b(?:come|comes|coming|collects?|collecting|pick|picks|arrive|arrives|arriving|visit|visits|visiting|take|takes|taking|fetch|meet|see you|way|outside|there)\\b|\\b(?:give|hand|pass|leave|put|place|post|prepare|pack|withdraw|take out|show|bring|get)\\b[^.!?\\n]{0,40}\\b(?:cards?|cash|money|gold|pin|savings|envelope|it|them|" + PERSON + ")\\b|\\b(?:wait|ready) for\\b", 'i');
+  const HANDOVER = new RegExp("\\b" + PERSON + "\\b[^.!?\\n]{0,40}\\b(?:come|comes|coming|collects?|collecting|pick|picks|arrive|arrives|arriving|visit|visits|visiting|take|takes|taking|fetch|meet|see you|way|outside|there)\\b|\\b(?:give|hand|pass|leave|put|place|post|prepare|pack|withdraw|take out|bring(?![^.!?\\n]{0,30}\\bbranch\\b))\\b[^.!?\\n]{0,40}\\b(?:cards?|cash|money|gold|pin|savings|envelope|it|them|" + PERSON + ")\\b|\\b(?:wait|ready) for\\b", 'i');
   // Messages made only of plain bank or police advice. Every sentence has to be one of these, word for word:
   // anything unfamiliar ("DC Jones will collect it at 5pm") and the note stays. Missing the trick is worse than an extra note.
   // Small steps, each swapping one known phrase for a single mark, so the last pattern stays short and quick.
@@ -253,7 +253,7 @@
     [/\b(?:criminals|scammers|fraudsters|thieves)(?: (?:may|might|can|could|will|often|sometimes|also|even)){0,2}(?: (?:pose as|pretend to be) (?:the police|police(?: officers)?|your bank|bank staff) and)? \uE003/gi, '\uE005'],
     [/\b(?:never|do not|don['’]?t) (?:share|give|hand|send|tell)(?: over)? (?:\uE002|it|them) (?:to|with) (?:anyone|a courier|a caller|a stranger)\b(?:, (?:not )?even (?:a police officer|the police|your bank)\b)?/gi, '\uE005'],
     [/\b(?:never|do not|don['’]?t) (?:let|allow) (?:a|an|any|anyone posing as an?) (?:courier|agent|officer) (?:to )?(?:collect|pick up|take) \uE002/gi, '\uE005'],
-    [/^(?:if (?:you|anyone|someone|a caller)\b[^,;:]{0,80}, )?(?:please )?\uE004$/i, '\uE005'],
+    [/^(?:if (?:in doubt|(?:you are|you['’]re) (?:worried|unsure|in doubt)|you (?:get|receive) (?:a|any) (?:call|text|message|email)(?: like this)?|(?:anyone|someone|a caller) (?:calls(?: you)?|says otherwise|comes to your (?:door|home)|asks (?:you )?(?:for|to (?:share|give|tell|hand over|withdraw|move|transfer)(?: them)?) \uE002)), )?(?:please )?\uE004$/i, '\uE005'],
   ];
   const ALL_PLAIN = /^(?:(?:remember|reminder|warning|important|please note|fraud (?:alert|warning))[:,]? )?\uE005(?:(?:,|;| -| –| —)(?: so| and)?(?: please| just)? [\uE004\uE005]){0,2}$|^(?:stay safe|be careful|thank you|thanks|remember|fraud (?:alert|warning)|dear customer)$/i;
   const isPlain = t => t.length <= 240 && !/[\uE000-\uE00F]/.test(t) && ALL_PLAIN.test(STEPS.reduce((x, [re, to]) => x.replace(re, to), t));
@@ -274,6 +274,9 @@
     return known = { src, parts, allPlain: parts.every(p => p.plain) };
   }
   const askedElsewhere = (src, start, from) => sentences(src).parts.some(p => p.asks && !(p.start < from && p.end > start));
+  // "…give it to a courier, our officer will come to collect it": a second person, really on the way, in the same breath.
+  const SECOND = /\b(?:courier|agent|officer|driver|colleague|he|she)\s+(?:will|is (?:going to|coming|on))\b/i;
+  const REPORTED = /\b(?:say|says|saying|claim|claims|claiming|pretend\w*)\b/i;
   function wholeWarning(src, start, from) {
     const stop = src.slice(from).search(/[.!?\n]/), end = stop < 0 ? src.length : from + stop;
     return src[end] !== '?' && !/^\s*why\b/i.test(src.slice(start, from)) && !COMING.test(src.slice(from, end)) && !MORE.test(src.slice(from, end));
@@ -293,6 +296,8 @@
         if (!ASKS.test(w[0]) || MORE.test(rest) || !/^\s*(?:$|(?:or(?! else| lose| you| your)|and|to|at|in|over|by|for (?:safe ?keeping|safety|collection|any reason))\b)/i.test(rest)) continue;
       }
       const after = src.slice(governed).split(/[.!?\n]/)[0];
+      const first = /\b(?:courier|agent|officer)\b/i.exec(after), later = first ? after.slice(first.index + first[0].length, first.index + 300) : '';
+      if (SECOND.test(later) && !REPORTED.test(later)) continue;
       if (THREAT.test(after) && !/\b(?:if|when|who|claim\w*|say\w*)\b/i.test(after)) continue;
       if (SENDS.test(w[0]) && !wholeWarning(src, start, governed)) continue;
       // Nothing may run on after the warning without punctuation: "…to collect your card put it in an envelope".
