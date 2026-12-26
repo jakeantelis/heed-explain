@@ -156,7 +156,7 @@ Needs Node 18 or newer. There is nothing to install.
 npm test
 ```
 
-The tests use made-up messages, links and commands only (15 suites, 0 false alarms across 106 everyday messages, 65/65 scam-style messages flagged, plus fuzz, security, MCP, and extension checks).
+The 18 test files use made-up messages, links and commands only. One checks that 106 everyday messages get no note and that 65 scam-style messages do. Heed's rules were written with those messages in mind, so this shows that nothing broke. It does not show how many real scams Heed catches. Heed will miss some, so a message with no note can still be a scam.
 
 ## How it is built
 
