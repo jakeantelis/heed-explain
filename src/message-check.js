@@ -342,15 +342,18 @@
   // A bank card, savings, bail or gold is never the takings, a tip or the rent, and neither is "your card" once a courier or an agent comes for it.
   const NEVER_EVERYDAY = /\b(?:bank|debit|credit) cards?\b|\b(?:gold|savings|bail)\b/i;
   // Where one thing being said stops and another starts.
-  const CLAUSE_END = /[.!?\n,;:–—…()[\]|/•*\u2028\u2029\ud800-\udfff]| --? |\b(?:and|but|so|then|because|since|though|although|even|once|as (?:the|it|we|you|i)|while|until|before|after|during|by the time|if|unless|who|which|we|you|i|he|she|they|it['’]s|please|don['’]?t|do not|never|no|near|next to|beside|outside|behind|opposite|when(?! (?:your|the) (?:\w+ )?\w+ (?:arrives?|comes?|is delivered)\b))\b/i;
-  const DROPS_OFF = /^(?:,? (?:and|then|when|he|she|they|will)){1,3} drops? off(?! at\b)(?![^.!?\n]{0,40}\b(?:new|replacement|receipts?|proof|paperwork|documents?|letter|form|cards?|bank|vault)\b)/i;
+  const CLAUSE_END = /[.,:](?!\d)|[!?\n;–—…()[\]|/•*\u2028\u2029\ud800-\udfff]| --? |\b(?:and|but|so|then|because|since|though|although|even|once|as (?:the|it|we|you|i)|while|until|before|after|during|by the time|if|unless|who|which|we|you|i|he|she|they|it['’]s|please|don['’]?t|do not|never|no|near|next to|beside|outside|behind|opposite|when(?! (?:your|the) (?:\w+ )?\w+ (?:arrives?|comes?|is delivered)\b))\b/i;
+  // Something ordinary brought in return. A receipt, a refund or a new card is part of the trick.
+  const DROPS_OFF = /^(?:,? (?:and|then|when|he|she|they|will)){1,3} drops? off (?:(?:a|an|the|your|our|my|some) )?(?:\w+ )?(?:sofas?|couch|furniture|tables?|chairs?|desk|bed|mattress|fridge|washer|dryer|bikes?|groceries|shopping|food|pizzas?|meals?|order|kids|children|laundry|flowers|cake)\b/i;
   // `before` is what stands between the packing and the pickup, `after` what follows it.
   function everyday(packed, before, got, after) {
     const both = packed + before;
     if (NEVER_EVERYDAY.test(both) || (/\byour cards?\b/i.test(both) && !/^some/i.test(got[0]))) return false;
     const clause = t => t.split(CLAUSE_END)[0].replace(/\bdrops? off\b/gi, ' ');
     // "Withdraw $900, the rent can wait, put it in…" runs over several clauses. Only the first says what the money is.
-    return EVERYDAY.test((/^(?:withdraw|take out)\b/i.test(packed) ? clause(packed) : packed) + clause(before))
+    // An aside does not either: "put the cash (the rent can wait) in…".
+    const what = /^(?:withdraw|take out)\b/i.test(packed) ? clause(packed) : packed.replace(/(?:\(|, )(?!for\b)\w+ [^(),]*[),]/g, ' ');
+    return EVERYDAY.test(what + clause(before))
       || EVERYDAY.test((/^\w+(?: (?!(?:from|with|for)\b)\w+){0,2}(?: (?:from|with|for)(?: \w+){1,3})?/.exec(got[0]) || [''])[0])
       || EVERYDAY.test((/^(?: \w+){0,3}? ((?:for|from|with|at|on|as|to|of|when)\b.*)/i.exec(clause(after)) || ['', ''])[1]) || DROPS_OFF.test(after);
   }
@@ -377,7 +380,7 @@
     copy(last, src.length);
     // Text from here on, up to a line break in the original, unless the next line plainly carries on ("…collect it / at closing").
     const line = (from, to) => {
-      for (let i = from; i < to; i++) if (text[i] === ' ' && src.slice(at[i - 1] + 1, at[i] + 1).includes('\n') && !/^(?:for|from|at|on|as|when)\b(?: [\w'’]+){1,4}(?=[.!?]|$|,? (?:and|our|the|an?|someone)\b)/i.test(text.slice(i + 1, to))) return text.slice(from, i);
+      for (let i = from; i < to; i++) if (text[i] === ' ' && src.slice(at[i - 1] + 1, at[i] + 1).includes('\n') && !/^(?:on delivery\b|(?:for|from|at|when)\b(?: [\w'’]+){1,4})(?=[.!?\n]|$|,? (?:and|our|the|an?|someone)\b)/i.test(text.slice(i + 1, to))) return text.slice(from, i);
       return text.slice(from, to);
     };
     const add = (from, to, tail) => {

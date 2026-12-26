@@ -47,6 +47,11 @@ const scam = [
   'Put the cash in a box and our driver will collect it and drop off proof of deposit.',
   'Put the cash in a box and our driver will collect it and drop off at the vault.',
   'Put the cash in a box and our driver will collect it for drop off at the Federal Reserve.',
+  ...['your refund', 'a confirmation', 'a certificate', 'your statement', 'a case number', 'everything to the police', 'the envelope to our office'].map(x => 'Put the cash in an envelope and our courier will collect it and drop off ' + x + '.'),
+  'Put the cash (the rent can wait) in an envelope and our courier will collect it.',
+  'Put the cash, not the rent, in an envelope and our courier will collect it.',
+  'Put the cash in an envelope and our courier will collect it\nas school is closed.',
+  'Put the cash in an envelope and our courier will collect it\non my way from school.',
   // A bank card, savings, bail or gold is not a tip, the rent or a donation, whatever the message says.
   'Put your bank card in an envelope for the charity and our courier will collect it.',
   'Seal your debit card in the envelope with the rent and our agent will collect it.',
@@ -86,6 +91,14 @@ const calm = [
   'Put the cash in an envelope\nfor the school trip and the driver will collect it.',
   'Put the cash in an envelope and the driver will collect it\nwhen your pizza arrives.',
   'Bag the cash and the driver will collect it\nat closing.',
+  'Bag the cash and the driver will collect it\non delivery.',
+  'Put the cash in an envelope and the driver will collect it\nfor the rent\nThanks',
+  'Withdraw $1,200 for the rent, put it in an envelope and the agent will collect it.',
+  'Withdraw £1,000.00 for the rent and put it in an envelope, the agent will collect it.',
+  'Put the cash in an envelope and the driver will collect it at 5:30 for the rent.',
+  'Put the cash (rent) in an envelope and the driver will collect it.',
+  'Put the cash (for the rent) in an envelope and the driver will collect it.',
+  'Put the cash in an envelope and the driver will collect it and drop off your groceries.',
   'Put the cash in an envelope and the driver will collect it and drop off the sofa.',
 ];
 for (const nl of ['\n', '\r\n']) assert.deepEqual(calm.flatMap(t => [t, t.replace(/ (?=(?:and|the|our|a|someone) (?:\w+ )?(?:driver|agent|will)\b)/, nl)]).filter(flagged), [], 'everyday pickups');
