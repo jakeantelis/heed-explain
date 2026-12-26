@@ -11,7 +11,7 @@
   const plural = (n, one, many) => (n === 1 ? one : many);
 
   function detect(text) {
-    const t = String(text).trim();
+    const t = String(text).replace(/\r\n/g, '\n').trim();
     if (Headers.looksLikeHeaders(t)) return 'headers';
     const digits = (t.match(/\d/g) || []).length;
     if (/^\+?[\d\s().\-]{7,24}$/.test(t) && digits >= 7 && digits <= 15) return 'number';
