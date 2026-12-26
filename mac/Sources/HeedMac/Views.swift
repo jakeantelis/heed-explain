@@ -171,7 +171,7 @@ struct ContentView: View {
         let token = model.clearToken
         sentToken = token
         let textBefore = model.text, action = model.operationToken // a paste, file or picture in the meantime wins
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { if pending == t && model.clearToken == token { if model.text == textBefore && model.operationToken == action { go() } else { pending = "" } } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { if pending == t && model.clearToken == token { if model.text == textBefore && model.operationToken == action && !model.listening { go() } else { pending = ""; if draft.isEmpty && model.text.isEmpty && model.outcome == nil { draft = t } } } }
     }
 
     private func answerBubble(_ a: HeedAnswer) -> some View {

@@ -192,6 +192,37 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
   assert.match(two, /Script Editor/); assert.match(two, /a\.example\.com/);
 }
 {
+  const missed = [
+    'If you don’t give it to our courier today, you will be arrested.',
+    "If you don't give it to our courier today, you will be arrested.",
+    'Put the card in an envelope. If you do not give it to our courier your account will be frozen.',
+    'If you do not withdraw the money and give it to our agent your savings will be lost.',
+    'You do not need to come to the bank and our officer will collect your card',
+    'If you do not send a courier will collect your card today',
+    'Unless you want to be arrested do not come here and give it to our courier.',
+    'Do not send it by post and give it to our courier.',
+    'You will not come to the bank and our officer will collect your card.',
+    'Do not give it to our agent and you will be arrested.',
+    'Why not give it to our courier today?',
+    'Should you not give it to our courier your card will be blocked.',
+    'Anyone who does not give it to our courier today loses everything.',
+    'Those who do not give it to our courier lose their savings.',
+    'Provided you do not give it to our courier today, your account closes.',
+    'If it will not send a courier will come to collect your cash',
+    'Please don’t send an officer away he will collect your cash at 4pm',
+  ].filter(t => !flagged(t));
+  assert.deepEqual(missed, [], 'threats and instructions are not bank warnings');
+  assert.deepEqual([
+    'If anyone calls, do not hand your card to a courier.',
+    'If someone asks, never give your bank card to a courier.',
+    'We do not ask customers to withdraw cash and give it to our agent.',
+  ].filter(flagged), [], 'real advice that starts with "if" stays quiet');
+  for (const t of ['paypa1.com/login,applescript://x?script=beep', 'applescript://x?script=beep,https://paypa1.com/login']) {
+    const links = require('../src/link-check.js').checkLink(t).links;
+    assert.equal(links.length, 2, t); assert.ok(links.some(l => l.host === 'paypa1.com'), t);
+  }
+}
+{
   const bg = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'extension', 'background.js'), 'utf8');
   assert.ok(bg.indexOf('setBadgeText') < bg.indexOf('openPopup()'), 'the badge is set before the popup opens, so the popup can clear it');
 }

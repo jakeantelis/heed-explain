@@ -201,9 +201,9 @@
       found.push({ text: t, start: m.index, end: m.index + t.length });
     }
     for (const m of text.matchAll(/\bapplescript:[^\s"'<>]+/gi)) {
-      const t = trimEnd(m[0]), end = m.index + t.length;
+      const t = trimEnd(m[0].split(/[,;|](?=(?:https?|hxxps?):\/\/)/i)[0]), end = m.index + t.length;
       // Inside a web address it is only part of that address, not a link of its own.
-      const web = found.find(f => f.start < m.index && f.end > m.index && /^(?:h(?:tt|xx)ps?|www\.)/i.test(f.text));
+      const web = found.find(f => f.start < m.index && f.end > m.index && /^(?:h(?:tt|xx)ps?:|[\w-]+(?:\.[\w-]+)+)/i.test(f.text));
       if (web) {
         if (!/^applescript:\/\//i.test(t) || !/[,;|]/.test(text[m.index - 1])) continue;
         // Two links stuck together with a comma: keep both, each on its own.
