@@ -225,7 +225,7 @@
   // "We never send a courier to collect your card" is a warning only when nothing else follows it:
   // "…never send a courier alone, our agent will collect it" is the trick itself.
   const SENDS = /\bsend\s+(?:a|an|any)\s+(?:police\s+)?$|\b(?:envi|mand)\S+\s+(?:un|a un)\s+$|\bkein\s+$/i;
-  const MORE = /\b(?:he|she|they|away|back|home)\b|[;:–—]| - |(?:,|\b(?:and|y|und)\b)(?!\s+(?:or\s+|and\s+)?(?:your\s+|su\s+|tu\s+|ihre\s+)?(?:pin|cash|cards?|money|gold|tarjeta|dinero|efectivo|karte|bankkarte|bargeld)\b)|\b(?:but|so|unless|except|until|before|without|instead|only|pero|salvo|excepto|hasta|sin|aber|sondern|außer|bis|vor|nur|ohne)\b|\b(?:courier|agent|officer|mensajero|agente|kurier)\b.*\b(?:courier|agent|officer|mensajero|agente|kurier)\b/i;
+  const MORE = /\b(?:he|she|they)\b|^\w+\s+(?:away|back|home)\b|[;:–—]| - |(?:,|\b(?:and|y|und)\b)(?!\s+(?:or\s+|and\s+)?(?:your\s+|su\s+|tu\s+|ihre\s+)?(?:pin|cash|cards?|money|gold|tarjeta|dinero|efectivo|karte|bankkarte|bargeld)\b)|\b(?:but|so|unless|except|until|before|without|instead|only|pero|salvo|excepto|hasta|sin|aber|sondern|außer|bis|vor|nur|ohne)\b|\b(?:courier|agent|officer|mensajero|agente|kurier)\b.*\b(?:courier|agent|officer|mensajero|agente|kurier)\b/i;
   // "If you don't give it to our courier…" is a threat and "you do not need to come, our officer will…" is an instruction.
   const NOT_A_WARNING = /\b(?:if|unless|when|once|until|because|since|as|in case|should|why|wenn|falls|si)\s+(?:(?:you|u|we|i|it|he|she|they|the|your|this|that|money|cash|card)\s+){0,3}(?:(?:do|does|did|will|would|can|could|have|are|really|still|just|simply|then|now|today|choose to|decide to)\s+){0,3}$/i;
   const THREAT = /\b(?:arrest\w*|warrant|jail|prison|prosecut\w*|frozen|freeze|suspend\w*|blocked|locked|fined|charged|(?:be|is|are) lost)\b/i;
@@ -240,9 +240,14 @@
     for (const w of src.slice(start, m.index + m[0].length).matchAll(WARNS)) {
       const governed = start + w.index + w[0].length;
       if (NOT_A_WARNING.test(src.slice(start, start + w.index)) || /\b(?:need|want|expect)(?:s|ed)?\s+to\s/i.test(w[0])) continue;
-      // A real warning says "a courier". "Do not give it to our courier…" comes from the people who have one.
-      if (!ASKS.test(w[0]) && !SENDS.test(w[0]) && /\b(?:our|my)\s+(?:courier|agent|officer)\b/i.test(m[0])) continue;
-      if (THREAT.test(src.slice(governed).split(/[.!?\n]/)[0])) continue;
+      // A real warning says "a courier". "Do not give it to our (or the) courier…" comes from the people who have one,
+      // unless it is plainly "we will never ask you to give it to our courier" and then stops.
+      if (!SENDS.test(w[0]) && /\bto\s+(?:our|my|the)\s+(?:courier|agent|officer)\b/i.test(m[0])) {
+        const rest = src.slice(m.index + m[0].length).split(/[.!?\n]/)[0];
+        if (!ASKS.test(w[0]) || MORE.test(rest) || !/^\s*(?:$|(?:or|and|for|to|at|in|over|by)\b)/i.test(rest)) continue;
+      }
+      const after = src.slice(governed).split(/[.!?\n]/)[0];
+      if (THREAT.test(after) && !/\b(?:if|when|who|claim\w*|say\w*)\b/i.test(after)) continue;
       if (SENDS.test(w[0]) && !wholeWarning(src, start, governed)) continue;
       // Inside the match it only counts as "an officer will never come…", not as a later "do not…" about something else.
       if (governed > m.index + 2) { if (/^(?:courier|agent|officer)\s+(?:will\s+)?$/i.test(src.slice(m.index, start + w.index))) return true; continue; }

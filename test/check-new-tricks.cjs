@@ -205,6 +205,11 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
     'Do not give it to our agent and you will be arrested.',
     'Why not give it to our courier today?',
     'Should you not give it to our courier your card will be blocked.',
+    'Do not give it to the courier until he shows the code 4471.',
+    'Your account closes tonight if grandma does not give it to the courier.',
+    'Customers who do not give it to the courier lose their savings.',
+    'If for any reason you do not give it to the courier, your account closes.',
+    'We won’t ask you to give it to our agent a second time, do it now.',
     'Anyone who does not give it to our courier today loses everything.',
     'Those who do not give it to our courier lose their savings.',
     'Provided you do not give it to our courier today, your account closes.',
@@ -214,12 +219,15 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
   assert.deepEqual(missed, [], 'threats and instructions are not bank warnings');
   assert.deepEqual([
     'If anyone calls, do not hand your card to a courier.',
+    'Your bank will never send a courier to your home to collect your card.',
+    'Do not hand cash to a courier, even if they say there is a warrant.',
+    'We will never ask you to give it to our courier.',
     'If someone asks, never give your bank card to a courier.',
     'We do not ask customers to withdraw cash and give it to our agent.',
   ].filter(flagged), [], 'real advice that starts with "if" stays quiet');
-  for (const t of ['paypa1.com/login,applescript://x?script=beep', 'applescript://x?script=beep,https://paypa1.com/login']) {
+  for (const t of ['applescript://x?script=beep,www.paypa1.com/login', 'applescript://x?script=beep,paypa1.com/login', 'paypa1.com/login,applescript://x?script=beep', 'applescript://x?script=beep,https://paypa1.com/login']) {
     const links = require('../src/link-check.js').checkLink(t).links;
-    assert.equal(links.length, 2, t); assert.ok(links.some(l => l.host === 'paypa1.com'), t);
+    assert.equal(links.length, 2, t); assert.ok(links.some(l => /^(?:www\.)?paypa1\.com$/.test(l.host)), t);
   }
 }
 {
