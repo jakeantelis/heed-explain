@@ -237,9 +237,6 @@
   const HANDOVER = new RegExp("\\b" + PERSON + "\\b[^.!?\\n]{0,40}\\b(?:come|comes|coming|collects?|collecting|pick|picks|arrive|arrives|arriving|visit|visits|visiting|take|takes|taking|fetch|meet|see you|way|outside|there)\\b|\\b(?:give|hand|pass|leave|put|place|post|prepare|pack|withdraw|take out|bring(?![^.!?\\n]{0,30}\\bbranch\\b))\\b[^.!?\\n]{0,40}\\b(?:cards?|cash|money|gold|pin|savings|envelope|it|them|" + PERSON + ")\\b|\\b(?:wait|ready) for\\b", 'i');
   // Messages made only of plain bank or police advice. Every sentence has to be one of these, word for word:
   // anything unfamiliar ("DC Jones will collect it at 5pm") and the note stays. Missing the trick is worse than an extra note.
-  // "even if they say an officer will come" is about a claim. Only those words are set aside, and only when
-  // the speaker is "they" or "if someone": "our manager says an officer will come" is the ask.
-  const CLAIMED = /\beven if (?:he|she|they) (?:is|are) on the (?:phone|line)\b(?: with you)?|\b(?:they|criminals|scammers|fraudsters|if (?:someone|anyone|a caller))(?: (?:may|might|will))? (?:says?|claims?)(?: that)? an? (?:police )?(?:courier|agent|officer|driver|colleague)\s+(?:will|is (?:going to|coming|on))\b(?: (?:come|coming|to|collect|pick up|the|its|their|way|it)\b){0,5}/gi;
   // Small steps, each swapping one known phrase for a single mark, so the last pattern stays short and quick.
   const STEPS = [
     [/\b(?:us on |your bank on )?the number on (?:the back of )?your (?:bank )?card\b/gi, '\uE001'], // a number you already have
@@ -270,7 +267,7 @@
       const plain = src[m.index + m[0].length] !== '?' && isPlain(t);
       // What not to do, or what criminals do, is advice. Only that clause: "never tell anyone, hand it to him" still counts,
       // and so does "he will not ask for your PIN when he collects the card".
-      const asks = !plain && t.replace(CLAIMED, '').split(/[,;:–—]| - |\b(?:but|so|then|just|instead|and)\b/i).some(c => HANDOVER.test(c) &&
+      const asks = !plain && t.split(/[,;:–—]| - |\b(?:but|so|then|just|instead|and)\b/i).some(c => HANDOVER.test(c) &&
         !(/\b(?:never|not|won['’]?t|don['’]?t|criminals|scammers|fraudsters|thieves)\b/i.test(c) && !/\b(?:when|once|until|before|after|as)\b/i.test(c)));
       parts.push({ start: m.index, end: m.index + m[0].length, plain, asks });
     }
@@ -299,7 +296,7 @@
       }
       const after = src.slice(governed).split(/[.!?\n]/)[0];
       const first = /\b(?:courier|agent|officer)\b/i.exec(after), later = first ? after.slice(first.index + first[0].length, first.index + 300) : '';
-      if (SECOND.test(later.replace(CLAIMED, ''))) continue;
+      if (SECOND.test(later)) continue;
       if (THREAT.test(after) && !/\b(?:if|when|who|claim\w*|say\w*)\b/i.test(after)) continue;
       if (SENDS.test(w[0]) && !wholeWarning(src, start, governed)) continue;
       // Nothing may run on after the warning without punctuation: "…to collect your card put it in an envelope".
