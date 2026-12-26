@@ -151,4 +151,87 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
   for (const t of ['From: a@example.com\nSubject: hi\n\nAdd this card to your Apple Wallet to finish verification.', 'From: a@example.com\nSubject: hi\n\nWithdraw cash and hand it to our courier today.'])
     assert.match(all(t), /Pause before you act/, 'pause card in an email');
 }
+// Found in the release review.
+{
+  for (const u of ['https://paypal.com.account-check.example/login?x=applescript:a', 'https://developer.example.com/docs/applescript:intro']) {
+    const out = all(u);
+    assert.doesNotMatch(out, /Script Editor/, u);
+    assert.ok(out.includes(new URL(u).hostname), 'the web address is still the thing described: ' + u);
+  }
+  assert.ok(!flagged('https://developer.example.com/docs/applescript:intro'));
+  assert.deepEqual([
+    'Your bank will never send a courier to collect your card.',
+    'We won’t send a courier to collect your card.',
+    'The police will never send an officer to collect your cash.',
+    'No genuine bank will send a courier to collect your card.',
+    'Nunca enviaremos un mensajero a recoger su tarjeta.',
+    'Kein Kurier holt Ihre Bankkarte.',
+  ].filter(flagged), [], 'bank warnings stay quiet');
+  assert.ok(flagged('We never send emails about this, so we will send a courier to collect your card.'));
+}
+{
+  const missed = [
+    'No bank will send a courier this fast, our courier will collect your card today.',
+    'We do not send an agent without ID, the agent will collect your cash at 4pm.',
+    'We never send an officer alone and the officer will collect your card today.',
+    'We never send a courier but this courier will collect your card today.',
+    'We will never send a courier to collect your card unless you confirm the code first.',
+    'Why not send a courier to collect your card?',
+    'Kein Kurier holt Ihre Bankkarte vor 15 Uhr, bitte warten Sie.',
+  ].filter(t => !flagged(t));
+  assert.deepEqual(missed, [], 'a warning that turns into the ask is still caught');
+  assert.deepEqual([
+    'No legitimate bank will send a courier to collect your card.',
+    'Real banks don’t send a courier to collect your card.',
+    'We will never send a police officer to collect your cash.',
+    'We will never send a courier to collect your card and PIN.',
+    'We will never send a courier to collect your card, cash or PIN.',
+    'Su banco nunca enviará un mensajero a recoger su tarjeta.',
+  ].filter(flagged), [], 'more bank warnings stay quiet');
+  const two = all('https://a.example.com/x,applescript://com.apple.scripteditor?action=new&script=beep');
+  assert.match(two, /Script Editor/); assert.match(two, /a\.example\.com/);
+}
+{
+  const missed = [
+    'If you don’t give it to our courier today, you will be arrested.',
+    "If you don't give it to our courier today, you will be arrested.",
+    'Put the card in an envelope. If you do not give it to our courier your account will be frozen.',
+    'If you do not withdraw the money and give it to our agent your savings will be lost.',
+    'You do not need to come to the bank and our officer will collect your card',
+    'If you do not send a courier will collect your card today',
+    'Unless you want to be arrested do not come here and give it to our courier.',
+    'Do not send it by post and give it to our courier.',
+    'You will not come to the bank and our officer will collect your card.',
+    'Do not give it to our agent and you will be arrested.',
+    'Why not give it to our courier today?',
+    'Should you not give it to our courier your card will be blocked.',
+    'Do not give it to the courier until he shows the code 4471.',
+    'Your account closes tonight if grandma does not give it to the courier.',
+    'Customers who do not give it to the courier lose their savings.',
+    'If for any reason you do not give it to the courier, your account closes.',
+    'We won’t ask you to give it to our agent a second time, do it now.',
+    'Anyone who does not give it to our courier today loses everything.',
+    'Those who do not give it to our courier lose their savings.',
+    'Provided you do not give it to our courier today, your account closes.',
+    'If it will not send a courier will come to collect your cash',
+    'Please don’t send an officer away he will collect your cash at 4pm',
+  ].filter(t => !flagged(t));
+  assert.deepEqual(missed, [], 'threats and instructions are not bank warnings');
+  assert.deepEqual([
+    'If anyone calls, do not hand your card to a courier.',
+    'Your bank will never send a courier to your home to collect your card.',
+    'Do not hand cash to a courier, even if they say there is a warrant.',
+    'We will never ask you to give it to our courier.',
+    'If someone asks, never give your bank card to a courier.',
+    'We do not ask customers to withdraw cash and give it to our agent.',
+  ].filter(flagged), [], 'real advice that starts with "if" stays quiet');
+  for (const t of ['applescript://x?script=beep,www.paypa1.com/login', 'applescript://x?script=beep,paypa1.com/login', 'paypa1.com/login,applescript://x?script=beep', 'applescript://x?script=beep,https://paypa1.com/login']) {
+    const links = require('../src/link-check.js').checkLink(t).links;
+    assert.equal(links.length, 2, t); assert.ok(links.some(l => /^(?:www\.)?paypa1\.com$/.test(l.host)), t);
+  }
+}
+{
+  const bg = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'extension', 'background.js'), 'utf8');
+  assert.ok(bg.indexOf('setBadgeText') < bg.indexOf('openPopup()'), 'the badge is set before the popup opens, so the popup can clear it');
+}
 console.log('PASS: review findings stay fixed');
