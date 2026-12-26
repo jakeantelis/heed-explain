@@ -247,6 +247,8 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
     'We will never send a courier to collect your card, and we will never ask for your PIN.',
     'Your bank will never send a courier to collect your card. Bring your card to a branch if you are worried.',
     'We will never ask you to withdraw cash and hand it to a courier, even if they say an officer will come.',
+    'Never give your bank card to a courier. They may say an officer is coming to collect it.',
+    'Never give your bank card to a courier even if he is on the phone with you.',
     'Your bank will never send a courier to collect your card. If someone comes to your door, call 999.',
     'Your bank will never send a courier to collect your card. If anyone asks you to withdraw cash, hang up.',
     'Your bank will never send a courier to collect your card. Hang up and wait for five minutes, then call the number on your card.',
@@ -278,6 +280,9 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
     ...['We will never ask for your PIN or send a courier to collect your card.', 'Never let a courier collect your card.', 'Criminals may send a courier to collect your card.'].flatMap(w =>
       ['DC Jones will collect it at 5pm.', 'PC Jones is on his way now.', 'Please have your card ready at 5pm.', 'Our officer will not ask for your PIN when he collects the card.', 'Call us on 0800 000 000.'].map(a => w + ' ' + a)),
     ...['.', ',', ':', ' -', ''].map(j => 'We will never ask you to withdraw cash and give it to a courier' + j + ' our officer will come to collect your cash at 5pm'),
+    'We will never ask you to withdraw cash and give it to a courier, our officer will come to collect your cash at 5pm and will say the password bluebird',
+    'We will never ask you to withdraw cash and give it to a courier, even if they say an officer will come, so our officer will collect your card.',
+    'Never withdraw your savings and hand them to a courier, criminals pretend to be us, so our officer will collect your card',
     'If you are at home our officer will come to collect your card, wait 10 minutes.',
     'If you withdraw your cash and give it to our agent, tell your bank immediately.',
     'If someone calls about this our officer will collect your card at 5pm, hang up.',
