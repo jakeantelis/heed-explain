@@ -312,6 +312,21 @@ console.log('PASS: review findings stay fixed');
 {
   const scam = [
     "Pack the cash in a box and our driver will pick it up at 4pm.",
+    "Your bank has asked you to put your card in an envelope and our courier will collect it.",
+    "We are asking you to put your bank card in an envelope and our courier will collect it.",
+    "We will never ask for your PIN. We ask you to put your card in an envelope and our courier will collect it.",
+    "We ask you to give our courier your card.",
+    "Put your card in an envelope and our courier will collect it and drop off a new card.",
+    "Pack the cash in a gift box and our driver will pick it up at 4pm.",
+    "Pack the cash in a box and our\ndriver will pick it up at 4pm.",
+    "Pack the cash in a box by 4 p.m. and our driver will collect it.",
+    "Pack $20,000 in a box and our driver will pick it up at 4pm.",
+    "Pack the cash in a box and someone will pick it up at 4pm.",
+    "Give our courier your bank cards.",
+    "You have been told to pack the cash in a box and our driver will pick it up.",
+    "Scammers are watching your account so pack the cash in a box and our driver will pick it up.",
+    "Do not worry and pack the cash in a box, our driver will pick it up.",
+    "Box up the gold\nour driver will pick it up at 4pm.",
     "Box up the gold then our driver will pick it up at 4pm.",
     "Wrap the gold in newspaper and our agent will collect it tonight.",
     "Put your bank card in an envelope and a driver will come and get it.",
@@ -339,6 +354,15 @@ console.log('PASS: review findings stay fixed');
   ];
   assert.deepEqual(scam.filter(t => !flagged(t)), [], 'packed up and collected');
   const calm = [
+    "Seal the box to get your money back and our courier will collect it.",
+    "Bag up your clothes for cash and our driver will pick them up at 4pm.",
+    "Put the rent money in an envelope and the agent will collect it on Friday.",
+    "Courier fraud: victims are persuaded to put cash in a bag and a courier collects it.",
+    "Pack your passport, money and sunscreen. The driver will pick up at 9.",
+    "Bag the cash at close and the security driver will collect it at 6.",
+    "Hand our officer your card when entering the building.",
+    "If anyone asks you to pack cash in a box for a driver to collect, hang up.",
+    "Put the money in an envelope and someone will collect it.",
     "Wrap the gold-plated lamp in paper, the driver will collect it tomorrow.",
     "Pack the money tree plant in a box and our driver will pick it up at 4pm.",
     "Put the cash in an envelope. The courier will collect your parcel.",
