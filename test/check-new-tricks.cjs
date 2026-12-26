@@ -327,6 +327,12 @@ console.log('PASS: review findings stay fixed');
     "Scammers are watching your account so pack the cash in a box and our driver will pick it up.",
     "Do not worry and pack the cash in a box, our driver will pick it up.",
     "Box up the gold\nour driver will pick it up at 4pm.",
+    "To protect you from fraudsters you must pack your cash in a box and a driver will pick it up.",
+    "Put your bank card in an envelope and someone will come to collect it.",
+    "Put your card in an envelope. Our courier will collect it and drop off your new card.",
+    "Put your bank card and passport in an envelope and our courier will pick up at 4pm.",
+    "Pack the cash in a box and our \ndriver will pick it up at 4pm.",
+    "Box up the gold\ngive it to our driver.",
     "Box up the gold then our driver will pick it up at 4pm.",
     "Wrap the gold in newspaper and our agent will collect it tonight.",
     "Put your bank card in an envelope and a driver will come and get it.",
@@ -363,6 +369,11 @@ console.log('PASS: review findings stay fixed');
     "Hand our officer your card when entering the building.",
     "If anyone asks you to pack cash in a box for a driver to collect, hang up.",
     "Put the money in an envelope and someone will collect it.",
+    "We will never ask for your PIN or ask you to put your card in an envelope for a courier to collect.",
+    "No bank will ask you to put your card in an envelope for a courier to collect.",
+    "If you're asked to put your card in an envelope for a courier to collect, hang up.",
+    "Box up the £250 vase you sold and our courier will collect it.",
+    "Scammers may ask you to put your card in an envelope for a courier to collect.",
     "Wrap the gold-plated lamp in paper, the driver will collect it tomorrow.",
     "Pack the money tree plant in a box and our driver will pick it up at 4pm.",
     "Put the cash in an envelope. The courier will collect your parcel.",
@@ -408,4 +419,15 @@ console.log('PASS: review findings stay fixed');
     flagged(s.repeat(Math.ceil(20000 / s.length)));
   assert.ok(Date.now() - t0 < 3000, 'quick on long input');
   console.log('PASS: valuables packed up for a pickup (' + scam.length + ' caught, ' + calm.length + ' ordinary left alone)');
+}
+
+// The quoted words come straight from the message, wrapped lines and all.
+{
+  const M = require('../src/message-check.js');
+  for (const t of ['Hi. Pack the cash in a box by 4 p.m. and our \r\n driver will pick it up.', 'Pack  the cash in a box\nour driver will collect it now']) {
+    const got = M.checkMessage(t).matches.find(m => m.id === 'handoff');
+    assert.ok(got, t);
+    for (const p of got.phrases) assert.equal(t.slice(p.start, p.end), p.text);
+    assert.match(got.phrases[0].text, /^Pack[^]*(?:pick it up|collect it)$/);
+  }
 }
