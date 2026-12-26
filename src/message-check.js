@@ -220,40 +220,70 @@
 
   // "We will never ask you to hand cash to a courier" is a warning, not the ask. Scam messages also talk about fraud,
   // so a warning only counts when it directly governs the ask: no comma or "just / so / but / then" in between.
-  const WARNS = /(?:\b(?:never|not|won['’]?t)(?:,? ever)?\s+ask\s+(?:you\s+)?(?:for|to)\b(?:(?!\b(?:but|so|unless|until|because|and|we|our|he|she|they)\b)[^.;:!?\n]){1,60}?\bor\s+send\s+(?:a|an|any)\s+(?:police\s+)?(?=courier|agent|officer)|\b(?:never|not|don['’]?t)\s+(?:let|allow)\s+(?:a|an|any|anyone posing as an?)\s+(?:police\s+)?(?=courier|agent|officer)|\b(?:criminals|scammers|fraudsters|thieves)\s+(?:(?:may|might|can|could|will|often|sometimes|also|even)\s+){0,2}send\s+(?:a|an)\s+(?=courier|agent|officer)|\b(?:(?:never|not|won['’]?t)(?:,? ever)?|don['’]?t|no (?:genuine |real |legitimate |reputable )?(?:bank|company|police)(?: force)? (?:will|would)(?: ever)?)\s+send\s+(?:a|an|any)\s+(?:police\s+)?(?=courier|agent|officer)|\bnunca\s+(?:le\s+|te\s+)?(?:enviaremos|enviamos|enviará|mandaremos|mandamos|mandará)\s+(?:un|a un)\s+(?=mensajero|agente)|\bkein\s+(?=kurier)|\b(?:never|not|won['’]?t|don['’]?t)(?:,? ever)?\s+(?:(?:ask|tell|require|need|want|expect)(?:s|ed)?\s+(?:(?:you|customers|anyone|people|members)\s+)?to\s+)?(?=(?:withdraw|take out|hand|give|add|send|come|collect)\b)|\b(?:criminals|scammers|fraudsters|thieves)\b(?:\s+\w+){0,2}?\s+(?:ask|tell|get|persuade|want)s?\s+(?:you|people|victims)\s+to\s+|\bafter being told to\s+|\bnunca\s+(?:(?:le|te)\s+)?(?:(?:pediremos|pedirá|pide|pedimos)\s+(?:que\s+)?)?(?=retire|saque|entregue)|\b(?=heben sie (?:kein|nie))|\bne\s+(?=(?:retirez|remettez)\s+(?:jamais|pas))|\bn['’](?:envoyons|envoie)\s+(?:jamais|pas)\s+(?:de\s+|un\s+)?)/gi;
+  const WARNS = /(?:\b(?:(?:never|not|won['’]?t)(?:,? ever)?|don['’]?t|no (?:genuine |real |legitimate |reputable )?(?:bank|company|police)(?: force)? (?:will|would)(?: ever)?)\s+send\s+(?:a|an|any)\s+(?:police\s+)?(?=courier|agent|officer)|\bnunca\s+(?:le\s+|te\s+)?(?:enviaremos|enviamos|enviará|mandaremos|mandamos|mandará)\s+(?:un|a un)\s+(?=mensajero|agente)|\bkein\s+(?=kurier)|\b(?:never|not|won['’]?t|don['’]?t)(?:,? ever)?\s+(?:(?:ask|tell|require|need|want|expect)(?:s|ed)?\s+(?:(?:you|customers|anyone|people|members)\s+)?to\s+)?(?=(?:withdraw|take out|hand|give|add|send|come|collect)\b)|\b(?:criminals|scammers|fraudsters|thieves)\b(?:\s+\w+){0,2}?\s+(?:ask|tell|get|persuade|want)s?\s+(?:you|people|victims)\s+to\s+|\bafter being told to\s+|\bnunca\s+(?:(?:le|te)\s+)?(?:(?:pediremos|pedirá|pide|pedimos)\s+(?:que\s+)?)?(?=retire|saque|entregue)|\b(?=heben sie (?:kein|nie))|\bne\s+(?=(?:retirez|remettez)\s+(?:jamais|pas))|\bn['’](?:envoyons|envoie)\s+(?:jamais|pas)\s+(?:de\s+|un\s+)?)/gi;
   const PHYSICAL = /courier|agent|officer|wallet|(?:apple|google|samsung) pay|coursier|mensajero|agente|coursier|kurier/i;
   // "We never send a courier to collect your card" is a warning only when nothing else follows it:
   // "…never send a courier alone, our agent will collect it" is the trick itself.
-  const SENDS = /\b(?:send|let|allow)\s+(?:a|an|any|anyone posing as an?)\s+(?:police\s+)?$|\b(?:envi|mand)\S+\s+(?:un|a un)\s+$|\bkein\s+$/i;
+  const SENDS = /\bsend\s+(?:a|an|any)\s+(?:police\s+)?$|\b(?:envi|mand)\S+\s+(?:un|a un)\s+$|\bkein\s+$/i;
   const MORE = /\b(?:he|she|they)\b|^\w+\s+(?:away|back|home)\b|[;:–—]| - |(?:,|\b(?:and|y|und)\b)(?!\s+(?:or\s+|and\s+)?(?:your\s+|su\s+|tu\s+|ihre\s+)?(?:pin|cash|cards?|money|gold|tarjeta|dinero|efectivo|karte|bankkarte|bargeld)\b)|\b(?:but|so|unless|except|until|before|without|instead|only|pero|salvo|excepto|hasta|sin|aber|sondern|außer|bis|vor|nur|ohne)\b|\b(?:courier|agent|officer|mensajero|agente|kurier)\b.*\b(?:courier|agent|officer|mensajero|agente|kurier)\b/i;
   // "If you don't give it to our courier…" is a threat and "you do not need to come, our officer will…" is an instruction.
   const NOT_A_WARNING = /\b(?:if|unless|when|once|until|because|since|as|in case|should|why|wenn|falls|si)\s+(?:(?:you|u|we|i|it|he|she|they|the|your|this|that|money|cash|card)\s+){0,3}(?:(?:do|does|did|will|would|can|could|have|are|really|still|just|simply|then|now|today|choose to|decide to)\s+){0,3}$/i;
   const THREAT = /\b(?:arrest\w*|warrant|jail|prison|prosecut\w*|frozen|freeze|suspend\w*|blocked|locked|fined|charged|(?:be|is|are) lost)\b/i;
   const ASKS = /\b(?:ask|tell|told|require|need|want|expect|get|persuade|nunca)/i;
-  // Safe advice that may end a warning: "…to collect your card, so hang up." Only when the sentence stops there.
-  const ADVICE = /(?:\s*[,;]|\s+[-–—])?\s*(?:(?:so|and|just|please)\s+){0,3}(?:hang up|end the call|put the phone down|do not reply|don['’]?t reply)(?: (?:immediately|now|right away|straight away))?(?:,? (?:and|then) call (?:us on |us at |your bank on |your bank at )?the number on (?:the back of )?your (?:bank )?card)?\s*$/i;
   // "If your son does not send a courier will collect your card" is missing a comma: the courier is coming.
   const COMING = /^\w+\s+(?:will|is|has|can|must|comes|collects)\b/i;
   // Anywhere else in the message, a person on the way or something to hand over means the warning is only cover for the ask.
   const PERSON = "(?:courier|agent|officer|detective|inspector|investigator|driver|colleague|engineer|messenger|representative|specialist|manager|man|men|woman|lady|guy|boy|partner|team|person|people|someone|somebody|one of us|he|she|they)";
   const HANDOVER = new RegExp("\\b" + PERSON + "\\b[^.!?\\n]{0,40}\\b(?:come|comes|coming|collects?|collecting|pick|picks|arrive|arrives|arriving|visit|visits|visiting|take|takes|taking|fetch|meet|see you|way|outside|there)\\b|\\b(?:give|hand|pass|leave|put|place|post|prepare|pack|withdraw|take out|show|bring|get)\\b[^.!?\\n]{0,40}\\b(?:cards?|cash|money|gold|pin|savings|envelope|it|them|" + PERSON + ")\\b|\\b(?:wait|ready) for\\b", 'i');
-  function askedElsewhere(src, start, from) {
-    const stop = src.slice(from).search(/[.!?\n]/), end = stop < 0 ? src.length : from + stop;
-    return (src.slice(0, start) + '\n' + src.slice(end)).split(/[.!?\n]+/).some(part =>
-      // What not to do, or what criminals do, is advice. Only that clause: "never tell anyone, hand it to him" still counts.
-      part.split(/[,;:–—]| - |\b(?:but|so|then|just|instead|and)\b/i).some(c => HANDOVER.test(c) && !/\b(?:never|not|won['’]?t|don['’]?t|criminals|scammers|fraudsters|thieves)\b/i.test(c)));
+  // Messages made only of plain bank or police advice. Every sentence has to be one of these, word for word:
+  // anything unfamiliar ("DC Jones will collect it at 5pm") and the note stays. Missing the trick is worse than an extra note.
+  // Small steps, each swapping one known phrase for a single mark, so the last pattern stays short and quick.
+  const STEPS = [
+    [/\b(?:us on |your bank on )?the number on (?:the back of )?your (?:bank )?card\b/gi, '\uE001'], // a number you already have
+    [/\b(?:(?:your|any|a) )?(?:full |bank |debit |credit )?(?:cards?|cash|money|savings|gold|pin(?: number)?|passwords?|passcodes?|(?:card|bank|security) details|(?:security |one-time )?codes?)\b/gi, '\uE002'], // something of yours
+    [/\uE002(?:(?:,? or |,? and |, )\uE002){1,4}/g, '\uE002'],
+    [/\bsend (?:a|an|any) (?:police )?(?:courier|agent|officer)(?: to your (?:home|house|door|address))? to (?:collect|pick up|take) \uE002(?: from (?:you|your (?:home|house|door|address)))?/gi, '\uE003'], // what they would never do
+    [/\bask (?:you )?(?:for|to (?:share|give|tell|hand over|withdraw|move|transfer)(?: us)?) \uE002/gi, '\uE003'],
+    [/\uE003(?:(?:,? or |, )\uE003){1,2}/g, '\uE003'],
+    [/\b(?:hang up|end the call|put the phone down|ignore it|delete it|do not reply|don['’]?t reply|report it(?: to (?:us|the police|your bank))?|(?:call|contact|ring|phone|tell) (?:(?:the police|your bank|999|911|112|159)\b|\uE001)|wait (?:for )?(?:five|ten|\d{1,2}) minutes)(?![a-z])(?: (?:immediately|now|right away|straight away)\b)?/gi, '\uE004'], // what to do
+    [/\uE004(?:(?:,? and |,? then |,? and then |, )\uE004){1,3}/g, '\uE004'],
+    // whole statements
+    [/\b(?:we|your bank|(?:(?:a|the) )?(?:(?:real|genuine) )?(?:banks?|police(?: officers?)?)) (?:(?:(?:will|would|do|does) )?(?:never|not)(?: ever)?|won['’]?t(?: ever)?|don['’]?t|doesn['’]?t) \uE003/gi, '\uE005'],
+    [/\bno (?:(?:genuine|real|legitimate|reputable) )?(?:bank|police force) (?:will|would)(?: ever)? \uE003/gi, '\uE005'],
+    [/\b(?:criminals|scammers|fraudsters|thieves)(?: (?:may|might|can|could|will|often|sometimes|also|even)){0,2}(?: (?:pose as|pretend to be) (?:the police|police(?: officers)?|your bank|bank staff) and)? \uE003/gi, '\uE005'],
+    [/\b(?:never|do not|don['’]?t) (?:share|give|hand|send|tell)(?: over)? (?:\uE002|it|them) (?:to|with) (?:anyone|a courier|a caller|a stranger)\b(?:, (?:not )?even (?:a police officer|the police|your bank)\b)?/gi, '\uE005'],
+    [/\b(?:never|do not|don['’]?t) (?:let|allow) (?:a|an|any|anyone posing as an?) (?:courier|agent|officer) (?:to )?(?:collect|pick up|take) \uE002/gi, '\uE005'],
+    [/^(?:if (?:you|anyone|someone|a caller)\b[^,;:]{0,80}, )?(?:please )?\uE004$/i, '\uE005'],
+  ];
+  const ALL_PLAIN = /^(?:(?:remember|reminder|warning|important|please note|fraud (?:alert|warning))[:,]? )?\uE005(?:(?:,|;| -| –| —)(?: so| and)?(?: please| just)? [\uE004\uE005]){0,2}$|^(?:stay safe|be careful|thank you|thanks|remember|fraud (?:alert|warning)|dear customer)$/i;
+  const isPlain = t => t.length <= 240 && !/[\uE000-\uE00F]/.test(t) && ALL_PLAIN.test(STEPS.reduce((x, [re, to]) => x.replace(re, to), t));
+  let known = { src: null };
+  function sentences(src) {
+    if (known.src === src) return known;
+    const parts = [];
+    for (const m of src.matchAll(/[^.!?\n]+/g)) {
+      const t = m[0].replace(/\s+/g, ' ').trim().replace(/^[,;:–—-]+ ?| ?[,;:–—-]+$/g, '');
+      if (!t) continue;
+      const plain = src[m.index + m[0].length] !== '?' && isPlain(t);
+      // What not to do, or what criminals do, is advice. Only that clause: "never tell anyone, hand it to him" still counts,
+      // and so does "he will not ask for your PIN when he collects the card".
+      const asks = !plain && t.split(/[,;:–—]| - |\b(?:but|so|then|just|instead|and)\b/i).some(c => HANDOVER.test(c) &&
+        !(/\b(?:never|not|won['’]?t|don['’]?t|criminals|scammers|fraudsters|thieves)\b/i.test(c) && !/\b(?:when|once|until|before|after|as)\b/i.test(c)));
+      parts.push({ start: m.index, end: m.index + m[0].length, plain, asks });
+    }
+    return known = { src, parts, allPlain: parts.every(p => p.plain) };
   }
+  const askedElsewhere = (src, start, from) => sentences(src).parts.some(p => p.asks && !(p.start < from && p.end > start));
   function wholeWarning(src, start, from) {
     const stop = src.slice(from).search(/[.!?\n]/), end = stop < 0 ? src.length : from + stop;
-    return src[end] !== '?' && !/^\s*why\b/i.test(src.slice(start, from)) && !COMING.test(src.slice(from, end)) && !MORE.test(src.slice(from, end).replace(ADVICE, ''));
+    return src[end] !== '?' && !/^\s*why\b/i.test(src.slice(start, from)) && !COMING.test(src.slice(from, end)) && !MORE.test(src.slice(from, end));
   }
   function isWarning(src, m) {
     if (!PHYSICAL.test(m[0])) return false;
     const start = Math.max(...['.', '!', '?', '\n'].map(c => src.lastIndexOf(c, m.index - 1))) + 1;
-    let other; // worked out once, and only when a warning is found
+    if (sentences(src).allPlain) return true;
     for (const w of src.slice(start, m.index + m[0].length).matchAll(WARNS)) {
-      if (other === undefined) other = askedElsewhere(src, start, m.index + m[0].length);
-      if (other) return false;
+      if (askedElsewhere(src, start, start + w.index + w[0].length)) return false;
       const governed = start + w.index + w[0].length;
       if (NOT_A_WARNING.test(src.slice(start, start + w.index)) || /\b(?:need|want|expect)(?:s|ed)?\s+to\s/i.test(w[0])) continue;
       // A real warning says "a courier". "Do not give it to our (or the) courier…" comes from the people who have one,

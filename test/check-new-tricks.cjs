@@ -243,6 +243,11 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
     'Do not let anyone posing as an officer collect your card.',
     'Criminals may send a courier to collect your card.',
     'Fraudsters sometimes send a courier to collect your bank card.',
+    'Fraudsters may pose as police and send a courier to collect your card.',
+    'We will never send a courier to collect your card, and we will never ask for your PIN.',
+    'Your bank will never send a courier to collect your card. If someone comes to your door, call 999.',
+    'Your bank will never send a courier to collect your card. If anyone asks you to withdraw cash, hang up.',
+    'Your bank will never send a courier to collect your card. Hang up and wait for five minutes, then call the number on your card.',
     'We will never send a courier to collect your card. Never hand your card to anyone, even a police officer. If you get a call like this, hang up.',
   ];
   const scam = [
@@ -268,6 +273,9 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
     'Never let a courier collect your card without the password 4471.',
     'Never let a courier collect your card. Leave it with our driver.',
     'Do not let the courier collect your card until he shows the code.',
+    ...['We will never ask for your PIN or send a courier to collect your card.', 'Never let a courier collect your card.', 'Criminals may send a courier to collect your card.'].flatMap(w =>
+      ['DC Jones will collect it at 5pm.', 'PC Jones is on his way now.', 'Please have your card ready at 5pm.', 'Our officer will not ask for your PIN when he collects the card.', 'Call us on 0800 000 000.'].map(a => w + ' ' + a)),
+    'We will never ask you to withdraw cash and give it to a courier. Our officer will come to collect your cash at 5pm',
     'We will never ask you to give it to our courier. Our officer will collect it at 5pm.',
     'We will not ask you to give it to our courier or lose your money.',
     'Never hand your card to a courier. Put it in an envelope and our officer will collect your card.',
@@ -275,6 +283,10 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
     'We will never ask for your PIN or send a courier to collect your card. Our man will take it from you.',
   ];
   assert.deepEqual({ falseAlarms: real.filter(flagged), missed: scam.filter(t => !flagged(t)) }, { falseAlarms: [], missed: [] }, 'bank warnings against the same words used as a trick');
+  const start = performance.now();
+  flagged('never send a courier to collect your card, '.repeat(60) + ' '.repeat(2400) + 'x');
+  flagged('We will never send a courier to collect your card. '.repeat(100));
+  assert.ok(performance.now() - start < 2000, 'long input stays quick');
 }
 {
   const bg = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'extension', 'background.js'), 'utf8');
