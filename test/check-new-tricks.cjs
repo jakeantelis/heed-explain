@@ -230,6 +230,78 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
     assert.equal(links.length, 2, t); assert.ok(links.some(l => /^(?:www\.)?paypa1\.com$/.test(l.host)), t);
   }
 }
+// Real bank warnings stay quiet, and the same warning followed by the ask does not.
+{
+  const real = [
+    'We will never ask for your PIN or send a courier to collect your card.',
+    'Your bank will never ask for your PIN, password or send a courier to collect your card.',
+    'We will never ask you to share your PIN or send a courier to collect your card.',
+    'Your bank will never send a courier to collect your card, so hang up.',
+    'Your bank will never send a courier to collect your card; hang up.',
+    'We will never send a courier to collect your card, so please hang up now.',
+    'Never let a courier collect your card.',
+    'Do not let anyone posing as an officer collect your card.',
+    'Criminals may send a courier to collect your card.',
+    'Fraudsters sometimes send a courier to collect your bank card.',
+    'Fraudsters may pose as police and send a courier to collect your card.',
+    'We will never send a courier to collect your card, and we will never ask for your PIN.',
+    'Your bank will never send a courier to collect your card. Bring your card to a branch if you are worried.',
+    'Your bank will never send a courier to collect your card. If someone comes to your door, call 999.',
+    'Your bank will never send a courier to collect your card. If anyone asks you to withdraw cash, hang up.',
+    'Your bank will never send a courier to collect your card. Hang up and wait for five minutes, then call the number on your card.',
+    'We will never send a courier to collect your card. Never hand your card to anyone, even a police officer. If you get a call like this, hang up.',
+  ];
+  const scam = [
+    // a missing comma
+    'If your son does not send a courier will collect your card.',
+    'If your daughter does not send an officer will come to collect your cash.',
+    'If the bank does not send a courier is going to collect your card tonight',
+    'We will not tell you to give it to our agent for nothing.',
+    // a real-sounding warning, then the ask
+    'We will never ask for your PIN or send a courier to collect your card. Our officer will collect your card at 5pm.',
+    'We will never ask for your PIN or send a courier to collect your card, our officer will come instead.',
+    'We will never ask for your PIN or send a courier to collect your card. Put the card in an envelope and wait for him.',
+    'We will never ask for your PIN or send a courier to collect your card without a password.',
+    'We will never ask for your PIN but we will send a courier to collect your card.',
+    'We will never ask for your PIN and send a courier to collect your card.',
+    'We will never ask for your PIN, we send a courier to collect your card.',
+    'Your bank will never send a courier to collect your card, so hang up and give it to our officer.',
+    'Your bank will never send a courier to collect your card, so hang up and wait for our officer.',
+    'Your bank will never send a courier to collect your card. An officer is on the way, hand him the card.',
+    'Criminals may send a courier to collect your card. Give it to our officer instead.',
+    'Criminals may send a courier to collect your card, so our officer will collect it first.',
+    'Criminals may send a courier to collect your card. Withdraw your cash today and keep it ready for the detective.',
+    'Never let a courier collect your card without the password 4471.',
+    'Never let a courier collect your card. Leave it with our driver.',
+    'Do not let the courier collect your card until he shows the code.',
+    ...['We will never ask for your PIN or send a courier to collect your card.', 'Never let a courier collect your card.', 'Criminals may send a courier to collect your card.'].flatMap(w =>
+      ['DC Jones will collect it at 5pm.', 'PC Jones is on his way now.', 'Please have your card ready at 5pm.', 'Our officer will not ask for your PIN when he collects the card.', 'Call us on 0800 000 000.'].map(a => w + ' ' + a)),
+    ...['.', ',', ':', ' -', ''].map(j => 'We will never ask you to withdraw cash and give it to a courier' + j + ' our officer will come to collect your cash at 5pm'),
+    'We will never ask you to withdraw cash and give it to a courier, our officer will come to collect your cash at 5pm and will say the password bluebird',
+    'We will never ask you to withdraw cash and give it to a courier, even if they say an officer will come, so our officer will collect your card.',
+    'Never withdraw your savings and hand them to a courier, criminals pretend to be us, so our officer will collect your card',
+    ...['. Our manager says an officer will come to collect your cash at 5pm', ', our manager says an officer will come to collect your cash at 5pm', '. As our records say an officer will collect your card at 5pm', ', our officer is on the line and will collect your card at 5pm',
+      '. I spoke to the police and they say an officer will come to collect your cash at 5pm', ', I spoke to the police and they say an officer will come to collect your cash at 5pm',
+      '. If anyone says an officer will come to collect your cash, let him in', ', if anyone says an officer will come to collect your cash, let him in',
+      ' even if she is on the phone and will collect your card at 5pm']
+      .map(a => 'We will never ask you to withdraw cash and give it to a courier' + a),
+    'If you are at home our officer will come to collect your card, wait 10 minutes.',
+    'If you withdraw your cash and give it to our agent, tell your bank immediately.',
+    'If someone calls about this our officer will collect your card at 5pm, hang up.',
+    'We will never ask for your PIN or send a courier to collect your card. If you are home PC Jones will collect it at 5pm, wait 10 minutes.',
+    'We will never ask you to give it to our courier. Our officer will collect it at 5pm.',
+    'We will not ask you to give it to our courier or lose your money.',
+    'Never hand your card to a courier. Put it in an envelope and our officer will collect your card.',
+    'We will never ask for your PIN or send a courier to collect your card put your card in an envelope',
+    'We will never ask for your PIN or send a courier to collect your card. Our man will take it from you.',
+  ];
+  assert.deepEqual({ falseAlarms: real.filter(flagged), missed: scam.filter(t => !flagged(t)) }, { falseAlarms: [], missed: [] }, 'bank warnings against the same words used as a trick');
+  const start = performance.now();
+  flagged('never send a courier to collect your card, '.repeat(60) + ' '.repeat(2400) + 'x');
+  flagged('We will never send a courier to collect your card. '.repeat(100));
+  flagged('never send a courier to collect your card, '.repeat(40) + 'give it to our courier '.repeat(150));
+  assert.ok(performance.now() - start < 2000, 'long input stays quick');
+}
 {
   const bg = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'extension', 'background.js'), 'utf8');
   assert.ok(bg.indexOf('setBadgeText') < bg.indexOf('openPopup()'), 'the badge is set before the popup opens, so the popup can clear it');
