@@ -225,6 +225,7 @@
       if (flags.has('disguised')) report(HIDES);
       if (flags.has('unclosed')) report('A quote or bracket is never closed, so I could not read all of it.');
       if (comments.length) report('Text after # may still run. In the Mac’s Terminal, # doesn’t always mark a note, so I read what follows it as part of the command. Notes can also be written to look reassuring.');
+      if (comments.some(c => /\b(?:not a (?:ro)?bot|(?:are|am) human|human verification|re?captcha|captcha|cloudflare verif\w*|verification id)\b/i.test(c))) report('The words after # talk about proving you are human. They don’t change what the command does, and a real “are you human” check doesn’t need a command.');
       for (const step of steps) {
         if (result.steps.length >= MAX_STEPS) { report('It has more steps than I show here.'); return; }
         describe(step, depth, within);

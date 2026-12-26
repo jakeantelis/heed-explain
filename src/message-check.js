@@ -79,8 +79,11 @@
       note: 'A phone number or contact inside a message may not belong to who it claims. Use a number you already have.',
       re: /\b(call (us |this number |our (support|team|helpline) )?(now |immediately |today |at |on )?[:+(]?\d[\d\s().-]{6,}|stay on the line|(do not|don'?t) hang up)/gi },
     { id: 'remote', label: 'Let us onto your computer', learn: 'remote-access-sessions',
-      note: 'Giving someone remote access — or pasting a command they sent into Run or Terminal — lets them control your computer.',
-      re: /\b(anydesk|teamviewer|quick ?assist|screen ?connect|connectwise|remote (support|access|desktop|session)|share (your )?screen|let (us|me) (access|connect to|control) your (computer|mac|pc|device)|install (this|the) (app|software|program|tool)[^.]{0,40}(help|fix|support)|press (win(dows)?|cmd|command)\s?\+\s?(r|space)[^.!?\n]{0,80}(paste|enter|return|run|terminal)|open (terminal|powershell|command prompt)[^.!?\n]{0,80}(paste|run|enter|return)|verify you( are|'re|’re) human[^.!?\n]{0,80}(press|paste|terminal|win\s?\+\s?r|command|powershell)|(curl|wget)\s+[^\n|]{3,160}\|\s*(ba|z)?sh\b)/gi },
+      note: 'Giving someone remote access lets them control your computer.',
+      re: /\b(anydesk|teamviewer|quick ?assist|screen ?connect|connectwise|remote (support|access|desktop|session)|share (your )?screen|let (us|me) (access|connect to|control) your (computer|mac|pc|device)|install (this|the) (app|software|program|tool)[^.]{0,40}(help|fix|support))/gi },
+    { id: 'paste', label: 'Asks you to paste and run something', learn: 'web-paste',
+      note: 'Pasting into Run, Terminal or a box like them runs a command on your computer, and it may not be the text you were shown. A real “are you human” check works inside the page and doesn’t need this. Close the page.',
+      re: /\b(press (win(dows)?|cmd|command)\s?\+\s?(r|space)[^.!?\n]{0,80}(paste|enter|return|run|terminal)|open (terminal|powershell|command prompt)[^.!?\n]{0,80}(paste|run|enter|return)|verify you( are|'re|’re) human[^.!?\n]{0,80}(press|paste|terminal|win\s?\+\s?r|command|powershell)|(curl|wget)\s+[^\n|]{3,160}\|\s*(ba|z)?sh\b)/gi },
     { id: 'code', label: 'Asks for a code or password', learn: 'safety-passwords',
       note: 'A code sent to you is meant for you only. Be careful about reading it back to anyone who contacted you first.',
       re: /\b((verification|security|one.?time|login) code[^.]{0,60}(read|tell|give|share|send|forward|reply)|(confirm|verify|provide|submit|enter) your (account) (number|details|information|info)|(confirm|verify|provide|submit|send|enter) your (medicare|social security|ssn|bank|banking|card|debit card|credit card) (number|details|information|info)\b(?!\s+(ending|that ends)))\b/gi,
@@ -149,6 +152,7 @@
     { when: h => h('favor'), name: 'the “boss or friend needs a favor” trick', source: 'Ask them in person, or on a number you already have.', how: 'A short, friendly “are you free?” from a new number or address turns into buying gift cards or sending money quietly. Ask them another way first.' },
     { when: h => h('deposit'), name: 'the deposit for something that isn’t there', source: 'The property owner, seller or ticket office, found on your own.', how: 'A listing with a good price asks for money to “hold” it before you can see it. Look up the address or seller, and see it first.' },
     { when: h => h('newbank'), name: 'the “move your money” trick', source: 'Your bank, using the number on your card.', how: 'Someone posing as your bank, a company or a boss asks you to send money to a new or “safe” account. Real banks don’t ask you to move money to keep it safe. Call the number on your card.' },
+    { when: h => h('paste'), name: 'the “paste this to continue” trick', source: 'The site or app itself, with its address typed by you.', how: 'A page shows a check, an error or an update, and gives you steps that end with pasting something and pressing Enter. The pasting is what runs their command.' },
     { when: h => h('code'), name: 'someone trying to get into your account', source: 'The company’s own app, or its address typed by you.', how: 'They try to sign in as you, then ask for the code that lands on your phone. Keep the code to yourself and sign in only from the app or a site you typed.' },
     { when: h => h('remote'), name: 'the “let us fix your computer” trick', source: 'The company that makes your device, through its official site.', how: 'A warning or caller offers to fix a problem by getting onto your computer, then reaches your files or bank. Close it and contact the company yourself.' },
     { when: h => h('toll'), name: 'the unpaid toll or fine trick', source: 'The toll or court website, typed by you.', how: 'A small bill with a deadline leads to a page that collects your card details. Check on the official site you typed yourself.' },
@@ -406,6 +410,63 @@
     return out;
   }
 
+  // "Press Windows + R, then Ctrl + V, then Enter": a place that runs commands, and something to paste into it. The steps are often numbered
+  // and on lines of their own, so the two halves are looked for apart and paired by how near they are. This only ever adds a match.
+  const RUN_KEYS = '(?:\\bwin(?:dows)?\\b|⊞)(?: ?(?:key|button|logo(?: key)?)\\b)?[ "“”\']{0,2}(?:\\+|-|,|and\\b|plus\\b|then\\b|&)[ "“”\']{0,2}(?:(?:press|hit|tap|the)\\b ?){0,2}["“”\']?[rx]\\b';
+  const RUN_PLACE = new RegExp(RUN_KEYS + '|\\b(?:terminal(?:\\.app)?|powershell|command prompt|cmd(?:\\.exe)?(?! ?(?:\\+|-|,|and\\b|key\\b|v\\b|space\\b))|run (?:box|dialog(?:ue)?|window|prompt)|script editor|(?:developer|dev|browser|javascript) (?:console|tools)|devtools|f12|file explorer)\\b', 'gi');
+  const PASTE_IT = /(?:\b(?:ctrl|control|cmd|command)\b|[⌘⌃])(?: ?key\b)?[ "“”']{0,2}(?:(?:\+|-|,|and\b|plus\b|then\b|&)[ "“”']{0,2})?v\b|\bpaste\b/gi;
+  // Copying alone is everyday, so there also has to be a check to pass, a problem to fix, something copied for you, or key-by-key steps.
+  const PRETEXT = /\b(?:not a (?:ro)?bot|(?:are|you['’]?re|i['’]?m|am) (?:a )?human|human verification|re?captcha|captcha|turnstile|cloudflare (?:check|verif\w*|security)|verification (?:steps?|process|id|code below)|security (?:check|verification)|unusual (?:web |network )?traffic|copied (?:for you|to your clipboard)|(?:we|already|automatically) copied|on your clipboard|to (?:fix|solve|resolve|repair|continue|proceed|view|unlock|access|finish (?:the )?(?:check|verif\w*|sign\w*|log\w*))|(?:needs?|requires?|install) (?:an |the )?update)\b/i;
+  const GO = /\b(?:enter|return|run|ok|okay)\b/i;
+  // "If a page asks you to press Windows + R and Ctrl + V, close it" and "never paste anything into Terminal" are advice.
+  // Only when both halves sit in that one sentence and nothing in it turns the advice around.
+  const TOLD = "(?:press|pressing|hold|open|opening|use|using|hit|copy|copying|paste|pasting|run|running|type|go to)\\b";
+  const NEVER_DO = new RegExp("\\b(?:never|do not|don['’]?t)(?: ever)? (?:ask you to |ask anyone to )?" + TOLD + "[^.!?\\n;:]{0,40}$", 'i');
+  const IF_ASKED = new RegExp("\\b(?:if|when|whenever) (?:a|an|any|some) (?:[\\w-]+ ){1,3}(?:asks?|tells?|wants?) (?:you )?to " + TOLD + "[^.!?\\n;:]{0,40}$", 'i');
+  const FAKES_DO = new RegExp("\\b(?:fake|scam|scammers|criminals|attackers|hackers)\\b[^.!?\\n;:]{0,60}\\b(?:ask|tell|trick|get)(?:s|ing)? (?:you|people|users|victims|visitors|them) (?:to|into) " + TOLD + "[^.!?\\n;:]{0,40}$", 'i');
+  const WALK_AWAY = /\b(?:close (?:it|the|that)|leave|ignore it|stop|do not (?:do|follow)|don['’]?t (?:do|follow)|it['’]?s (?:a )?(?:scam|trick|fake))\b/i;
+  const NOT_AWAY = /\b(?:do not|don['’]?t|never|without|before you) (?:close|closing|leave|leaving|ignore|stop)\b/i;
+  const TURNS = /\b(?:unless|except|until|instead|but|normal|fine|okay to|only)\b/i;
+  function isAdvice(src, first, last) {
+    const start = Math.max(...['.', '!', '?', '\n'].map(c => src.lastIndexOf(c, first - 1))) + 1;
+    const stop = src.slice(first).search(/[.!?\n]/), end = stop < 0 ? src.length : first + stop;
+    if (last > end || end - start > 400) return false;
+    const before = src.slice(start, first), rest = src.slice(first, end);
+    if (TURNS.test(rest) || NOT_AWAY.test(rest)) return false;
+    return NEVER_DO.test(before) || FAKES_DO.test(before) || (IF_ASKED.test(before) && WALK_AWAY.test(src.slice(last, end)));
+  }
+  function pasteSteps(src) {
+    const out = [], places = [...src.matchAll(RUN_PLACE)], pastes = places.length ? [...src.matchAll(PASTE_IT)] : [];
+    let next = 0;
+    for (const place of places) {
+      if (out.length >= 4) break;
+      if (/\bfrom (?:the |your |my )?$/i.test(src.slice(Math.max(0, place.index - 12), place.index))) continue; // "paste the error from Terminal"
+      const placeEnd = place.index + place[0].length;
+      // "Meet me at Terminal 4" is an airport. "Open Terminal 2. Paste" is a list.
+      if (/^terminal$/i.test(place[0]) && /^ ?(?:\d|[a-h]\b)/i.test(src.slice(placeEnd, placeEnd + 3)) && !/\b(?:open|launch|start|type|into|in|search|find)\b[^.!?\n]{0,12}$/i.test(src.slice(Math.max(0, place.index - 24), place.index))) continue;
+      while (next < pastes.length && pastes[next].index < place.index) next++;
+      for (const paste of [pastes[next], pastes[next - 1]]) {
+        if (!paste) continue;
+        const pasteEnd = paste.index + paste[0].length, first = Math.min(place.index, paste.index), last = Math.max(placeEnd, pasteEnd);
+        if (last - first > 260) continue;
+        const keys = /^(?:win|⊞)/i.test(place[0]), typed = !/^paste$/i.test(paste[0]);
+        // "Windows + R, type notepad, then paste your notes" opens an ordinary app.
+        const app = keys && /\btype\b(?![^.!?\n]{0,20}\b(?:cmd|powershell|terminal)\b)/i.test(paste.index > place.index ? src.slice(placeEnd, paste.index) : src.slice(placeEnd, placeEnd + 40));
+        const near = src.slice(Math.max(0, first - 300), last + 300);
+        if (!((keys && !app) || (typed && GO.test(src.slice(pasteEnd, pasteEnd + 80))) || PRETEXT.test(near))) continue;
+        if (isAdvice(src, first, last)) continue;
+        out.push(...(place.index < paste.index ? [place, paste] : [paste, place]));
+        break;
+      }
+    }
+    // The command itself, which is what such a page leaves on the clipboard.
+    for (const re of [WINDOWS_COMMAND, COVER_NOTE]) for (const m of src.matchAll(re)) { if (out.length >= 5) break; out.push(m); }
+    return out;
+  }
+  const WINDOWS_COMMAND = /\bmshta(?:\.exe)?\s{1,4}["']?(?:https?:|javascript:|vbscript:)[^\s"']{0,200}|\b(?:powershell|pwsh)(?:\.exe)?\s[^\n]{0,200}?(?:\s-e(?:c|nc|ncodedcommand)?\s{1,4}["']?[a-z0-9+/=]{16,}|\s-w(?:in|indowstyle)?\s{1,4}(?:hidden|h|1)\b|\b(?:iex|invoke-expression)\b)/gi;
+  // "# I am not a robot" after a command is there to look reassuring. It changes nothing about what the command does.
+  const COVER_NOTE = /\b(?:curl|wget|bash|zsh|osascript|base64|powershell|pwsh|mshta|cmd|msiexec|rundll32|certutil|iwr|iex)\b[^\n#]{0,400}#[^\n#]{0,60}\b(?:not a (?:ro)?bot|human verification|(?:are|am) human|re?captcha|captcha|cloudflare verif\w*|verification id)\b/gi;
+
   // Some phrases do not count after certain words: "send $500" does, "never send $500" does not. Regex lookbehind would say that in one
   // pattern, but Safari before 16.4 cannot read it, and then nothing in this file loads. So each pair in `unless` is
   // [words just before, phrase]. Reading goes left to right like one pattern would: the earliest phrase wins, a phrase set aside is
@@ -455,8 +516,8 @@
     for (const cat of CATEGORIES) {
       const phrases = [];
       const pushMatches = (src, map) => {
-        const packed = cat.id === 'handoff' ? packedUp(src) : [];
-        for (const m of [...findAll(src, cat.re, cat.unless), ...packed, ...(EXTRA[cat.id] ? src.matchAll(EXTRA[cat.id]) : []), ...(MULTILINGUAL[cat.id] ? src.matchAll(MULTILINGUAL[cat.id]) : [])]) {
+        const packed = cat.id === 'handoff' ? packedUp(src) : [], steps = cat.id === 'paste' ? pasteSteps(src) : [];
+        for (const m of [...findAll(src, cat.re, cat.unless), ...packed, ...steps, ...(EXTRA[cat.id] ? src.matchAll(EXTRA[cat.id]) : []), ...(MULTILINGUAL[cat.id] ? src.matchAll(MULTILINGUAL[cat.id]) : [])]) {
           if (phrases.length >= 5) break;
           const t = m[0].replace(/\s+$/, '');
           if (!t.length) continue;
@@ -464,6 +525,7 @@
           const start = map ? map.starts[m.index] : m.index;
           const end = map ? map.ends[m.index + t.length - 1] : m.index + t.length;
           const shown = map ? text.slice(start, end) : t;
+          if (steps.includes(m) && phrases.some(p => start < p.end && end > p.start)) continue; // already quoted as part of a longer phrase
           if (phrases.some(p => (p.start === start && p.end === end) || p.text.toLowerCase() === shown.toLowerCase() || p.norm === t.toLowerCase())) continue;
           phrases.push({ text: shown, start, end, norm: t.toLowerCase() });
         }

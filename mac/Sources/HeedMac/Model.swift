@@ -649,6 +649,7 @@ final class Model: ObservableObject {
         var text: String
         var hasPasswordForm: Bool
         var hasScript: Bool
+        var copiesText: Bool
         var formActions: [String]
     }
 
@@ -658,6 +659,7 @@ final class Model: ObservableObject {
         let sample = String(raw.prefix(60_000))
         let hasPasswordForm = sample.range(of: #"<input\b[^>]{0,300}\btype\s*=\s*["']?password\b"#, options: [.regularExpression, .caseInsensitive]) != nil
         let hasScript = sample.range(of: #"<script\b|\bonload\s*=|\bjavascript:"#, options: [.regularExpression, .caseInsensitive]) != nil
+        let copiesText = sample.range(of: #"\bclipboard\s*\.\s*write(?:Text)?\s*\(|\bexecCommand\s*\(\s*[\"']copy|\bclipboardData\s*\.\s*setData\s*\("#, options: [.regularExpression, .caseInsensitive]) != nil
         var formActions: [String] = []
         if let re = try? NSRegularExpression(pattern: #"<form\b[^>]{0,400}\baction\s*=\s*["']([^"']{1,500})["']"#, options: [.caseInsensitive]) {
             let range = NSRange(sample.startIndex..., in: sample)
@@ -679,7 +681,7 @@ final class Model: ObservableObject {
         cleaned = cleaned.replacingOccurrences(of: #"[ \t]{2,}"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
         let extra = formActions.filter { !cleaned.contains($0) }
         if !extra.isEmpty { cleaned = (cleaned.isEmpty ? "" : cleaned + "\n") + extra.joined(separator: "\n") }
-        return HTMLReading(text: String(cleaned.prefix(5000)), hasPasswordForm: hasPasswordForm, hasScript: hasScript, formActions: formActions)
+        return HTMLReading(text: String(cleaned.prefix(5000)), hasPasswordForm: hasPasswordForm, hasScript: hasScript, copiesText: copiesText, formActions: formActions)
     }
 
     func checkHTMLFile(url: URL) {
@@ -704,7 +706,7 @@ final class Model: ObservableObject {
                     extraFlags += 1
                 }
                 if html.hasScript {
-                    blocks.append(Block(title: "Embedded script inside this " + kind + " file", body: "Opening an " + kind + " attachment in a browser lets its scripts run automatically. Be careful with " + kind + " files you were not expecting."))
+                    blocks.append(Block(title: "Embedded script inside this " + kind + " file", body: "Opening an " + kind + " attachment in a browser lets its scripts run automatically. Be careful with " + kind + " files you were not expecting." + (html.copiesText ? " One of them can put text on your clipboard. Many pages do that for a Copy button, but don’t paste it into Run or Terminal." : "")))
                     extraFlags += 1
                 }
                 if let b = base, let baseBlocks = b.blocks {

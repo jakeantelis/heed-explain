@@ -24,6 +24,7 @@ const scams = [
   ['alarm', 'Security alert: your account has been suspended.'],
   ['takeover', 'Please call 555-0100 and stay on the line.'],
   ['remote', 'Install AnyDesk so we can help you fix the problem.'],
+  ['paste', 'Verify you are human. Press Windows + R, then Ctrl + V, then press Enter.'],
   ['code', 'Please read me the 6-digit code we just sent you.'],
   ['person', 'Hi Gran, I lost my phone, this is my new number. Need money fast.'],
   ['delivery', 'Your package could not be delivered. Pay a small fee to reschedule.'],
