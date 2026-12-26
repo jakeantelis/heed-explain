@@ -225,6 +225,7 @@
       if (flags.has('disguised')) report(HIDES);
       if (flags.has('unclosed')) report('A quote or bracket is never closed, so I could not read all of it.');
       if (comments.length) report('Text after # may still run. In the Mac’s Terminal, # doesn’t always mark a note, so I read what follows it as part of the command. Notes can also be written to look reassuring.');
+      if (comments.some(c => /\b(?:not a (?:ro)?bot|(?:are|am) human|human verification|(?:re)?captcha verif\w*|cloudflare verif\w*|verification id)\b|^\W{0,6}(?:re)?captcha\W*(?:$|(?:check|passed|ok)\b)/i.test(c))) report('The words after # talk about proving you are human. They don’t change what the command does, and a real “are you human” check doesn’t need a command.');
       for (const step of steps) {
         if (result.steps.length >= MAX_STEPS) { report('It has more steps than I show here.'); return; }
         describe(step, depth, within);
@@ -407,6 +408,7 @@
     if (/[ \t]{30,}/.test(text)) report('It has a long run of spaces, which can push part of the command out of view.');
     if (/\bhttps?:\/\/(\d{1,3}\.){3}\d{1,3}/i.test(text)) report('It contacts a bare number address instead of a named website.');
     if (/\bhttp:\/\//i.test(text)) report('It uses an unprotected web address (http), which others on the way can alter.');
+    if (/\b(?:curl|wget|iwr|irm)\s[^\n|]{3,300}\|\s{0,4}(?:iex|invoke-expression)\b/i.test(text)) report(RUN_DOWNLOAD);
     if (/:\(\)\s*\{\s*:\s*\|\s*:/.test(text)) report('It can freeze the computer by starting copies of itself without end.');
     for (const [pattern, message] of SENSITIVE) if (pattern.test(text)) report(message);
 

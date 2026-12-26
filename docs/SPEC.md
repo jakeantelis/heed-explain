@@ -29,7 +29,8 @@ Each category has a plain label, a short original note and a Learn topic on stil
 | Unusual ways to pay | Few real bills or fees are paid this way, and payments made this way are hard to get back. | `attack-bec` |
 | A scary alarm | Alarms are used to make you click before you check. | `attack-phishing` |
 | Take over the conversation | A phone number or contact inside a message may not belong to who it claims. Use a number you already have. | `attack-fake-support` |
-| Let us onto your computer | Giving someone remote access — or pasting a command they sent into Run or Terminal — lets them control your computer. | `remote-access-sessions` |
+| Let us onto your computer | Giving someone remote access lets them control your computer. | `remote-access-sessions` |
+| Asks you to paste and run something | Pasting into Run, Terminal or a box like them runs a command on your computer, and it may not be the text you were shown. If a page or message told you to do this, close it. A real “are you human” check works inside the page and doesn’t need this. | `web-paste` |
 | Asks for a code or password | A code sent to you is meant for you only. No genuine company needs you to read it back to them. | `safety-passwords` |
 | Someone you know in trouble | Check with the person using a number you already have, not the one in the message. | `attack-spear` |
 | Delivery or payment trouble | Go to the company’s own app or website by typing it yourself, not through this message. | `attack-phishing` |

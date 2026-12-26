@@ -428,6 +428,7 @@
     const sample = raw.slice(0, 60000);
     const hasPassword = /<input\b[^>]{0,300}\btype\s*=\s*["']?password\b/i.test(sample);
     const hasScript = /<script\b|\bonload\s*=|\bjavascript:/i.test(sample);
+    const copies = /\bclipboard\s*\??\.\s*write(?:Text)?\s*\(|\bexecCommand\s*\(\s*[\"']copy|\bclipboardData\s*\.\s*setData\s*\(/i.test(sample);
     const actions = [];
     for (const m of sample.matchAll(/<form\b[^>]{0,400}\baction\s*=\s*["']([^"']{1,500})["']/gi)) {
       const a = m[1].trim();
@@ -439,10 +440,12 @@
       .replace(/<a\b[^>]{0,400}\bhref\s*=\s*["']([^"']{1,500})["'][^>]{0,400}>/gi, ' $1 ')
       .replace(/<[^>]{1,400}>/g, ' ')
       .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#39;/gi, "'")
+      .replace(/&plus;/gi, '+').replace(/&[lr]dquo;/gi, '"').replace(/&[lr]squo;/gi, "'")
+      .replace(/&#(x[0-9a-f]{1,6}|\d{1,7});/gi, (m, n) => { const c = /^x/i.test(n) ? parseInt(n.slice(1), 16) : Number(n); return c >= 32 && c <= 0x10ffff ? String.fromCodePoint(c) : ' '; })
       .replace(/[ \t]{2,}/g, ' ').trim();
     const extra = actions.filter(a => !text.includes(a));
     if (extra.length) text = (text ? text + '\n' : '') + extra.join('\n');
-    return { text: text.slice(0, 5000), hasPassword, hasScript, actions };
+    return { text: text.slice(0, 5000), hasPassword, hasScript, copies, actions };
   }
 
   function readMobileConfig(raw) {
@@ -489,7 +492,7 @@
       } else if (ext === 'html' || ext === 'htm' || ext === 'svg') {
         const h = readHtmlAttachment(raw);
         manual = false; input.value = h.text || file.name; showText();
-        if (h.hasScript) warnings.insertBefore(make('li', 'This ' + ext.toUpperCase() + ' file contains embedded scripts. Opening it in a browser lets its scripts run automatically.'), warnings.firstChild);
+        if (h.hasScript) warnings.insertBefore(make('li', 'This ' + ext.toUpperCase() + ' file contains embedded scripts. Opening it in a browser lets its scripts run automatically.' + (h.copies ? ' One of them can put text on your clipboard. Many pages do that for a Copy button, but don’t paste it into Run or Terminal.' : '')), warnings.firstChild);
         if (h.hasPassword) warnings.insertBefore(make('li', 'This attached ' + ext.toUpperCase() + ' file contains a password box' + (h.actions[0] ? ' whose form sends data to ' + h.actions[0] : '') + '. Real sign-in pages live on the company’s own website, not inside a file sent to you.'), warnings.firstChild);
         if (h.hasPassword || h.hasScript) $('headline').textContent = 'Worth a second look — saved page/vector file with active form or script';
         result.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
