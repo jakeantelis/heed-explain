@@ -5,6 +5,6 @@
   "description": "Plain-words explainer for pasted Terminal commands. Describes text only; never runs anything.",
   "license": "MIT",
   "scripts": {
-    "test": "node test/check-paste.cjs && node test/check-message.cjs && node test/check-older-systems.cjs && node test/check-new-tricks.cjs && node test/check-files.cjs && node test/check-zip.cjs && node test/check-credentials.cjs && node test/check-qr.cjs && node test/check-numbers.cjs && node test/check-credits.cjs && node test/check-packs.cjs && node test/check-false-alarms.cjs && node test/check-fuzz.cjs && node test/check-mcp.cjs && node test/check-security.cjs && node test/check-extension.cjs"
+    "test": "node test/check-paste.cjs && node test/check-message.cjs && node test/check-older-systems.cjs && node test/check-new-tricks.cjs && node test/check-everyday-words.cjs && node test/check-files.cjs && node test/check-zip.cjs && node test/check-credentials.cjs && node test/check-qr.cjs && node test/check-numbers.cjs && node test/check-credits.cjs && node test/check-packs.cjs && node test/check-false-alarms.cjs && node test/check-fuzz.cjs && node test/check-mcp.cjs && node test/check-security.cjs && node test/check-extension.cjs"
   }
 }
