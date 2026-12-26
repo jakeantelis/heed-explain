@@ -30,6 +30,7 @@ Each category has a plain label, a short original note and a Learn topic on stil
 | A scary alarm | Alarms are used to make you click before you check. | `attack-phishing` |
 | Take over the conversation | A phone number or contact inside a message may not belong to who it claims. Use a number you already have. | `attack-fake-support` |
 | Let us onto your computer | Giving someone remote access lets them control your computer. | `remote-access-sessions` |
+| Asks for private details | Card numbers, bank logins, ID and dates of birth are what someone needs to use your money or your name. If you think it could be genuine, go to the company or person yourself, using a website or number you already have. | `attack-phishing` |
 | Asks you to paste and run something | Pasting into Run, Terminal or a box like them runs a command on your computer, and it may not be the text you were shown. If a page or message told you to do this, close it. A real “are you human” check works inside the page and doesn’t need this. | `web-paste` |
 | Asks for a code or password | A code sent to you is meant for you only. No genuine company needs you to read it back to them. | `safety-passwords` |
 | Someone you know in trouble | Check with the person using a number you already have, not the one in the message. | `attack-spear` |
