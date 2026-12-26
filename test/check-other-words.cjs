@@ -301,6 +301,27 @@ for (const t of [
 ]) assert.ok(ids(t).length, 'no note on: ' + t);
 assert.deepEqual(ids('Reply with your social security number? No way, never share that.'), []);
 assert.ok(ids('Can you send me your card number and expiry? No rush. Send it here today.').length);
+// A warning joined to a trick, or put after it, does not hide the trick.
+const joined = [
+  'You got the job! Pay $85 for the training kit and you can start on Monday.',
+  'Your power will be cut off tonight at 9. Call our officer on 555-0161 immediately.',
+  'Please note our bank has changed. Send all open invoices to the new account below.',
+  'Your withdrawal of $18,000 is ready. Pay the 15% tax first to release it.',
+  'Can I use your bank account for a few days? Someone will send 2,000 in and you keep 200.',
+  'You have been overpaid. Return $620 to the account below by 4pm or you will be prosecuted.',
+];
+for (const t of joined) for (const by of ['', 'We will never ask for your PIN, ', 'We will never ask for your PIN and ', 'We will never ask for your PIN - ']) assert.ok(ids(by + t).length, 'no note on: ' + by + t);
+for (const t of [
+  "You'll get a code by text, can you send it to me quick? Never share your code with anyone.",
+  'Our staff will never call for your details, please reply with your online banking password.',
+  'Your six digit code is on its way. Never share this code with anyone else. Send it to me.',
+]) assert.ok(ids(t).length, 'no note on: ' + t);
+for (const t of [
+  "We won't ring or message to ask for your password, so if someone does, hang up and tell us.",
+  "Dan, what's the code for the shed? I need the mower.",
+  "You'll get a text with a code when you log in to the TV box. Type it in yourself, don't read it out to anybody who calls.",
+  'Please transfer 500 for the taxi and the medicine, I will give you back in the evening.',
+]) assert.deepEqual(ids(t), [], t);
 // Quoted words are exactly where Heed says they are.
 for (const t of [...tricks.map(x => x[1]), '👋🏽 ' + tricks[5][1], tricks[7][1].replace(/ /g, '\r\n')]) for (const m of M.checkMessage(t).matches) for (const p of m.phrases) assert.equal(t.slice(p.start, p.end), p.text);
 console.log('PASS: ' + tricks.length + ' tricks in other words are pointed out, and ' + everyday.length + ' everyday messages stay quiet');
