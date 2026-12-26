@@ -413,27 +413,30 @@
   // "Press Windows + R, then Ctrl + V, then Enter": a place that runs commands, and something to paste into it. The steps are often numbered
   // and on lines of their own, so the two halves are looked for apart and paired by how near they are. This only ever adds a match.
   // Both are read from a copy where line breaks, brackets and quote marks around the keys count as one space.
-  const JOIN = '(?: ?[-+,&.] ?| (?:and|plus|then) | ?)(?:(?:and|then|press|hit|tap|the|letter) ){0,3}';
+  const JOIN = '(?: ?[-+,&] ?| ?[.](?= ?(?:press|hit|tap|then|and) ) ?| (?:and|plus|then) | ?)(?:(?:and|then|press|hit|tap|the|letter) ){0,3}';
   const RUN_PLACE = new RegExp('(?:⊞ ?(?:win(?:dows)?\\b)?|\\bwin(?:dows)?\\b)(?: ?(?:logo )?(?:key|button|logo)\\b)?' + JOIN + '[rx]\\b|\\b(?:type run|terminal(?:\\.app)?|powershell|command prompt|cmd(?:\\.exe)?(?! ?(?:[-+,&.]|and\\b|plus\\b|key\\b|v\\b|space\\b))|run (?:box|dialog(?:ue)?|window|prompt)|script editor|(?:developer|dev|browser|javascript) (?:console|tools)|devtools|f12|file explorer)\\b', 'gi');
   const PASTE_IT = new RegExp('(?:\\b(?:ctrl|control|cmd|command)\\b|[⌘⌃])(?: key\\b)?' + JOIN + 'v\\b|\\bpaste\\b', 'gi');
   // Copying alone is everyday, so there also has to be a check to pass, a problem to fix, something copied for you, or key-by-key steps.
   const PRETEXT = /\b(?:not a (?:ro)?bot|(?:are|you['’]?re|i['’]?m|am) (?:a )?human|human verification|re?captcha|captcha|turnstile|cloudflare (?:check|verif\w*|security)|verification (?:steps?|process|id|code below)|security (?:check|verification)|unusual (?:web |network )?traffic|copied (?:for you|to your clipboard)|(?:we|already|automatically) copied|on your clipboard|to (?:fix|solve|resolve|repair|continue|proceed|view|unlock|access|finish (?:the )?(?:check|verif\w*|sign\w*|log\w*))|(?:needs?|requires?|install) (?:an |the )?update)\b/i;
-  const THEN_GO = /\b(?:press|hit|tap|click|push|and|then|by)(?: on)? (?:the )?(?:enter|return|run|ok|okay)\b/i;
+  const THEN_GO = /\b(?:press|hit|tap|click|push|and|then|by)(?: on)? (?:the )?(?:enter|return|run|ok|okay)\b|(?:[.,;:)\]+]|\d|^) ?(?:enter|return)\b(?! (?:the|your|a|an|my)\b)/i;
   // "If a page asks you to press Windows + R and Ctrl + V, close it" and "never paste anything into Terminal" are advice.
   // Only when both halves sit in that one sentence, and nothing in it or right after it goes on to give the steps anyway.
   const TOLD = "(?:copy and |copying and )?(?:(?:press|pressing|hold|open|opening|use|using|hit|copy|copying|paste|pasting|run|running|go to)\\b(?:(?!\\b(?:and|then|so|but|we|please)\\b)[^.!?\\n;:,]){0,40})?$";
   const NEVER_DO = new RegExp("\\b(?:never|do not|don['’]?t)(?: ever)? (?:ask (?:you|anyone|people) to )?" + TOLD, 'i');
   const IF_ASKED = new RegExp("(?:^|[,;]) *(?:if|when|whenever) (?:a|an|any|some) (?:[\\w-]+ ){1,3}(?:asks?|tells?|wants?) (?:you )?to " + TOLD, 'i');
-  const FAKES_DO = new RegExp("\\b(?:fake|scam|scammers|criminals|attackers|hackers)\\b(?:(?!\\b(?:we|our|us|and|so|please)\\b)[^.!?\\n;:,]){0,60}\\b(?:ask|tell|trick|get)(?:s|ing)? (?:you|people|users|victims|visitors|them) (?:to|into) " + TOLD, 'i');
-  const WALK_AWAY = /^["”'’\]\s]*(?:,?\s*(?:and |then ){0,2}(?:press |hit )?(?:enter|return|ok))?[\s,;–—-]*(?:just |please |always |simply )?(?:close|leave|ignore|stop|(?:do not|don['’]?t) (?:do|follow))\b(?!.*\b(?:open|and|then|but|so|after|once|when|until)\b)[^,;]{0,80}$/i;
+  const FAKES_DO = new RegExp("(?:^|[:,;]) *(?:(?:some|many|these|the) )?(?:(?:fake|scam) (?:[\\w-]+ ){0,2}(?:pages|sites|websites|pop-?ups|captchas|messages|emails|ads)|scammers|criminals|attackers|hackers) (?:(?:will|may|can|often|sometimes|also|then|try to) ){0,2}(?:ask|tell|trick|get)(?:ing)? (?:you|people|users|victims|visitors|them) (?:to|into) " + TOLD, 'i');
+  // What may follow the keys. Anything not listed here ("more than once", "close other programs first") and the note stays.
+  const ENTER_TOO = "^[\"”'’\\]\\s]*(?:,?\\s*(?:and |then ){0,2}(?:press |hit )?(?:enter|return|ok)\\b)?[\\s,;–—-]*";
+  const NOTHING_MORE = new RegExp(ENTER_TOO + "$|" + ENTER_TOO + "(?:to (?:prove|verify|show|confirm|pass|fix)\\b[^,;:]{0,50}|(?:even )?(?:if|when|because|just because) (?:a|an|any|some) [^,;:]{0,60}|(?:from|for) (?:a|an|any) [^,;:]{0,40})$", 'i');
+  const WALK_AWAY = new RegExp(ENTER_TOO + "(?:just |please |always |simply )?(?:close|leave|ignore|stop|(?:do not|don['’]?t) do)(?: (?:it|that|this|(?:the|that|this) (?:page|tab|site|website|window|browser|pop-?up|box|message)))?(?: (?:right away|immediately|now|at once|and leave))?(?:[\\s,;:–—-]+(?:it is|it['’]s|that is|that['’]s|this is) (?:a |an )?(?:trick|scam|fake)\\b.{0,20})?$", 'i');
   const TURNS = /\b(?:unless|except|until|instead|but|normal|fine|okay to|only|go ahead|do so|we|our)\b/i;
   function isAdvice(src, first, last) {
     const start = Math.max(...['.', '!', '?', '\n'].map(c => src.lastIndexOf(c, first - 1))) + 1;
     const stop = src.slice(first).search(/[.!?\n]/), end = stop < 0 ? src.length : first + stop;
     if (last > end || end - start > 400) return false;
-    const before = src.slice(start, first);
-    if (TURNS.test(src.slice(first, end)) || /^[.!?\s\d)]*(?:(?:then|now|next|after that|finally),? )?(?:press|hit|click|tap)\b/i.test(src.slice(end, end + 60))) return false;
-    return NEVER_DO.test(before) || FAKES_DO.test(before) || (IF_ASKED.test(before) && WALK_AWAY.test(src.slice(last, end)));
+    const before = src.slice(start, first), rest = src.slice(last, end), next = src.slice(end, end + 120);
+    if (TURNS.test(src.slice(start, end)) || THEN_GO.test(next)) return false;
+    return ((NEVER_DO.test(before) || FAKES_DO.test(before)) && NOTHING_MORE.test(rest)) || (IF_ASKED.test(before) && WALK_AWAY.test(rest));
   }
   // One space for each run of white space, brackets and quote marks. An apostrophe inside a word stays. at[i] is where character i was.
   function flatten(src) {
@@ -458,16 +461,17 @@
         if (/^terminal$/i.test(place[0]) && (/\b(?:bus|coach|ferry|train|rail|airport|cruise|passenger|cargo|shipping|port) $/i.test(lead)
           || (/^ ?(?:\d|[a-h]\b)/i.test(flat.slice(placeEnd, placeEnd + 3)) && !/\b(?:open|launch|start|type|into|in|search|find)\b[^.!?]{0,12}$/i.test(lead)))) continue;
         while (next < pastes.length && pastes[next].index < place.index) next++;
-        for (const paste of [pastes[next], pastes[next - 1]]) {
+        for (const paste of [...pastes.slice(next, next + 5), ...pastes.slice(Math.max(0, next - 2), next).reverse()]) {
           if (!paste) continue;
           const pasteEnd = paste.index + paste[0].length, first = Math.min(place.index, paste.index), last = Math.max(placeEnd, pasteEnd);
           if (last - first > 400) continue;
           const after = flat.slice(pasteEnd, pasteEnd + 90), go = THEN_GO.test(after);
           // "Will paste the logs" and "Ctrl+V pastes" describe something. With "then press Enter" they are steps.
-          if (!go && /^(?: (?:the|your|my|any|some))? (?:logs?|output|errors?|results?|screenshots?|stack ?trace|pastes)\b/i.test(after)) continue;
           const keys = /^(?:win|⊞)/i.test(place[0]);
+          if (!go && !keys && /^(?: (?:the|your|my|any|some))? (?:logs?|output|errors?|results?|screenshots?|stack ?trace|files?|folders?|photos?|pictures?|documents?)\b/i.test(after)) continue;
+          if (!go && /^ pastes\b/i.test(after) && /^ (?:opens|shows|is|launches|brings)\b/i.test(flat.slice(placeEnd, placeEnd + 10))) continue;
           // "Windows + R, type notepad, then paste your notes" opens an ordinary app.
-          const app = keys && /\btype\b(?![^.!?]{0,20}\b(?:cmd|powershell|terminal)\b)/i.test(paste.index > place.index ? flat.slice(placeEnd, paste.index) : flat.slice(placeEnd, placeEnd + 40));
+          const app = keys && /(?:^|[^t’'\w] ?|\b(?:and|then|,) )type (?!anything\b|nothing\b|it\b|in\b|the\b|this\b|or\b)(?![^.!?]{0,20}\b(?:cmd|powershell|terminal)\b)/i.test(paste.index > place.index ? flat.slice(placeEnd, paste.index) : flat.slice(placeEnd, placeEnd + 40));
           if (!((keys && !app) || (go && paste.index > place.index) || PRETEXT.test(flat.slice(Math.max(0, first - 300), last + 300)))) continue;
           if (isAdvice(src, at[first], at[last - 1] + 1)) continue;
           for (const m of paste.index > place.index ? [place, paste] : [paste, place]) quote(at[m.index], at[m.index + m[0].length - 1] + 1);
@@ -479,9 +483,9 @@
     for (const re of [WINDOWS_COMMAND, COVER_NOTE]) for (const m of src.matchAll(re)) { if (out.length >= 5) break; out.push(m); }
     return out;
   }
-  const WINDOWS_COMMAND = /\bmshta(?:\.exe)?\s{1,4}["']?(?:https?:|javascript:|vbscript:)[^\s"']{0,200}|\bmsiexec(?:\.exe)?\s[^\n]{0,60}?https?:[^\s"']{1,200}|\bcmd(?:\.exe)?\s{1,4}\/[ck]\s[^\n]{0,60}?\b(?:curl|powershell|mshta|msiexec|certutil|bitsadmin)\b|\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\s[^\n|]{3,200}\|\s{0,4}(?:iex|invoke-expression)\b|\b(?:powershell|pwsh)(?:\.exe)?\s[^\n]{0,200}?(?:\s-e(?:c|nc|ncodedcommand)?\s{1,4}["']?[a-z0-9+/=]{16,}|\s-w(?:in|indowstyle)?\s{1,4}(?:hidden|h|1)\b|\b(?:iex|invoke-expression)\b)/gi;
+  const WINDOWS_COMMAND = /\bmshta(?:\.exe)?\s{1,4}["']?(?:https?:|javascript:|vbscript:)[^\s"']{0,200}|\bmsiexec(?:\.exe)?\s[^\n]{0,60}?https?:[^\s"']{1,200}|\bcmd(?:\.exe)?\s{1,4}\/[ck]\s[^\n]{0,60}?\b(?:curl|powershell|mshta|msiexec|certutil|bitsadmin)\b|\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\s[^\n|]{3,200}\|\s{0,4}(?:iex|invoke-expression)\b|\b(?:powershell|pwsh)(?:\.exe)?\s[^\n]{0,200}?(?:\s-e(?:c|nc|ncodedcommand)?\s{1,4}["']?[a-z0-9+/=]{16,}|\s-w(?:in|indowstyle)?\s{1,4}(?:hidden|h|1)\b|\b(?:iex|invoke-expression)\b)/gi;
   // "# I am not a robot" after a command is there to look reassuring. It changes nothing about what the command does.
-  const COVER_NOTE = /\b(?:curl|wget|bash|zsh|osascript|base64|powershell|pwsh|mshta|cmd|msiexec|rundll32|certutil|iwr|iex)\b[^\n#]{0,400}#(?:[^\n#]{0,60}\b(?:not a (?:ro)?bot|human verification|(?:are|am) human|re?captcha verif\w*|captcha verif\w*|cloudflare verif\w*|verification id)|[^\w\n#]{0,6}(?:re)?captcha)\b/gi;
+  const COVER_NOTE = /\b(?:curl|wget|bash|zsh|osascript|base64|powershell|pwsh|mshta|cmd|msiexec|rundll32|certutil|iwr|iex)\b[^\n#]{0,400}#(?:[^\n#]{0,60}\b(?:not a (?:ro)?bot|human verification|(?:are|am) human|re?captcha verif\w*|captcha verif\w*|cloudflare verif\w*|verification id)|[^\w\n#]{0,6}(?:re)?captcha(?=[^\w\n]*(?:\n|$|(?:check|passed|ok)\b)))\b/gi;
 
   // Some phrases do not count after certain words: "send $500" does, "never send $500" does not. Regex lookbehind would say that in one
   // pattern, but Safari before 16.4 cannot read it, and then nothing in this file loads. So each pair in `unless` is
