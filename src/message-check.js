@@ -337,6 +337,20 @@
     + "|\\b" + FETCHER + "[^.!?\\n]{0,45}?\\bpicks? " + PARCEL + " up\\b"
     + "|\\b(?:give|hand|pass) " + PARCEL + "(?: over)? to " + FETCHER, 'i');
   const EVERYDAY = /\b(?:takings|till|deposit bag|loomis|brink['’]?s|g4s|armou?red|pizza|takeaway|takeout|groceries|food|meal|tips?|gratuity|school|donations?|charity|bake sale|raffle|fundrais\w+|birthday|gift(?! (?:box|bag|wrap))|rent|at clos(?:e|ing)|on delivery|drops? off(?! (?:a|the|your) (?:new|replacement)))\b/i;
+  // Those words only make it ordinary when they say what is packed, who fetches it or what it is for: "put the rent in an envelope",
+  // "the pizza driver will collect it", "…collect it for the school". "Our courier will collect it. The rent is due Friday" is still the ask.
+  // A bank card or gold is never the takings, a tip or the rent, and neither is "your card" once a courier or an agent comes for it.
+  const NEVER_EVERYDAY = /\b(?:bank|debit|credit) cards?\b|\bgold\b/i;
+  const CLAUSE_END = /[.!?\n,;:–—]| - |\b(?:and|but|so|then|because|since|as (?:the|it|we|you|i)|while|until|before|after|during|by the time|if|unless|who|which|when(?! (?:your|the) (?:\w+ )?\w+ (?:arrives?|comes?|is delivered)\b))\b/i;
+  const DROPS_OFF = /^(?:,? (?:and|then|when|he|she|they|will)){1,3} drops? off(?! (?:(?:a|the|your|some) )?(?:new|replacement|receipts?|paperwork|documents?|letter|form)\b)/i;
+  // `between` is what stands between the packing and the pickup, `after` what follows it.
+  function everyday(packed, between, got, after) {
+    if (NEVER_EVERYDAY.test(packed) || (/\byour cards?\b/i.test(packed) && !/^some/i.test(got[0]))) return false;
+    const clause = t => t.split(CLAUSE_END)[0];
+    return EVERYDAY.test(packed.split(/[.!?](?!\d)/)[0] + clause(between))
+      || EVERYDAY.test((/^\w+(?: (?!(?:from|with|for)\b)\w+){0,2}(?: (?:from|with|for)(?: \w+){1,3})?/.exec(got[0]) || [''])[0])
+      || EVERYDAY.test(clause(after)) || DROPS_OFF.test(after);
+  }
   const TRAVEL = /\b(?:passport|luggage|sunscreen|clothes|airport|flight|trip|taxi)\b/i;
   // Told not to, told about it, or already done: only when that is said of the packing itself, in the same clause.
   // "Your bank has asked you to…" and "we ask you to…" are the ask, not a warning.
@@ -358,6 +372,11 @@
       last = m.index + m[0].length;
     }
     copy(last, src.length);
+    // Text from here on, up to a line break in the original, unless the next line plainly carries on ("…collect it / at closing").
+    const line = (from, to) => {
+      for (let i = from; i < to; i++) if (text[i] === ' ' && src.slice(at[i - 1] + 1, at[i] + 1).includes('\n') && !/^(?:for|from|with|at|on|as|when|in|into)\b/i.test(text.slice(i + 1, i + 9))) return text.slice(from, i);
+      return text.slice(from, to);
+    };
     const add = (from, to, tail) => {
       const before = text.slice(Math.max(0, from - 80), from).split(/[.!?\n;:]|,(?! or\b)/).pop();
       const said = NOT_TO.test(before) || ABOUT.test(before);
@@ -370,7 +389,9 @@
       const end = m.index + m[0].length, rest = text.slice(end, end + 200);
       // The same sentence or the next one.
       const near = (/^[^.!?\n]*(?:[.!?\n]+[^.!?\n]*)?/.exec(rest) || [''])[0], got = FETCH.exec(near);
-      if (!got || EVERYDAY.test(m[0] + near)) continue;
+      if (!got) continue;
+      const fetched = end + got.index + got[0].length;
+      if (EVERYDAY.test(m[0] + near) && everyday(m[0], line(end, end + got.index), got, line(fetched, end + near.length))) continue;
       if (/^some/i.test(got[0]) && /envelope/i.test(m[0] + near) && !/\b(?:cards?|gold|savings|bail)\b/i.test(m[0])) continue; // a neighbor's collection
       if (/(?:up|collects?|get|take|fetch)$/i.test(got[0]) && TRAVEL.test(m[0] + near) && !/\b(?:envelope|box|parcel|package)\b/i.test(m[0] + near)) continue; // the driver is collecting you
       add(m.index, end + got.index + got[0].length, near.slice(0, got.index + got[0].length));
