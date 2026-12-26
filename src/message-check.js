@@ -2,27 +2,28 @@
 // It only reads the text. Nothing is sent or saved, and it never says a message is genuine or a scam.
 (function (root) {
   'use strict';
-  // Well-known names that messages pretend to come from, and the websites each one really uses. If a message sounds like it is from one
+  const linkApi = typeof module !== 'undefined' ? require('./link-check.js') : root.HeedLink;
+  const SITES = linkApi.COMPANY_SITES;
+  // Well-known names that messages pretend to come from, and the websites each one really uses (kept in link-check.js, so both checks agree). If a message sounds like it is from one
   // of them but its link goes somewhere else, Heed says so. The list is short on purpose: only names that are hard to mix up with ordinary words.
   const BRANDS = [
-    ['USPS', /\busps\b|postal service/i, ['usps.com', 'usps.gov']], ['Amazon', /\bamazon\b|\bamzn\b/i, ['amazon.com', 'amzn.com', 'amzn.to', 'amazon.co.uk', 'amazon.ca', 'amazon.de', 'amazon.in', 'amazon.fr', 'amazon.es', 'amazon.it', 'amazon.nl', 'amazon.com.au', 'amazon.co.jp', 'amazon.com.mx', 'amazon.com.br', 'a.co', 'amazon.se', 'amazon.sg', 'amazon.pl']],
-    ['Netflix', /\bnetflix\b/i, ['netflix.com']], ['PayPal', /\bpaypal\b/i, ['paypal.com', 'paypal.me']], ['Venmo', /\bvenmo\b/i, ['venmo.com', 'paypal.com']],
-    ['Apple', /\bapple (id|support|pay|account|icloud)\b|\bicloud\b/i, ['apple.com', 'icloud.com', 'apple.co', 'itunes.com', 'me.com']], ['Microsoft', /\bmicrosoft\b|\boutlook\b/i, ['microsoft.com', 'live.com', 'outlook.com', 'office.com', 'microsoftonline.com', 'hotmail.com', 'microsoft365.com', 'xbox.com', 'skype.com']],
-    ['Google', /\bgoogle\b|\bgmail\b/i, ['google.com', 'gmail.com', 'g.co', 'goo.gl']], ['Wells Fargo', /\bwells ?fargo\b|\bwf fraud\b/i, ['wellsfargo.com']],
-    ['Chase', /\bchase (bank|card|alert|fraud|online)\b|\bchase:/i, ['chase.com', 'jpmorganchase.com']], ['Bank of America', /\bbank of america\b|\bbofa\b/i, ['bankofamerica.com', 'bofa.com']],
-    ['Capital One', /\bcapital ?one\b/i, ['capitalone.com']], ['U.S. Bank', /\bu\.?s\.? bank\b/i, ['usbank.com']], ['Navy Federal', /\bnavy ?federal\b/i, ['navyfederal.org']],
-    ['American Express', /\bamerican express\b|\bamex\b/i, ['americanexpress.com', 'amex.com']], ['Citi', /\bcitibank\b|\bciti (bank|card|alert)\b/i, ['citi.com', 'citibank.com', 'citicards.com']],
-    ['FedEx', /\bfedex\b/i, ['fedex.com']], ['UPS', /\bups (package|parcel|delivery)\b|\bunited parcel\b/i, ['ups.com']], ['DHL', /\bdhl\b/i, ['dhl.com']],
-    ['the IRS', /\birs\b|\binternal revenue\b/i, ['irs.gov']], ['Social Security', /\bsocial security\b|\bssa\b/i, ['ssa.gov']], ['Medicare', /\bmedicare\b/i, ['medicare.gov', 'cms.gov', 'mymedicare.gov']],
-    ['Comcast', /\bcomcast\b|\bxfinity\b/i, ['comcast.com', 'xfinity.com', 'comcast.net']], ['AT&T', /\bat&t\b/i, ['att.com', 'att.net']], ['Verizon', /\bverizon\b/i, ['verizon.com', 'verizonwireless.com']], ['T-Mobile', /\bt-?mobile\b/i, ['t-mobile.com']],
-    ['Walmart', /\bwalmart\b/i, ['walmart.com']], ['Costco', /\bcostco\b/i, ['costco.com']], ['Home Depot', /\bhome ?depot\b/i, ['homedepot.com']], ['Coinbase', /\bcoinbase\b/i, ['coinbase.com']],
-    ['Instagram', /\binstagram\b/i, ['instagram.com', 'instagr.am']], ['Facebook', /\bfacebook\b/i, ['facebook.com', 'fb.com', 'meta.com', 'fb.me', 'facebookmail.com']], ['Snapchat', /\bsnapchat\b/i, ['snapchat.com', 'snap.com']], ['Cash App', /\bcash ?app\b/i, ['cash.app', 'square.com', 'squareup.com']],
+    ['USPS', /\busps\b|postal service/i, SITES['USPS']], ['Amazon', /\bamazon\b|\bamzn\b/i, SITES['Amazon']],
+    ['Netflix', /\bnetflix\b/i, SITES['Netflix']], ['PayPal', /\bpaypal\b/i, SITES['PayPal']], ['Venmo', /\bvenmo\b/i, SITES['Venmo']],
+    ['Apple', /\bapple (id|support|pay|account|icloud)\b|\bicloud\b/i, SITES['Apple']], ['Microsoft', /\bmicrosoft\b|\boutlook\b/i, SITES['Microsoft']],
+    ['Google', /\bgoogle\b|\bgmail\b/i, SITES['Google']], ['Wells Fargo', /\bwells ?fargo\b|\bwf fraud\b/i, SITES['Wells Fargo']],
+    ['Chase', /\bchase (bank|card|alert|fraud|online)\b|\bchase:/i, SITES['Chase']], ['Bank of America', /\bbank of america\b|\bbofa\b/i, SITES['Bank of America']],
+    ['Capital One', /\bcapital ?one\b/i, SITES['Capital One']], ['U.S. Bank', /\bu\.?s\.? bank\b/i, SITES['U.S. Bank']], ['Navy Federal', /\bnavy ?federal\b/i, SITES['Navy Federal']],
+    ['American Express', /\bamerican express\b|\bamex\b/i, SITES['American Express']], ['Citi', /\bcitibank\b|\bciti (bank|card|alert)\b/i, SITES['Citi']],
+    ['FedEx', /\bfedex\b/i, SITES['FedEx']], ['UPS', /\bups (package|parcel|delivery)\b|\bunited parcel\b/i, SITES['UPS']], ['DHL', /\bdhl\b/i, SITES['DHL']],
+    ['the IRS', /\birs\b|\binternal revenue\b/i, SITES['the IRS']], ['Social Security', /\bsocial security\b|\bssa\b/i, SITES['Social Security']], ['Medicare', /\bmedicare\b/i, SITES['Medicare']],
+    ['Comcast', /\bcomcast\b|\bxfinity\b/i, SITES['Comcast']], ['AT&T', /\bat&t\b/i, SITES['AT&T']], ['Verizon', /\bverizon\b/i, SITES['Verizon']], ['T-Mobile', /\bt-?mobile\b/i, SITES['T-Mobile']],
+    ['Walmart', /\bwalmart\b/i, SITES['Walmart']], ['Costco', /\bcostco\b/i, SITES['Costco']], ['Home Depot', /\bhome ?depot\b/i, SITES['Home Depot']], ['Coinbase', /\bcoinbase\b/i, SITES['Coinbase']],
+    ['Instagram', /\binstagram\b/i, SITES['Instagram']], ['Facebook', /\bfacebook\b/i, SITES['Facebook']], ['Snapchat', /\bsnapchat\b/i, SITES['Snapchat']], ['Cash App', /\bcash ?app\b/i, SITES['Cash App']],
   ];
   const nameOnly = t => t.replace(/(?:https?:\/\/|www\.)\S+|\b[a-z0-9.-]+\.(?:com|net|org|co|io|info|xyz|top|app|link|site|me|gov|us)\b\S*/gi, ' ');
 
   const LIMIT = 5000;
   const LIMITS = 'This describes the text. It cannot tell you whether a message is real or fake, and it gives no guarantee either way. Finding nothing does not mean it is genuine, and finding something does not prove it is a scam. Real messages sometimes do these things too. If you are unsure, don’t reply or click. Contact the company or person using a number or website you already trust.';
-  const linkApi = typeof module !== 'undefined' ? require('./link-check.js') : root.HeedLink;
 
   // Each category: a plain label, a short note, a Learn topic id, and short phrase patterns.
   const CATEGORIES = [
@@ -784,6 +785,8 @@
           const inPath = !shortener && re.test(pathWords) && /\b(login|signin|sign|verify|verification|account|billing|payment|pay|redelivery|update|confirm|unlock|support|security|wallet|refund|claim|password)\b/i.test(pathWords);
           if (!inName && !inHost && !inPath) continue;
           if (sites.some(d => targetSite === d || targetSite.endsWith('.' + d))) break;
+          // The link check may already have named the same company. Say it once, with the message's own reason.
+          if (l.borrows && l.borrows.name === name) l.notes = l.borrows.disguised ? l.notes.map(n => (n === l.borrows.note ? l.borrows.say : n)) : l.notes.filter(n => n !== l.borrows.note);
           l.notes.unshift('The message sounds like it is from ' + name + ', but this link goes to ' + targetSite + ', which is not a website Heed knows ' + name + ' uses. To reach ' + name + ', type its own address yourself.');
           l.flagged = true; break;
         }

@@ -25,6 +25,117 @@
     : s;
   const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
+  // Well-known companies and the websites each one really uses. The message check uses this list too.
+  const COMPANY_SITES = {
+    'USPS': ['usps.com', 'usps.gov'],
+    'Amazon': ['amazon.com', 'amzn.com', 'amzn.to', 'amazon.co.uk', 'amazon.ca', 'amazon.de', 'amazon.in', 'amazon.fr', 'amazon.es', 'amazon.it', 'amazon.nl', 'amazon.com.au', 'amazon.co.jp', 'amazon.com.mx', 'amazon.com.br', 'a.co', 'amazon.se', 'amazon.sg', 'amazon.pl'],
+    'Netflix': ['netflix.com', 'netflix.shop'],
+    'PayPal': ['paypal.com', 'paypal.me'],
+    'Venmo': ['venmo.com', 'paypal.com'],
+    'Apple': ['apple.com', 'icloud.com', 'apple.co', 'itunes.com', 'me.com'],
+    'Microsoft': ['microsoft.com', 'live.com', 'outlook.com', 'office.com', 'microsoftonline.com', 'hotmail.com', 'microsoft365.com', 'xbox.com', 'skype.com'],
+    'Google': ['google.com', 'gmail.com', 'g.co', 'goo.gl'],
+    'Wells Fargo': ['wellsfargo.com'],
+    'Chase': ['chase.com', 'jpmorganchase.com'],
+    'Bank of America': ['bankofamerica.com', 'bofa.com'],
+    'Capital One': ['capitalone.com'],
+    'U.S. Bank': ['usbank.com'],
+    'Navy Federal': ['navyfederal.org'],
+    'American Express': ['americanexpress.com', 'amex.com'],
+    'Citi': ['citi.com', 'citibank.com', 'citicards.com'],
+    'FedEx': ['fedex.com'],
+    'UPS': ['ups.com'],
+    'DHL': ['dhl.com'],
+    'the IRS': ['irs.gov'],
+    'Social Security': ['ssa.gov'],
+    'Medicare': ['medicare.gov', 'cms.gov', 'mymedicare.gov'],
+    'Comcast': ['comcast.com', 'xfinity.com', 'comcast.net'],
+    'AT&T': ['att.com', 'att.net'],
+    'Verizon': ['verizon.com', 'verizonwireless.com'],
+    'T-Mobile': ['t-mobile.com'],
+    'Walmart': ['walmart.com'],
+    'Costco': ['costco.com'],
+    'Home Depot': ['homedepot.com'],
+    'Coinbase': ['coinbase.com'],
+    'Instagram': ['instagram.com', 'instagr.am'],
+    'Facebook': ['facebook.com', 'fb.com', 'meta.com', 'fb.me', 'facebookmail.com'],
+    'Snapchat': ['snapchat.com', 'snap.com'],
+    'Cash App': ['cash.app', 'square.com', 'squareup.com'],
+  };
+  // The word each company goes by in an address. Names with a list after them are short or ordinary
+  // words ("chase", "apple", "ups"), so they only count next to one of the words in that list.
+  const LURES = ['login', 'logon', 'signin', 'verify', 'verification', 'account', 'accounts', 'billing', 'secure', 'security', 'support', 'help', 'helpdesk', 'refund', 'refunds', 'claim', 'unlock', 'suspended', 'alert', 'alerts', 'confirm', 'update', 'password', 'recovery', 'wallet', 'invoice'];
+  const PARCEL = ['delivery', 'redelivery', 'tracking', 'track', 'parcel', 'package', 'shipment', 'customs', 'login', 'verify'];
+  const NAMES = [
+    ['PayPal', 'paypal'], ['Microsoft', 'microsoft'], ['Amazon', 'amazon'], ['Google', 'google'], ['Google', 'gmail'], ['Netflix', 'netflix'], ['Venmo', 'venmo'], ['Coinbase', 'coinbase'],
+    ['Wells Fargo', 'wellsfargo'], ['Bank of America', 'bankofamerica'], ['Capital One', 'capitalone'], ['Navy Federal', 'navyfederal'], ['American Express', 'americanexpress'], ['Citi', 'citibank'],
+    ['Apple', 'appleid'], ['Apple', 'icloud'], ['Facebook', 'facebook'], ['Instagram', 'instagram'], ['Snapchat', 'snapchat'], ['Walmart', 'walmart'], ['Costco', 'costco'], ['Home Depot', 'homedepot'],
+    ['Comcast', 'xfinity'], ['Comcast', 'comcast'], ['Verizon', 'verizon'], ['T-Mobile', 'tmobile'], ['Cash App', 'cashapp'], ['Chase', 'chasebank'], ['Chase', 'chaseonline'],
+    ['Microsoft', 'microsoft365'], ['Microsoft', 'office365'], ['Amazon', 'amazonprime'],
+    ['Apple', 'apple', LURES], ['Microsoft', 'outlook', LURES], ['Chase', 'chase', [...LURES, 'bank']], ['FedEx', 'fedex', [...LURES, ...PARCEL]], ['American Express', 'amex', LURES], ['Citi', 'citi', LURES], ['U.S. Bank', 'usbank', LURES], ['Medicare', 'medicare', ['refund', 'login', 'verify', 'claim']],
+    ['the IRS', 'irs', ['refund', 'refunds', 'verify', 'login', 'claim', 'payment']],
+    ['USPS', 'usps', PARCEL], ['UPS', 'ups', PARCEL], ['DHL', 'dhl', PARCEL],
+  ];
+  // Close enough to a company name by accident: real words, places and other companies.
+  const OTHER_WORDS = new Set(['applied', 'papal', 'payal']);
+  // Cheap endings that anyone can register. A company name on its own with one of these is worth pointing out; other endings may well be the company's own.
+  const CHEAP_ENDINGS = new Set(['top', 'xyz', 'shop', 'online', 'site', 'icu', 'click', 'live', 'vip', 'support', 'help', 'club', 'buzz', 'cfd', 'sbs']);
+  // Characters that pass for each other at a glance: 0 and o, 1 and l and i, 3 and e, 5 and s, rn and m, vv and w.
+  const squint = s => s.replace(/rn/g, 'm').replace(/vv/g, 'w').replace(/0/g, 'o').replace(/[1i]/g, 'l').replace(/3/g, 'e').replace(/5/g, 's');
+
+  // One letter missing, doubled or swapped with its neighbor. With "changed", one different letter counts too.
+  // A different first letter is usually just another word.
+  function oneSlip(a, b, changed) {
+    if (a === b || a[0] !== b[0] || Math.abs(a.length - b.length) > 1) return false;
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    if (a.length > b.length) return a[i] === a[i - 1] && a.slice(i + 1) === b.slice(i);
+    if (a.length < b.length) return a.slice(i) === b.slice(i + 1);
+    return (changed && a.slice(i + 1) === b.slice(i + 1)) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  }
+
+  // Does this address borrow a company's name without being one of that company's websites?
+  function borrowedName(host, site) {
+    if (!site || /[^\x00-\x7f]/.test(host) || host.length > 253) return null;
+    const mine = site.split('.')[0], ending = site.split('.').pop();
+    const front = host === site ? [] : host.slice(0, host.length - site.length - 1).split('.');
+    const parts = mine.split('-').filter(Boolean);
+    // "wells-fargo" and "bank-of-america" are read as one word, so the hyphens don't hide the name.
+    const runs = (word, list) => list.some((_, i) => { let joined = ''; for (let j = i; j < list.length && joined.length < word.length; j++) { joined += list[j]; if (joined === word) return true; } return false; });
+    const known = name => COMPANY_SITES[name].some(d => site === d || host === d || host.endsWith('.' + d));
+    const found = (name, disguised, say) => ({ name, disguised, say, note: say + ' It is not a website Heed knows ' + name + ' uses. To reach ' + name + ', type its own address yourself.' });
+    for (const [name, word, nextTo] of NAMES) {
+      if (known(name)) continue;
+      const near = nextTo || LURES;
+      // Many real names are one ordinary letter away from a famous one, so that alone is not enough: it also needs a word like "login" or a cheap ending.
+      const lured = CHEAP_ENDINGS.has(ending) || parts.some(w => near.includes(w));
+      // Letters swapped for look-alikes, anywhere in the address.
+      if (word.length >= 5) {
+        const want = squint(word);
+        for (const part of [...parts, mine, ...front]) {
+          if (part.includes(word) || part.length > 40) continue;
+          const seen = squint(part), digits = /[0135]/.test(part);
+          const clear = digits || /rn|vv/.test(part) || lured || word.length >= 7 || (word.length === 6 && part[0] === word[0]);
+          if ((seen === want && clear) || (digits && seen.startsWith(want) && LURES.some(w => squint(w) === seen.slice(want.length)))) {
+            return found(name, true, 'Look closely at the spelling: “' + part + '” can be misread as “' + word + '”, but the characters are different.');
+          }
+        }
+      }
+      const slip = part => !OTHER_WORDS.has(part) && oneSlip(part, word, lured);
+      if ((word.length >= 7 || word === 'amazon' || word === 'paypal') && !nextTo && parts.some(slip)) return found(name, true, 'Look closely at the spelling: it is one small slip away from “' + word + '”.');
+      const beside = runs(word, parts) && parts.some(w => near.includes(w));
+      const glued = word !== 'ups' && parts.some(w => near.some(n => w === word + n || w === n + word));
+      const alone = !nextTo && mine === word && CHEAP_ENDINGS.has(ending);
+      // "paypal.com-verify.top": the name sits in front, and the real website is made to look like the rest of it.
+      const infront = front.some(l => runs(word, l.split('-'))) && (/^(?:com|net|org|gov)-/.test(mine) || (CHEAP_ENDINGS.has(ending) && parts.some(w => near.includes(w))));
+      if (beside || glued || alone || infront) return found(name, false, 'This address uses the name “' + word + '”, but anyone can register a name like that.');
+    }
+    return null;
+  }
+
+  // A company's own sign-in page that hands you on to that same company. Kept to exact addresses: pages where strangers can publish are left out.
+  const OWN_SIGN_IN = { 'login.microsoftonline.com': ['outlook.office.com', 'www.office.com', 'outlook.office365.com', 'outlook.live.com', 'teams.microsoft.com', 'portal.azure.com', 'www.microsoft365.com', 'myaccount.microsoft.com'], 'login.live.com': ['outlook.live.com', 'www.office.com', 'account.microsoft.com', 'www.xbox.com'], 'accounts.google.com': ['www.youtube.com'] };
+
   const realSite = host => Psl.registrableDomain(host);
 
   // Uses the browser's own URL reader when there is one. Elsewhere (for example inside the Mac app) a small reader gives the same fields.
@@ -145,6 +256,8 @@
     if (SHORTENERS.has(host)) item.notes.push('This is a shortened link. It hides where it goes, and Heed cannot tell where.');
     if (url.port && !['80', '443'].includes(url.port)) item.notes.push('It uses an unusual connection number (' + url.port + '), which ordinary websites rarely do.');
     const front = item.site !== host && !numeric ? host.slice(0, host.length - item.site.length - 1).split('.') : [];
+    const borrows = numeric ? null : borrowedName(host, item.site);
+    if (borrows) { item.notes.push(borrows.note); item.borrows = borrows; }
     if (front.some(l => ['com', 'net', 'org', 'gov', 'edu', 'co', 'io'].includes(l)) || front.length >= 3) { item.notes.push('The start of this address looks like a well-known website, but it is only a name placed in front. The real website is ' + item.site + '.'); item.lookalike = true; }
     // Temporary tunnel links (trycloudflare, ngrok, duckdns): rarely used by official banks/services.
     const tunnel = matchHostSet(host, TUNNEL_HOSTS);
@@ -162,9 +275,11 @@
         if (inner.site && inner.site !== item.site) {
           item.wrappedSite = inner.site;
           item.wrappedHost = inner.host;
-          item.notes.unshift('This link passes through ' + item.site + ', then sends you onward to ' + inner.site + '. Look at the final destination, not the first website name.');
+          const ownPage = (OWN_SIGN_IN[host] || []).includes(inner.host) && !inner.flagged && /^https:/i.test(wrapped) && !item.notes.length;
+          if (ownPage) item.ordinary = 'This is a sign-in page on ' + item.site + ' that then sends you on to ' + inner.site + ', which belongs to the same company.';
+          item.notes.unshift(item.ordinary || 'This link passes through ' + item.site + ', then sends you onward to ' + inner.site + '. Look at the final destination, not the first website name.');
           for (const n of inner.notes) {
-            if (!n.startsWith('Heed did not spot') && !item.notes.includes(n)) item.notes.push('About the destination (' + inner.site + '): ' + n);
+            if (!item.ordinary && !n.startsWith('Heed did not spot') && !item.notes.includes(n)) item.notes.push('About the destination (' + inner.site + '): ' + n);
           }
         }
       }
@@ -178,7 +293,7 @@
       item.notes.push('This link opens a direct chat in WhatsApp or Telegram. Scammers often try to move conversations onto private messaging apps away from the original site.');
     }
     if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(raw)) item.notes.push('It contains invisible or control characters, which can make it read differently from how it looks.');
-    item.flagged = item.notes.length > 0 && item.notes.some(n => !n.startsWith('The website really belongs') && !n.startsWith('This link opens a direct chat'));
+    item.flagged = item.notes.length > 0 && item.notes.some(n => n !== item.ordinary && !n.startsWith('The website really belongs') && !n.startsWith('This link opens a direct chat'));
     if (!item.notes.length) item.notes.push('Heed did not spot a pattern it knows. That does not mean the link is all right to open.');
     return item;
   }
@@ -229,7 +344,7 @@
   }
 
   const isShortener = host => SHORTENERS.has(String(host || '').toLowerCase());
-  const api = { checkLink, extract, isShortener, LIMIT, LIMITS };
+  const api = { checkLink, extract, isShortener, COMPANY_SITES, LIMIT, LIMITS };
   if (typeof module !== 'undefined') { module.exports = api; return; }
   root.HeedLink = api;
 })(typeof window !== 'undefined' ? window : globalThis);
