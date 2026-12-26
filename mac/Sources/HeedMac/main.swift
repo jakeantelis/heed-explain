@@ -186,7 +186,7 @@ if CommandLine.arguments.contains("--selftest") {
         let htmlOK = (htmlRead?.hasPasswordForm == true) && (htmlRead?.hasScript == true) && (htmlRead?.formActions.contains("https://paypal.com.steal.example/post") == true)
 
         let copyFile = tmp.appendingPathComponent("check.html")
-        try? "<html><body><h1>Verify you are human</h1><ol><li>Press Windows + R</li><li>Press Ctrl + V</li><li>Press Enter</li></ol><script>navigator.clipboard.writeText('x')</script></body></html>".write(to: copyFile, atomically: true, encoding: .utf8)
+        try? "<html><body><h1>Verify you are human</h1><ol><li>Press\n<kbd>Windows</kbd>\n<kbd>&#43;</kbd>\n<kbd>R</kbd></li><li>Press Ctrl + V</li><li>Press Enter</li></ol><script>navigator.clipboard?.writeText('x')</script></body></html>".write(to: copyFile, atomically: true, encoding: .utf8)
         let copyRead = Model.readHTMLFile(url: copyFile)
         let copyOK = copyRead?.copiesText == true && htmlRead?.copiesText == false
             && (copyRead.flatMap { engine.run($0.text)?.blocks } ?? []).contains { $0.title.contains("paste and run") }

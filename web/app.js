@@ -428,7 +428,7 @@
     const sample = raw.slice(0, 60000);
     const hasPassword = /<input\b[^>]{0,300}\btype\s*=\s*["']?password\b/i.test(sample);
     const hasScript = /<script\b|\bonload\s*=|\bjavascript:/i.test(sample);
-    const copies = /\bclipboard\s*\.\s*write(?:Text)?\s*\(|\bexecCommand\s*\(\s*[\"']copy|\bclipboardData\s*\.\s*setData\s*\(/i.test(sample);
+    const copies = /\bclipboard\s*\??\.\s*write(?:Text)?\s*\(|\bexecCommand\s*\(\s*[\"']copy|\bclipboardData\s*\.\s*setData\s*\(/i.test(sample);
     const actions = [];
     for (const m of sample.matchAll(/<form\b[^>]{0,400}\baction\s*=\s*["']([^"']{1,500})["']/gi)) {
       const a = m[1].trim();
@@ -440,6 +440,8 @@
       .replace(/<a\b[^>]{0,400}\bhref\s*=\s*["']([^"']{1,500})["'][^>]{0,400}>/gi, ' $1 ')
       .replace(/<[^>]{1,400}>/g, ' ')
       .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#39;/gi, "'")
+      .replace(/&plus;/gi, '+').replace(/&[lr]dquo;/gi, '"').replace(/&[lr]squo;/gi, "'")
+      .replace(/&#(x[0-9a-f]{1,6}|\d{1,7});/gi, (m, n) => { const c = /^x/i.test(n) ? parseInt(n.slice(1), 16) : Number(n); return c >= 32 && c <= 0x10ffff ? String.fromCodePoint(c) : ' '; })
       .replace(/[ \t]{2,}/g, ' ').trim();
     const extra = actions.filter(a => !text.includes(a));
     if (extra.length) text = (text ? text + '\n' : '') + extra.join('\n');
