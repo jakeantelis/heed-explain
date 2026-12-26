@@ -409,8 +409,8 @@
     const pasted = String(input == null ? '' : input);
     const result = read(pasted.replace(/\r\n/g, '\n'));
     if (result.empty || !pasted.includes('\r\n')) return result;
-    const pairs = []; // where each pair sits once it counts as one character
-    for (let i = pasted.indexOf('\r\n'); i >= 0; i = pasted.indexOf('\r\n', i + 2)) pairs.push(i - pairs.length);
+    const pairs = []; // where each pair sits once it counts as one character, in the part that was read
+    for (let i = pasted.indexOf('\r\n'); i >= 0 && i - pairs.length < result.text.length; i = pasted.indexOf('\r\n', i + 2)) pairs.push(i - pairs.length);
     const back = at => at + pairs.filter(i => i < at).length;
     result.text = pasted.slice(0, back(result.text.length));
     for (const m of result.matches) for (const p of m.phrases) { p.start = back(p.start); p.end = back(p.end); p.text = pasted.slice(p.start, p.end); }

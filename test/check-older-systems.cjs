@@ -56,6 +56,14 @@ for (const t of ['Hi,\r\nPlease\r\nact now.\r\nDo not tell anyone.\r\n', '\r\n\r
   assert.ok(r.matches.length >= 2);
   for (const m of r.matches) for (const p of m.phrases) assert.equal(t.slice(p.start, p.end), p.text);
 }
+// Only the part that is read costs time, however much is pasted.
+{
+  const long = 'act now, call now, send $5,000, share your PIN, wrong number. '.repeat(80) + '\r\n'.repeat(5e6), t0 = Date.now();
+  const r = checkMessage(long);
+  assert.equal(r.truncated, true);
+  assert.equal(r.text, long.slice(0, r.text.length));
+  assert.ok(Date.now() - t0 < 3000, 'a huge paste stays quick');
+}
 assert.equal(checkMessage('\r\nact now\r\n').matches[0].phrases[0].start, 2);
 // Commands already read either line ending as a new line, and what follows is explained as a step of its own.
 assert.deepEqual(explain('ls\r\nrm -rf ~/Documents'), explain('ls\nrm -rf ~/Documents'));
