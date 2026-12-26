@@ -29,7 +29,8 @@
     // A request for money from someone writing to you: a large sum, or "I need money". Small everyday amounts are left alone.
     { id: 'money', label: 'Asks you for money', learn: 'attack-spear',
       note: 'Before you send anything, call the person or company on a number you already have. Money sent in a hurry is hard to get back.',
-      re: /\b((?<!\b(?:never|not|don'?t|don’t|won'?t) (?:ever )?)(send|wire|transfer|zelle|venmo|lend|loan)( (me|us|him|her|them))?( (over|the|some))? (([$£€]\s?(\d{1,3}(,\d{3})+|\d{3,}|\d+\s?k\b))|\d+\s?k\b|(\d{1,3}(,\d{3})+|\d{3,}) (dollars|pounds|euros|bucks))|i (really |urgently |just )?need( you to (send|wire|transfer|zelle|venmo|lend|loan)( me)?)?( (some|the|a (bit|little) of))? (money|cash|funds)\b|i (really |urgently |just )?need ([$£€]\s?\d[\d,]{2,}|[$£€]?\s?\d+\s?k\b|\d{3,} (dollars|pounds|euros|bucks))|(can|could|will|would) (you|u) (please |pls )?(send|wire|transfer|lend|loan)( me| us)? (some )?(money|cash|funds)|(send|wire) (me |us )?(some |my )?money (today|now|asap|right away|urgently|immediately))/gi },
+      re: /\b(i (really |urgently |just )?need( you to (send|wire|transfer|zelle|venmo|lend|loan)( me)?)?( (some|the|a (bit|little) of))? (money|cash|funds)\b|i (really |urgently |just )?need ([$£€]\s?\d[\d,]{2,}|[$£€]?\s?\d+\s?k\b|\d{3,} (dollars|pounds|euros|bucks))|(can|could|will|would) (you|u) (please |pls )?(send|wire|transfer|lend|loan)( me| us)? (some )?(money|cash|funds)|(send|wire) (me |us )?(some |my )?money (today|now|asap|right away|urgently|immediately))/gi,
+      unless: [[/\b(?:never|not|don'?t|don’t|won'?t) (?:ever )?$/i, /\b(send|wire|transfer|zelle|venmo|lend|loan)( (me|us|him|her|them))?( (over|the|some))? (([$£€]\s?(\d{1,3}(,\d{3})+|\d{3,}|\d+\s?k\b))|\d+\s?k\b|(\d{1,3}(,\d{3})+|\d{3,}) (dollars|pounds|euros|bucks))/gi]] },
     { id: 'newbank', label: 'Money going somewhere new', learn: 'attack-bec',
       note: 'A “safe account” or new bank details sent in a message are a well-known trick. Check by phone, using a number you already have.',
       re: /\b((move|transfer|send) (your |the )?(money|funds|savings|balance) (in)?to (a |the |this )?(new |safe|secure|protected|holding|temporary)\w*( bank)? ?account|(our|my) (bank|account|payment|wiring) (details|information|info|number) (have|has) (now )?(changed|been (changed|updated))|(use|pay into|send (it|payment) to) (our|my|the|this) new (bank )?account)\b/gi },
@@ -59,7 +60,12 @@
       re: /\b(amaz0n|am4zon|paypa1|p4ypal|payp4l|netf1ix|app1e|g00gle|micros0ft|faceb00k|we11s ?farg0|acc0unt|ver1fy|verif1cation|passw0rd|1ogin|l0gin|cl1ck|v e r i f y|a c c o u n t|u r g e n t)\b/gi },
     { id: 'hurry', label: 'Hurry up', learn: 'attack-phishing',
       note: 'Real organizations rarely need an answer this minute. Rushing is a way to stop you from thinking it over.',
-      re: /\b(act (now|fast|immediately)|(respond|pay) (now|immediately|today)|(?<!\b(?:your|ur|my|a|the) )reply (now|immediately|today)|(?<!\b(?:can i|can u|can you|shall|u can|you can|i can|will i|should i|may i|will|shall i) )call (now|immediately)|immediate (action|attention)|(?<!\b(?:do it|do that|i'll|i’ll|i will|ill|there|back|you|me|us) )right away|within (the next )?\d+ (hours?|minutes?)|final (notice|warning)|last (warning|chance)|today only|expires? (today|tonight|soon))\b/gi },
+      re: /\b(act (now|fast|immediately)|(respond|pay) (now|immediately|today)|immediate (action|attention)|within (the next )?\d+ (hours?|minutes?)|final (notice|warning)|last (warning|chance)|today only|expires? (today|tonight|soon))\b/gi,
+      unless: [
+        [/\b(?:your|ur|my|a|the) $/i, /\breply (now|immediately|today)\b/gi],
+        [/\b(?:can i|can u|can you|shall|u can|you can|i can|will i|should i|may i|will|shall i) $/i, /\bcall (now|immediately)\b/gi],
+        [/\b(?:do it|do that|i'll|i’ll|i will|ill|there|back|you|me|us) $/i, /\bright away\b/gi]
+      ] },
     { id: 'secret', label: 'Keep it secret', learn: 'attack-spear',
       note: 'Being asked to keep quiet stops the people who could help you check.',
       re: /\b(don'?t tell (anyone|anybody|your (family|bank|wife|husband|kids))|do not (tell|share this with) (anyone|anybody)|keep (this|it) (a )?(secret|between us|confidential)|don'?t (call|talk to|contact) (your )?(bank|family))\b/gi },
@@ -77,7 +83,8 @@
       re: /\b(anydesk|teamviewer|quick ?assist|screen ?connect|connectwise|remote (support|access|desktop|session)|share (your )?screen|let (us|me) (access|connect to|control) your (computer|mac|pc|device)|install (this|the) (app|software|program|tool)[^.]{0,40}(help|fix|support)|press (win(dows)?|cmd|command)\s?\+\s?(r|space)[^.!?\n]{0,80}(paste|enter|return|run|terminal)|open (terminal|powershell|command prompt)[^.!?\n]{0,80}(paste|run|enter|return)|verify you( are|'re|’re) human[^.!?\n]{0,80}(press|paste|terminal|win\s?\+\s?r|command|powershell)|(curl|wget)\s+[^\n|]{3,160}\|\s*(ba|z)?sh\b)/gi },
     { id: 'code', label: 'Asks for a code or password', learn: 'safety-passwords',
       note: 'A code sent to you is meant for you only. Be careful about reading it back to anyone who contacted you first.',
-      re: /\b((?<!\b(?:never|not|dont|don't|don’t|do not)\b[^.]{0,30})(read|tell|give|share|send|forward|reply with) (me |us )?(back )?(the |your )?(\d.?digit )?(verification |security |one.?time |login )?(code|pin|passcode|password)|(verification|security|one.?time|login) code[^.]{0,60}(read|tell|give|share|send|forward|reply)|(confirm|verify|provide|submit|enter) your (account) (number|details|information|info)|(confirm|verify|provide|submit|send|enter) your (medicare|social security|ssn|bank|banking|card|debit card|credit card) (number|details|information|info)\b(?!\s+(ending|that ends)))\b/gi },
+      re: /\b((verification|security|one.?time|login) code[^.]{0,60}(read|tell|give|share|send|forward|reply)|(confirm|verify|provide|submit|enter) your (account) (number|details|information|info)|(confirm|verify|provide|submit|send|enter) your (medicare|social security|ssn|bank|banking|card|debit card|credit card) (number|details|information|info)\b(?!\s+(ending|that ends)))\b/gi,
+      unless: [[/\b(?:never|not|dont|don't|don’t|do not)\b[^.]{0,30}$/i, /\b(read|tell|give|share|send|forward|reply with) (me |us )?(back )?(the |your )?(\d.?digit )?(verification |security |one.?time |login )?(code|pin|passcode|password)\b/gi]] },
     { id: 'person', label: 'Someone you know in trouble', learn: 'attack-spear',
       note: 'Check with the person using a number you already have, not the one in the message.',
       re: /\b(lost my phone|dropped my phone|(my phone (broke|is broken|died|stopped working)|broke my phone)[^.?!\n]{0,40}\b(new number|this number|text me|message me)|this is my new number|my new number|(grandma|grandpa|gran|grandson|granddaughter|mom|mum|dad|your (relative|son|daughter|brother|sister|nephew|niece|cousin|friend))\b[^.]{0,80}\b(jail|arrested|accident|hospital|bail|stranded)|((i'm|i’m|i am|im|we're|we’re|he's|she's|they're) in (a bit of )?trouble|need money (now|fast|today)|need help (now|fast))\b)/gi },
@@ -101,7 +108,8 @@
       re: /\b((guaranteed|risk.?free|sure.?thing|can'?t lose)\s+(returns?|profits?|investments?|income)|(double|triple) your (money|investment|crypto|savings)|(insider|secret) (tip|trading|strategy)|(trading|investment) (platform|group|signals?)[^.]{0,60}(join|invite|profit|returns)|withdrawal fee)/gi },
     { id: 'romance', label: 'A friendly stranger', learn: 'web-romance',
       note: 'A “wrong number” that turns into friendly chat, or someone far away who needs money for a trip, can be how scam conversations start. It is fine not to reply.',
-      re: /\b((fl[i!]ng|fool around|hook ?up|meet ?up)\b[^.]{0,60}(request|solicitation|see now|respond|tap|link)|you got a (local |new )?(text|message|request)[^.]{0,30}from[^.]{0,40}(tap|respond|access|inbox)|(?<!\b(?:you|u|ur|your) (?:have|got|dialed|dialled|called) (?:the )?)wrong number|i('m| am) (currently )?(deployed|overseas|stationed|on an oil rig)|(send|wire) (me )?(money|funds)[^.]{0,40}(ticket|visit|customs|flight))/gi },
+      re: /\b((fl[i!]ng|fool around|hook ?up|meet ?up)\b[^.]{0,60}(request|solicitation|see now|respond|tap|link)|you got a (local |new )?(text|message|request)[^.]{0,30}from[^.]{0,40}(tap|respond|access|inbox)|i('m| am) (currently )?(deployed|overseas|stationed|on an oil rig)|(send|wire) (me )?(money|funds)[^.]{0,40}(ticket|visit|customs|flight))/gi,
+      unless: [[/\b(?:you|u|ur|your) (?:have|got|dialed|dialled|called) (?:the )?$/i, /\bwrong number/gi]] },
     { id: 'premium', label: 'Replying could cost you money', learn: 'attack-smishing',
       note: 'Texting a short number or calling a long “claim” number can run up charges and sign you up for things. Look up the real company before you reply, and ignore it if you can’t find one.',
       re: /\b((text|txt|reply|send)\s+(the word\s+)?[A-Z0-9]{2,12}\s+to\s+\d{4,6}|\d{2,3}p\s?(\/|per\s)\s?(msg|min|text)|£\s?\d+(\.\d+)?\s?(\/|per\s)\s?(msg|min|text|week)|premium[- ]rate|std\s?(txt|msg|text)\s?rate|msg\s?(&|and)\s?data rates may apply[^.]{0,60}\b(win|claim|prize)\b|(call|ring|dial)\s+(on\s+)?0[89]\d{8,10}\b|(claim|collect)\s+(your|ur)\s+[^.]{0,40}\b(call|text|txt|reply)\b)/gi },
@@ -371,9 +379,46 @@
     return out;
   }
 
+  // Some phrases do not count after certain words: "send $500" does, "never send $500" does not. Regex lookbehind would say that in one
+  // pattern, but Safari before 16.4 cannot read it, and then nothing in this file loads. So each pair in `unless` is
+  // [words just before, phrase]. Reading goes left to right like one pattern would: the earliest phrase wins, a phrase set aside is
+  // stepped into rather than over, and in a tie the `unless` phrase comes first.
+  function findAll(src, re, unless) {
+    if (!unless) return [...src.matchAll(re)];
+    const tracks = [...unless, ...(re ? [[null, re]] : [])].map(([before, phrase]) => ({ before, phrase, hit: undefined }));
+    const out = [];
+    for (let from = 0; ;) {
+      let first = null;
+      for (const t of tracks) {
+        if (t.hit === undefined || (t.hit && t.hit.index < from)) {
+          t.phrase.lastIndex = from;
+          while ((t.hit = t.phrase.exec(src)) && t.before && t.before.test(src.slice(0, t.hit.index))) t.phrase.lastIndex = t.hit.index + 1;
+        }
+        if (t.hit && (!first || t.hit.index < first.index)) first = t.hit;
+      }
+      if (!first) return out;
+      out.push(first);
+      from = first.index + first[0].length;
+    }
+  }
+  const ON_SCREEN = [[/\bnot (?:the |a )?$/i, /\bcode\b[^.\n]{0,30}\b(?:shown|displayed|appears) on (?:(?:your|the) )?(?:own )?(?:screen|tv|device)/gi]];
+
+  // A Windows line ending (\r\n) is one ordinary line break, so every rule reads it as one. A \r on its own can hide text: it stays, and is noted.
+  // Positions and quoted words are then given for the text as it was pasted.
   function checkMessage(input) {
+    const pasted = String(input == null ? '' : input);
+    const result = read(pasted.replace(/\r\n/g, '\n'));
+    if (result.empty || !pasted.includes('\r\n')) return result;
+    const pairs = []; // where each pair sits once it counts as one character, in the part that was read
+    for (let i = pasted.indexOf('\r\n'); i >= 0 && i - pairs.length < result.text.length; i = pasted.indexOf('\r\n', i + 2)) pairs.push(i - pairs.length);
+    const back = at => at + pairs.filter(i => i < at).length;
+    result.text = pasted.slice(0, back(result.text.length));
+    for (const m of result.matches) for (const p of m.phrases) { p.start = back(p.start); p.end = back(p.end); p.text = pasted.slice(p.start, p.end); }
+    return result;
+  }
+
+  function read(text) {
     const result = { empty: false, truncated: false, matches: [], links: [], general: [], limits: LIMITS };
-    let text = String(input == null ? '' : input);
     if (!text.trim()) { result.empty = true; return result; }
     if (text.length > LIMIT) { text = text.slice(0, LIMIT); result.truncated = true; }
     result.text = text;
@@ -382,10 +427,9 @@
 
     for (const cat of CATEGORIES) {
       const phrases = [];
-      cat.re.lastIndex = 0;
       const pushMatches = (src, map) => {
         const packed = cat.id === 'handoff' ? packedUp(src) : [];
-        for (const m of [...src.matchAll(cat.re), ...packed, ...(EXTRA[cat.id] ? src.matchAll(EXTRA[cat.id]) : []), ...(MULTILINGUAL[cat.id] ? src.matchAll(MULTILINGUAL[cat.id]) : [])]) {
+        for (const m of [...findAll(src, cat.re, cat.unless), ...packed, ...(EXTRA[cat.id] ? src.matchAll(EXTRA[cat.id]) : []), ...(MULTILINGUAL[cat.id] ? src.matchAll(MULTILINGUAL[cat.id]) : [])]) {
           if (phrases.length >= 5) break;
           const t = m[0].replace(/\s+$/, '');
           if (!t.length) continue;
@@ -433,7 +477,7 @@
     if (linkApi) for (const l of linkApi.checkLink(text).links) if (l.host || l.flagged) result.links.push(l);
     // A sign-in-another-device page matters when the message hands you the code to type there. A TV setup that says "the code on screen" does not.
     const typedCode = /\b[Cc]ode(?: is| below)?[:\s]+(?:[A-Z]{6,10}\b|(?=[A-Za-z-]*\d)[A-Za-z0-9-]{6,10}\b)/.test(scanText);
-    const onScreen = /(?<!\bnot (?:the |a )?)\bcode\b[^.\n]{0,30}\b(?:shown|displayed|appears) on (?:(?:your|the) )?(?:own )?(?:screen|tv|device)/i.test(scanText);
+    const onScreen = findAll(scanText, null, ON_SCREEN).length > 0;
     const carriesCode = typedCode || (!onScreen && /\b(?:code|type|enter)\b/i.test(scanText) && /\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{8,9}\b|\b(?=[A-Z0-9-]*[A-Z])[A-Z0-9]{4}-[A-Z0-9]{4}\b/.test(scanText));
     for (const l of result.links) if (l.devicePage && !carriesCode) { l.devicePage = false; l.flagged = l.notes.some(n => !/^(This address is a sign-in page|The website really belongs|This link opens a direct chat)/.test(n)); }
     // A message that sounds like a well-known name but links somewhere that name does not use.

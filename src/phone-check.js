@@ -72,7 +72,8 @@
   function findNumbers(text) {
     const found = []; const seen = new Set();
     const re = /(?:\+|\b00)?\(?\d[\d\s().\-]{5,18}\d/g; let m;
-    while ((m = re.exec(String(text).slice(0, 20000))) && found.length < 20) {
+    const src = String(text).replace(/\r\n/g, '\n').slice(0, 20000); // a Windows line ending is one line break
+    while ((m = re.exec(src)) && found.length < 20) {
       const s = m[0];
       if (/^\d{4}[-./]\d{1,2}[-./]\d{1,2}$/.test(s.trim()) || /^\d{1,2}[-./]\d{1,2}[-./]\d{2,4}$/.test(s.trim())) continue; // dates
       const d = describe(s); if (!d || seen.has(d.text)) continue; seen.add(d.text); found.push(d);
