@@ -415,10 +415,10 @@
   // Both are read from a copy where line breaks, brackets and quote marks around the keys count as one space.
   const JOIN = '(?: ?[-+,&] ?| ?[.](?= ?(?:press|hit|tap|then|and) ) ?| (?:and|plus|then) | ?)(?:(?:and|then|press|hit|tap|the|letter) ){0,3}';
   const RUN_PLACE = new RegExp('(?:⊞ ?(?:win(?:dows)?\\b)?|\\bwin(?:dows)?\\b)(?: ?(?:logo )?(?:key|button|logo)\\b)?' + JOIN + '[rx]\\b|\\b(?:type run|terminal(?:\\.app)?|powershell|command prompt|cmd(?:\\.exe)?(?! ?(?:[-+,&.]|and\\b|plus\\b|key\\b|v\\b|space\\b))|run (?:box|dialog(?:ue)?|window|prompt)|script editor|(?:developer|dev|browser|javascript) (?:console|tools)|devtools|f12|file explorer)\\b', 'gi');
-  const PASTE_IT = new RegExp('(?:\\b(?:ctrl|control|cmd|command)\\b|[⌘⌃])(?: key\\b)?' + JOIN + 'v\\b|\\bpaste\\b', 'gi');
+  const PASTE_IT = new RegExp('(?:\\b(?:ctrl|control|cmd|command)\\b|[⌘⌃])(?: key\\b)?(?: ?[-+,&]? ?shift\\b)?' + JOIN + 'v\\b|\\bpaste\\b', 'gi');
   // Copying alone is everyday, so there also has to be a check to pass, a problem to fix, something copied for you, or key-by-key steps.
   const PRETEXT = /\b(?:not a (?:ro)?bot|(?:are|you['’]?re|i['’]?m|am) (?:a )?human|human verification|re?captcha|captcha|turnstile|cloudflare (?:check|verif\w*|security)|verification (?:steps?|process|id|code below)|security (?:check|verification)|unusual (?:web |network )?traffic|copied (?:for you|to your clipboard)|(?:we|already|automatically) copied|on your clipboard|to (?:fix|solve|resolve|repair|continue|proceed|view|unlock|access|finish (?:the )?(?:check|verif\w*|sign\w*|log\w*))|(?:needs?|requires?|install) (?:an |the )?update)\b/i;
-  const THEN_GO = /\b(?:press|hit|tap|click|push|and|then|by)(?: on)? (?:the )?(?:enter|return|run|ok|okay)\b|(?:[.,;:)\]+]|\d|^) ?(?:enter|return)\b(?! (?:the|your|a|an|my)\b)/i;
+  const THEN_GO = /\b(?:press|hit|tap|click|push|and|then|by)(?: on)? (?:(?:the|your) )?(?:enter|return|run|ok|okay)\b|(?:[.,;:)\]+]|\d|^) ?(?:enter|return)\b(?! (?:the|your|a|an|my)\b)/i;
   // "If a page asks you to press Windows + R and Ctrl + V, close it" and "never paste anything into Terminal" are advice.
   // Only when both halves sit in that one sentence, and nothing in it or right after it goes on to give the steps anyway.
   const TOLD = "(?:copy and |copying and )?(?:(?:press|pressing|hold|open|opening|use|using|hit|copy|copying|paste|pasting|run|running|go to)\\b(?:(?!\\b(?:and|then|so|but|we|please)\\b)[^.!?\\n;:,]){0,40})?$";
@@ -427,7 +427,7 @@
   const FAKES_DO = new RegExp("(?:^|[:,;]) *(?:(?:some|many|these|the) )?(?:(?:fake|scam) (?:[\\w-]+ ){0,2}(?:pages|sites|websites|pop-?ups|captchas|messages|emails|ads)|scammers|criminals|attackers|hackers) (?:(?:will|may|can|often|sometimes|also|then|try to) ){0,2}(?:ask|tell|trick|get)(?:ing)? (?:you|people|users|victims|visitors|them) (?:to|into) " + TOLD, 'i');
   // What may follow the keys. Anything not listed here ("more than once", "close other programs first") and the note stays.
   const ENTER_TOO = "^[\"”'’\\]\\s]*(?:,?\\s*(?:and |then ){0,2}(?:press |hit )?(?:enter|return|ok)\\b)?[\\s,;–—-]*";
-  const NOTHING_MORE = new RegExp(ENTER_TOO + "$|" + ENTER_TOO + "(?:to (?:prove|verify|show|confirm|pass|fix)\\b[^,;:]{0,50}|(?:even )?(?:if|when|because|just because) (?:a|an|any|some) [^,;:]{0,60}|(?:from|for) (?:a|an|any) [^,;:]{0,40})$", 'i');
+  const NOTHING_MORE = new RegExp(ENTER_TOO + "$|" + ENTER_TOO + "(?:to (?:prove|verify|show|confirm) (?:that )?you[^,;:]{0,20}|to (?:pass|fix) (?:a|an|any|some) [^,;:]{0,25}|(?:even )?(?:if|when|because|just because) (?:a|an|any|some) [^,;:]{0,60}|(?:from|for) (?:a|an|any) (?!other\\b)[^,;:]{0,40})$", 'i');
   const WALK_AWAY = new RegExp(ENTER_TOO + "(?:just |please |always |simply )?(?:close|leave|ignore|stop|(?:do not|don['’]?t) do)(?: (?:it|that|this|(?:the|that|this) (?:page|tab|site|website|window|browser|pop-?up|box|message)))?(?: (?:right away|immediately|now|at once|and leave))?(?:[\\s,;:–—-]+(?:it is|it['’]s|that is|that['’]s|this is) (?:a |an )?(?:trick|scam|fake)\\b.{0,20})?$", 'i');
   const TURNS = /\b(?:unless|except|until|instead|but|normal|fine|okay to|only|go ahead|do so|we|our)\b/i;
   function isAdvice(src, first, last) {
@@ -441,7 +441,7 @@
   // One space for each run of white space, brackets and quote marks. An apostrophe inside a word stays. at[i] is where character i was.
   function flatten(src) {
     let flat = '', from = 0; const at = [];
-    for (const m of src.matchAll(/(?:[\s"“”‘[\]<>`*_•]|\B['’]|['’]\B)+/g)) {
+    for (const m of src.matchAll(/(?:[\s"“”‘()[\]<>`*_•]|\B['’]|['’]\B)+/g)) {
       for (let i = from; i < m.index; i++) at.push(i);
       flat += src.slice(from, m.index) + ' '; at.push(m.index); from = m.index + m[0].length;
     }
@@ -465,14 +465,17 @@
           if (!paste) continue;
           const pasteEnd = paste.index + paste[0].length, first = Math.min(place.index, paste.index), last = Math.max(placeEnd, pasteEnd);
           if (last - first > 400) continue;
-          const after = flat.slice(pasteEnd, pasteEnd + 90), go = THEN_GO.test(after);
+          const after = flat.slice(pasteEnd, pasteEnd + 90);
+          // Steps end with a key press, after "paste" or after "paste it into Terminal".
+          const into = paste.index < place.index && place.index - pasteEnd < 60 && /\b(?:in|into|inside|to)(?: (?:the|your|a|an|windows|mac))* $/i.test(lead);
+          const go = paste.index > place.index ? THEN_GO.test(after) : into && THEN_GO.test(flat.slice(placeEnd, placeEnd + 90));
           // "Will paste the logs" and "Ctrl+V pastes" describe something. With "then press Enter" they are steps.
           const keys = /^(?:win|⊞)/i.test(place[0]);
           if (!go && !keys && /^(?: (?:the|your|my|any|some))? (?:logs?|output|errors?|results?|screenshots?|stack ?trace|files?|folders?|photos?|pictures?|documents?)\b/i.test(after)) continue;
           if (!go && /^ pastes\b/i.test(after) && /^ (?:opens|shows|is|launches|brings)\b/i.test(flat.slice(placeEnd, placeEnd + 10))) continue;
           // "Windows + R, type notepad, then paste your notes" opens an ordinary app.
           const app = keys && /(?:^|[^t’'\w] ?|\b(?:and|then|,) )type (?!anything\b|nothing\b|it\b|in\b|the\b|this\b|or\b)(?![^.!?]{0,20}\b(?:cmd|powershell|terminal)\b)/i.test(paste.index > place.index ? flat.slice(placeEnd, paste.index) : flat.slice(placeEnd, placeEnd + 40));
-          if (!((keys && !app) || (go && paste.index > place.index) || PRETEXT.test(flat.slice(Math.max(0, first - 300), last + 300)))) continue;
+          if (!((keys && !app) || go || PRETEXT.test(flat.slice(Math.max(0, first - 300), last + 300)))) continue;
           if (isAdvice(src, at[first], at[last - 1] + 1)) continue;
           for (const m of paste.index > place.index ? [place, paste] : [paste, place]) quote(at[m.index], at[m.index + m[0].length - 1] + 1);
           break;
