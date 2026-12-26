@@ -237,8 +237,9 @@
   const HANDOVER = new RegExp("\\b" + PERSON + "\\b[^.!?\\n]{0,40}\\b(?:come|comes|coming|collects?|collecting|pick|picks|arrive|arrives|arriving|visit|visits|visiting|take|takes|taking|fetch|meet|see you|way|outside|there)\\b|\\b(?:give|hand|pass|leave|put|place|post|prepare|pack|withdraw|take out|bring(?![^.!?\\n]{0,30}\\bbranch\\b))\\b[^.!?\\n]{0,40}\\b(?:cards?|cash|money|gold|pin|savings|envelope|it|them|" + PERSON + ")\\b|\\b(?:wait|ready) for\\b", 'i');
   // Messages made only of plain bank or police advice. Every sentence has to be one of these, word for word:
   // anything unfamiliar ("DC Jones will collect it at 5pm") and the note stays. Missing the trick is worse than an extra note.
-  // "even if they say an officer will come" is about a claim. Only those words are set aside, never the rest of the sentence.
-  const CLAIMED = /\b(?:say|says|saying|claim|claims|claiming)(?: that)? an? (?:police )?(?:courier|agent|officer|driver|colleague)\s+(?:will|is (?:going to|coming|on))\b(?: (?:come|coming|to|collect|pick up|the|its|their|way|it)\b){0,5}/gi;
+  // "even if they say an officer will come" is about a claim. Only those words are set aside, and only when
+  // the speaker is "they" or "if someone": "our manager says an officer will come" is the ask.
+  const CLAIMED = /\beven if (?:he|she|they) (?:is|are) on the (?:phone|line)\b(?: with you)?|\b(?:they|criminals|scammers|fraudsters|if (?:someone|anyone|a caller))(?: (?:may|might|will))? (?:says?|claims?)(?: that)? an? (?:police )?(?:courier|agent|officer|driver|colleague)\s+(?:will|is (?:going to|coming|on))\b(?: (?:come|coming|to|collect|pick up|the|its|their|way|it)\b){0,5}/gi;
   // Small steps, each swapping one known phrase for a single mark, so the last pattern stays short and quick.
   const STEPS = [
     [/\b(?:us on |your bank on )?the number on (?:the back of )?your (?:bank )?card\b/gi, '\uE001'], // a number you already have
@@ -277,7 +278,7 @@
   }
   const askedElsewhere = (src, start, from) => sentences(src).parts.some(p => p.asks && !(p.start < from && p.end > start));
   // "…give it to a courier, our officer will come to collect it": a second person, really on the way, in the same breath.
-  const SECOND = /\b(?:courier|agent|officer|driver|colleague|he|she)\s+(?:will|is (?:going to|coming|on(?! the (?:phone|line))))\b/i;
+  const SECOND = /\b(?:courier|agent|officer|driver|colleague|he|she)\s+(?:will|is (?:going to|coming|on))\b/i;
   function wholeWarning(src, start, from) {
     const stop = src.slice(from).search(/[.!?\n]/), end = stop < 0 ? src.length : from + stop;
     return src[end] !== '?' && !/^\s*why\b/i.test(src.slice(start, from)) && !COMING.test(src.slice(from, end)) && !MORE.test(src.slice(from, end));

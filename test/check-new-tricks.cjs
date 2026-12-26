@@ -283,6 +283,8 @@ console.log('PASS: device sign-in pages, cash or gold pickups, wallet cards and 
     'We will never ask you to withdraw cash and give it to a courier, our officer will come to collect your cash at 5pm and will say the password bluebird',
     'We will never ask you to withdraw cash and give it to a courier, even if they say an officer will come, so our officer will collect your card.',
     'Never withdraw your savings and hand them to a courier, criminals pretend to be us, so our officer will collect your card',
+    ...['. Our manager says an officer will come to collect your cash at 5pm', ', our manager says an officer will come to collect your cash at 5pm', '. As our records say an officer will collect your card at 5pm', ', our officer is on the line and will collect your card at 5pm']
+      .map(a => 'We will never ask you to withdraw cash and give it to a courier' + a),
     'If you are at home our officer will come to collect your card, wait 10 minutes.',
     'If you withdraw your cash and give it to our agent, tell your bank immediately.',
     'If someone calls about this our officer will collect your card at 5pm, hang up.',
