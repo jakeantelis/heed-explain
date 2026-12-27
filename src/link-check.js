@@ -28,12 +28,12 @@
   // Well-known companies and the websites each one really uses. The message check uses this list too.
   const COMPANY_SITES = {
     'USPS': ['usps.com', 'usps.gov'],
-    'Amazon': ['amazon.com', 'amzn.com', 'amzn.to', 'amazon.co.uk', 'amazon.ca', 'amazon.de', 'amazon.in', 'amazon.fr', 'amazon.es', 'amazon.it', 'amazon.nl', 'amazon.com.au', 'amazon.co.jp', 'amazon.com.mx', 'amazon.com.br', 'a.co', 'amazon.se', 'amazon.sg', 'amazon.pl'],
-    'Netflix': ['netflix.com', 'netflix.shop'],
-    'PayPal': ['paypal.com', 'paypal.me'],
-    'Venmo': ['venmo.com', 'paypal.com'],
+    'Amazon': ['amazon.com', 'amzn.com', 'amzn.to', 'amazon.co.uk', 'amazon.ca', 'amazon.de', 'amazon.in', 'amazon.fr', 'amazon.es', 'amazon.it', 'amazon.nl', 'amazon.com.au', 'amazon.co.jp', 'amazon.com.mx', 'amazon.com.br', 'a.co', 'amazon.se', 'amazon.sg', 'amazon.pl', 'amazon-payments.com'],
+    'Netflix': ['netflix.com', 'netflix.shop', 'netfix.com'],
+    'PayPal': ['paypal.com', 'paypal.me', 'paypal-support.com'],
+    'Venmo': ['venmo.com', 'paypal.com', 'venmo-payment.com'],
     'Apple': ['apple.com', 'icloud.com', 'apple.co', 'itunes.com', 'me.com'],
-    'Microsoft': ['microsoft.com', 'live.com', 'outlook.com', 'office.com', 'microsoftonline.com', 'hotmail.com', 'microsoft365.com', 'xbox.com', 'skype.com'],
+    'Microsoft': ['microsoft.com', 'live.com', 'outlook.com', 'office.com', 'microsoftonline.com', 'hotmail.com', 'microsoft365.com', 'xbox.com', 'skype.com', 'microsoft-payment.com', 'microsoft-payments.com', 'microsoft-renewal.com', 'microsoftupdate.com'],
     'Google': ['google.com', 'gmail.com', 'g.co', 'goo.gl'],
     'Wells Fargo': ['wellsfargo.com'],
     'Chase': ['chase.com', 'jpmorganchase.com'],
@@ -45,7 +45,7 @@
     'Citi': ['citi.com', 'citibank.com', 'citicards.com'],
     'FedEx': ['fedex.com'],
     'UPS': ['ups.com'],
-    'DHL': ['dhl.com', 'dhlparcel.nl', 'dhlecommerce.nl'],
+    'DHL': ['dhl.com', 'dhlparcel.nl', 'dhlecommerce.nl', 'dhlparcel.com', 'dhlparcel.co.uk', 'dhlparcel.es', 'dhlparcel.be', 'dhlecommerce.be'],
     'the IRS': ['irs.gov'],
     'Social Security': ['ssa.gov'],
     'Medicare': ['medicare.gov', 'cms.gov', 'mymedicare.gov'],
@@ -53,7 +53,7 @@
     'AT&T': ['att.com', 'att.net'],
     'Verizon': ['verizon.com', 'verizonwireless.com'],
     'T-Mobile': ['t-mobile.com'],
-    'Walmart': ['walmart.com'],
+    'Walmart': ['walmart.com', 'wallmart.com'],
     'Costco': ['costco.com'],
     'Home Depot': ['homedepot.com'],
     'Coinbase': ['coinbase.com'],
@@ -65,19 +65,22 @@
   // The word each company goes by in an address. Names with a list after them are short or ordinary
   // words ("chase", "apple", "ups"), so they only count next to one of the words in that list.
   const LURES = ['login', 'logon', 'signin', 'verify', 'verification', 'account', 'accounts', 'billing', 'secure', 'security', 'support', 'help', 'helpdesk', 'refund', 'refunds', 'claim', 'unlock', 'suspended', 'alert', 'alerts', 'confirm', 'update', 'password', 'recovery', 'wallet', 'invoice'];
+  // Words that only count beside a name nobody uses by accident, and only with a hyphen between them ("netflix-payment").
+  // Left out on purpose: "rewards", "service" and "customer", because companies really use those ("wellsfargorewards.com").
+  const DEALINGS = ['payment', 'payments', 'renew', 'renewal', 'order', 'orders', 'delivery', 'resolution', 'findmy'];
   const PARCEL = ['delivery', 'redelivery', 'tracking', 'track', 'parcel', 'package', 'shipment', 'customs', 'login', 'verify'];
   const NAMES = [
     ['PayPal', 'paypal'], ['Microsoft', 'microsoft'], ['Amazon', 'amazon'], ['Google', 'google'], ['Google', 'gmail'], ['Netflix', 'netflix'], ['Venmo', 'venmo'], ['Coinbase', 'coinbase'],
     ['Wells Fargo', 'wellsfargo'], ['Bank of America', 'bankofamerica'], ['Capital One', 'capitalone'], ['Navy Federal', 'navyfederal'], ['American Express', 'americanexpress'], ['Citi', 'citibank'],
     ['Apple', 'appleid'], ['Apple', 'icloud'], ['Facebook', 'facebook'], ['Instagram', 'instagram'], ['Snapchat', 'snapchat'], ['Walmart', 'walmart'], ['Costco', 'costco'], ['Home Depot', 'homedepot'],
     ['Comcast', 'xfinity'], ['Comcast', 'comcast'], ['Verizon', 'verizon'], ['T-Mobile', 'tmobile'], ['Cash App', 'cashapp'], ['Chase', 'chasebank'], ['Chase', 'chaseonline'],
-    ['Microsoft', 'microsoft365'], ['Microsoft', 'office365'], ['Amazon', 'amazonprime'],
+    ['Microsoft', 'microsoft365'], ['Microsoft', 'microsoftonline'], ['Microsoft', 'office365'], ['Amazon', 'amazonprime'],
     ['Apple', 'apple', LURES], ['Microsoft', 'outlook', LURES], ['Chase', 'chase', [...LURES, 'bank']], ['FedEx', 'fedex', [...LURES, ...PARCEL]], ['American Express', 'amex', LURES], ['Citi', 'citi', LURES], ['U.S. Bank', 'usbank', LURES], ['Medicare', 'medicare', ['refund', 'login', 'verify', 'claim']],
-    ['the IRS', 'irs', ['refund', 'refunds', 'verify', 'login', 'claim', 'payment']],
-    ['USPS', 'usps', PARCEL], ['UPS', 'ups', PARCEL], ['DHL', 'dhl', PARCEL],
+    ['the IRS', 'irs', ['refund', 'refunds', 'verify', 'login', 'claim', 'payment', 'gov']],
+    ['USPS', 'usps', [...PARCEL, 'postal']], ['UPS', 'ups', PARCEL], ['DHL', 'dhl', PARCEL],
   ];
   // Close enough to a company name by accident: real words, places and other companies.
-  const OTHER_WORDS = new Set(['applied', 'papal', 'payal']);
+  const OTHER_WORDS = new Set(['applied', 'papal', 'payal', 'citbank']);
   // Cheap endings that anyone can register. A company name on its own with one of these is worth pointing out; other endings may well be the company's own.
   const CHEAP_ENDINGS = new Set(['top', 'xyz', 'shop', 'online', 'site', 'icu', 'click', 'live', 'vip', 'support', 'help', 'club', 'buzz', 'cfd', 'sbs']);
   // Characters that pass for each other at a glance: 0 and o, 1 and l and i, 3 and e, 5 and s, rn and m, vv and w.
@@ -123,7 +126,8 @@
       }
       const slip = part => !OTHER_WORDS.has(part) && oneSlip(part, word, lured);
       if ((word.length >= 7 || word === 'amazon' || word === 'paypal') && !nextTo && parts.some(slip)) return found(name, true, 'Look closely at the spelling: it is one small slip away from “' + word + '”.');
-      const beside = runs(word, parts) && parts.some(w => near.includes(w));
+      const said = nextTo || [...LURES, ...DEALINGS];
+      const beside = runs(word, parts) && parts.some(w => said.includes(w));
       const glued = word !== 'ups' && parts.some(w => near.some(n => w === word + n || w === n + word));
       const alone = !nextTo && mine === word && CHEAP_ENDINGS.has(ending);
       // "paypal.com-verify.top": the name sits in front, and the real website is made to look like the rest of it.
@@ -136,27 +140,55 @@
   // A company's own sign-in page that hands you on to that same company. Kept to exact addresses: pages where strangers can publish are left out.
   const OWN_SIGN_IN = { 'login.microsoftonline.com': ['outlook.office.com', 'www.office.com', 'outlook.office365.com', 'outlook.live.com', 'teams.microsoft.com', 'portal.azure.com', 'www.microsoft365.com', 'myaccount.microsoft.com'], 'login.live.com': ['outlook.live.com', 'www.office.com', 'account.microsoft.com', 'www.xbox.com'], 'accounts.google.com': ['www.youtube.com'] };
 
-  // Microsoft's address for its own data. Sign-in links often list it as a permission, not as a place to go.
-  const SIGN_IN_PERMISSIONS = ['graph.microsoft.com'];
+  // Places Google's own sign-in page normally hands you on to.
+  const googlePlace = site => /^google\.(?:com|[a-z]{2}|com?\.[a-z]{2})$/.test(site) || /\.google$/.test(site) || ['youtube.com', 'youtu.be', 'blogger.com', 'android.com', 'waze.com', 'withgoogle.com', 'fitbit.com', 'nest.com', 'google.dev', 'forms.gle', 'goo.gl', 'g.co', 'looker.com', 'kaggle.com'].includes(site);
+
+  // True only when every part of a sign-in link was read and is plain: nothing but the company's own addresses, paths and simple values.
+  // Anything unusual (an address Heed does not know, an @ sign, codes inside codes, a second slash) makes it false, and the link keeps its note.
+  function plainSignIn(text, host) {
+    const start = 'https://' + host;
+    if (text.slice(0, start.length).toLowerCase() !== start) return false;
+    const place = (rest, depth) => {
+      const m = /^((?:\/[\w.~-]+)*\/?)(?:\?([^#]*))?$/.exec(rest);
+      if (!m || depth > 4) return false;
+      return (m[2] || '').split('&').every(pair => {
+        if (!pair) return true;
+        const eq = pair.indexOf('='), key = (eq < 0 ? pair : pair.slice(0, eq)).toLowerCase();
+        if (!/^[\w.-]+$/.test(key)) return false;
+        try { return value(key, eq < 0 ? '' : decodeURIComponent(pair.slice(eq + 1).replace(/\+/g, ' ')), depth); } catch (e) { return false; }
+      });
+    };
+    const value = (key, v, depth) => {
+      const web = /^https:\/\/([a-z0-9.-]+)((?:[\/?].*)?)$/i.exec(v);
+      if (key === 'scope' || key === 'resource') return v.split(' ').every(w => /^[\w.\/-]*$/.test(w) && !w.includes('//') || /^https:\/\/(?:graph\.microsoft|outlook\.office)\.com(?:\/[\w.-]+)*\/?$/.test(w));
+      if (web) return OWN_SIGN_IN[host].includes(web[1].toLowerCase()) && place(web[2], depth + 1);
+      if (/^\/(?!\/)/.test(v) && /[?]/.test(v)) return place(v, depth + 1);
+      if (['login_hint', 'email', 'username'].includes(key) && /^[\w.+-]+@[\w.-]+$/.test(v)) return true;
+      if (REDIRECT_PARAMS.includes(key) && !/^(?:\/[\w.~-]+)*\/?$/.test(v)) return false;
+      return /^[\w .~+=,;|()!*$\/-]*$/.test(v) && !v.includes('//');
+    };
+    return place(text.slice(start.length), 0);
+  }
 
   // The first web address inside a sign-in link that is not one of the company's own, or ''. A link can carry a second destination,
   // or hide one inside the first, so this reads everything after the website name, under any name and however many times it was encoded.
+  // It only finds the name to show. Whether the link may stay quiet is decided by plainSignIn, which is stricter.
   function strangerInside(text, host) {
-    let rest = text.replace(/^https?:[\\/]*/i, '').replace(/^[^\\/?#]*/, '');
+    let rest = text.replace(/^https?:[\\/]*/i, '').replace(/^[^\\/?#]*/, '').replace(/([?&])(?:scope|resource)=[^&#]*/gi, '$1');
     // Letter by letter, so one broken code cannot stop the rest from being read. Each round makes it shorter, so this always ends.
     for (let before = ''; before !== rest;) {
       before = rest;
       rest = rest.replace(/%([0-7][0-9a-f])/gi, (m, h) => String.fromCharCode(parseInt(h, 16)));
     }
     rest = rest.replace(/[\t\r\n]/g, '');
-    const own = [host].concat(OWN_SIGN_IN[host], SIGN_IN_PERMISSIONS);
+    const own = [host].concat(OWN_SIGN_IN[host]);
     const found = [];
     for (const m of rest.matchAll(/https?:[\\/]*([^\s\\/?#&"'<>]+)/gi)) found.push(m[1]);
     for (const m of rest.matchAll(/[=\s][\\/]{2,}([^\s\\/?#&"'<>]+)/g)) if (m[1].includes('.')) found.push(m[1]);
     for (const m of rest.matchAll(/[?&#]([a-z_]+)=([^\s\\/?#&"'<>:]+\.[^\s\\/?#&"'<>:]+)/gi)) if (REDIRECT_PARAMS.includes(m[1].toLowerCase())) found.push(m[2]);
     for (const f of found) {
       const name = f.slice(f.lastIndexOf('@') + 1).replace(/:\d*$/, '').toLowerCase();
-      if (name && !own.includes(name)) return name;
+      if (name && !own.includes(name) && Psl.registrableDomain(name) !== Psl.registrableDomain(host)) return name;
     }
     return '';
   }
@@ -198,14 +230,14 @@
   }
 
   // Finds a hidden destination URL tucked inside a redirect wrapper query parameter (?url=, ?q=, ?u=, ?next=, Outlook SafeLinks, Google/Facebook redirects).
-  function findWrappedTarget(search) {
+  function findWrappedTarget(search, keys) {
     if (!search || search.length < 4) return '';
     const qs = search.startsWith('?') ? search.slice(1) : search;
     for (const pair of qs.split('&').slice(0, 20)) {
       const eq = pair.indexOf('=');
       if (eq < 1) continue;
       const key = pair.slice(0, eq).toLowerCase();
-      if (!REDIRECT_PARAMS.includes(key)) continue;
+      if (!(keys || REDIRECT_PARAMS).includes(key)) continue;
       const val = safeDecode(pair.slice(eq + 1)).trim();
       if (/^https?:\/\/[^\s"'<>]+/i.test(val)) return trimEnd(val);
     }
@@ -244,7 +276,7 @@
     return notes;
   }
 
-  function checkOne(raw, depth) {
+  function checkOne(raw, depth, cut) {
     const d = depth || 0;
     const text = refang(trimEnd(raw));
     const item = { text: clip(text, 160), raw: text, host: '', site: '', path: '', notes: [], flagged: false };
@@ -294,16 +326,24 @@
     }
     // Unwrap hidden redirect targets inside ?url=, ?q=, ?u=, ?next= (e.g., google.com/url?q=..., Outlook SafeLinks, open redirects).
     if (d < 1) {
+      const carries = name => 'This link also carries another web address, ' + clip(name, 80) + ', which is not one Heed knows for that sign-in page. It could send you there afterward.';
+      // Google's sign-in page keeps the next address under "continue". Google and YouTube can each pass you on once more from there.
+      const after = host === 'accounts.google.com' ? findWrappedTarget(url.search || '', ['continue']) : '';
+      if (after) {
+        const next = checkOne(after, 0);
+        if (next.site && !googlePlace(next.site)) item.notes.push(carries(next.host));
+        else if (next.wrappedSite && /^\/(?:url|redirect)\b/i.test(next.path) && !googlePlace(next.wrappedSite)) item.notes.push(carries(next.wrappedHost));
+      }
       const wrapped = findWrappedTarget(url.search || '');
       if (wrapped) {
         const inner = checkOne(wrapped, d + 1);
         const toOwn = (OWN_SIGN_IN[host] || []).includes(inner.host);
         const stranger = toOwn ? strangerInside(text, host) : '';
-        if (stranger) item.notes.push('This link also carries another web address, ' + clip(stranger, 80) + ', which is not one Heed knows for that sign-in page. It could send you there afterward.');
+        if (stranger && !item.notes.includes(carries(stranger))) item.notes.push(carries(stranger));
         if (inner.site && inner.site !== item.site) {
           item.wrappedSite = inner.site;
           item.wrappedHost = inner.host;
-          const ownPage = toOwn && !inner.flagged && /^https:/i.test(wrapped) && !item.notes.length;
+          const ownPage = toOwn && !inner.flagged && !item.notes.length && !cut && plainSignIn(text, host);
           if (ownPage) item.ordinary = 'This is a sign-in page on ' + item.site + ' that then sends you on to ' + inner.site + ', which belongs to the same company.';
           item.notes.unshift(item.ordinary || 'This link passes through ' + item.site + ', then sends you onward to ' + inner.site + '. Look at the final destination, not the first website name.');
           for (const n of inner.notes) {
@@ -364,10 +404,12 @@
     let text = String(input == null ? '' : input).trim();
     if (!text) { result.empty = true; return result; }
     if (text.length > LIMIT) { text = text.slice(0, LIMIT); result.truncated = true; }
-    let found = extract(text).map(f => f.text);
-    if (!found.length && !/\s/.test(text) && (text.includes('.') || /\[\.\]|\(\.\)/.test(text))) found = [text];
+    // "cut" means the address may go on past the point where Heed stopped reading it. Only closing punctuation and then a space or the end is a clean stop.
+    const goesOn = rest => !/^[)\]"'>.,;:!?]*(?:\s|$)/.test(rest) || /^[)\]"'>.,;:!?]*\s+(?:[&%?#@=\/\\]|(?!https?:\/\/)[^\s=%]*[=%])/i.test(rest);
+    let found = extract(text).map(f => ({ text: f.text, cut: result.truncated || /[=&]$/.test(f.text) || goesOn(text.slice(f.end)) }));
+    if (!found.length && !/\s/.test(text) && (text.includes('.') || /\[\.\]|\(\.\)/.test(text))) found = [{ text, cut: result.truncated }];
     const seen = new Set();
-    for (const f of found) { if (seen.has(f) || result.links.length >= 10) continue; seen.add(f); result.links.push(checkOne(f)); }
+    for (const f of found) { const id = f.text + (f.cut ? ' cut' : ''); if (seen.has(id) || result.links.length >= 10) continue; seen.add(id); result.links.push(checkOne(f.text, 0, f.cut)); }
     return result;
   }
 
