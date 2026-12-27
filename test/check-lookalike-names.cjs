@@ -7,23 +7,23 @@ const { checkMessage } = require('../src/message-check.js');
 const one = u => checkLink(u).links[0];
 
 const FAKE = {
-  PayPal: ['paypa1.com', 'paypal-secure.com', 'paypalsecure.com', 'secure-paypal.net', 'paypaI.com', 'www.paypa1.com', 'paypa1.example.com', 'paypal.top', 'paypal.com-verify.top', 'pay-pal-login.com', 'paypl.com', 'paypol-login.com', 'paypol.top'],
-  Microsoft: ['micros0ft.com', 'micros0ft-login.com', 'microsoft-login-help.com', 'rnicrosoft.com', 'microsoftlogin.com', 'microsfot.com', 'mircosoft.com', 'office365-login.com', 'outlook-verify.com'],
-  Amazon: ['arnazon.com', 'amazon-refund.shop', 'amaz0n-billing.com', 'amazon.top', 'amzon.com', 'amazonprime-billing.com'],
+  PayPal: ['paypa1.com', 'paypal-secure.com', 'paypalsecure.com', 'secure-paypal.net', 'paypaI.com', 'www.paypa1.com', 'paypa1.example.com', 'paypal.top', 'paypal.com-verify.top', 'pay-pal-login.com', 'paypl.com', 'paypol-login.com', 'paypol.top', 'paypal-resolution.com'],
+  Microsoft: ['micros0ft.com', 'micros0ft-login.com', 'microsoft-login-help.com', 'rnicrosoft.com', 'microsoftlogin.com', 'microsfot.com', 'mircosoft.com', 'office365-login.com', 'outlook-verify.com', 'microsoftonline-login.com', 'rnicrosoftonline.com'],
+  Amazon: ['arnazon.com', 'amazon-refund.shop', 'amaz0n-billing.com', 'amazon.top', 'amzon.com', 'amazonprime-billing.com', 'amazon-order.com', 'amazon-delivery.net'],
   Chase: ['chase-verify.net', 'secure-chase-login.com', 'chase-bank.com', 'chasebank-login.com'],
-  USPS: ['usps-redelivery.top', 'usps-tracking-help.com', 'uspstracking.com', 'usps.delivery-fee.top'],
+  USPS: ['usps-redelivery.top', 'usps-tracking-help.com', 'uspstracking.com', 'usps.delivery-fee.top', 'usps-postal.com'],
   FedEx: ['fedex-delivery.com', 'fedexdelivery.net'],
   'Bank of America': ['bank-of-america-login.com'],
   'American Express': ['amex-login.com'], Citi: ['citi-login.com'], 'U.S. Bank': ['usbank-login.com'], Medicare: ['medicare-refund.com'], Venmo: ['venmo-help.com'],
   'T-Mobile': ['t-mobile-billing.com'],
   UPS: ['ups-redelivery.com'],
   DHL: ['dhl-parcel-fee.com'],
-  Apple: ['appleid-support.info', 'apple-id-verify.com', 'icloud-login.net', 'applesupport.com', 'apple.com-id.top'],
+  Apple: ['appleid-support.info', 'apple-id-verify.com', 'icloud-login.net', 'applesupport.com', 'apple.com-id.top', 'icloud-findmy.com'],
   Google: ['g00gle.com', 'google-verify.com', 'gmail-login.net'],
-  Netflix: ['netfIix.com', 'netflix-billing.com', 'netflx.com'],
+  Netflix: ['netfIix.com', 'netflix-billing.com', 'netflx.com', 'netflix-payment.com', 'netflix-renewal.com'],
   Coinbase: ['coinbase-wallet.app', 'co1nbase.com'],
   'Wells Fargo': ['wellsfargo-alert.com', 'we11sfargo.com', 'wells-fargo-login.com'],
-  'the IRS': ['irs-refund.com'],
+  'the IRS': ['irs-refund.com', 'irs-gov.com'],
   Facebook: ['faceb00k.com', 'facebook-support.net'],
 };
 for (const [name, hosts] of Object.entries(FAKE)) for (const h of hosts) {
@@ -49,6 +49,7 @@ const QUIET = [
   // Real organizations and names one letter away from a famous one
   'citybank.com', 'concast.com', 'capitaline.com', 'payal.com', 'payal-jewellers.com', 'appie.nl', 'gmall.com', 'lcloud.com', 'comcash.com', 'xfinite.com',
   'macrosoft.com', 'walmark.com', 'citizensbank.com', 'security-bank.com', 'office-support.com', 'icloudready.com', 'amazone.de', 'applied.com', 'papal.com', 'paypay.ne.jp', 'netflix.shop', 'outlook-magazine.com', 'fedexfield.com', 'chase-bankruptcy-law.com', 'paypal.zendesk.com', 'netflix.support-vendor.com', 'com-pact.org',
+  'gooogle.com', 'wellsfargorewards.com', 'microsoftrewards.com', 'paypalservice.com', 'microsoft-payment.com', 'amazon-payments.com', 'venmo-payment.com', 'netflix-service.com', 'chase-payments.com', 'apple-service-center.com', 'ups-service.com', 'amazonia-delivery.com', 'paypay-service.com', 'www.dhlparcel.co.uk', 'www.dhlparcel.be', 'www.dhlparcel.es', 'citbank.com', 'paypal-support.com', 'microsoftupdate.com', 'wallmart.com', 'microsoftonline-p.com',
   'github.com/login', 'okta.com', 'checkout.stripe.com/c/pay/x', 'heed.app', 'stillsentry.com',
 ];
 for (const h of QUIET) { const l = one('https://' + h); assert.ok(!l.flagged, h + ' must stay quiet: ' + l.notes.join(' | ')); }
@@ -84,18 +85,43 @@ const HIDDEN = {
   'broken code beside it': ms + ol + '&a=%zz&next=' + E(evil),
   'split by a tab': ms + ol + '&next=ht%09tps%3A%2F%2Fevil.example',
   'real name before an @': ms + ol + '&next=' + E('https://outlook.office.com@evil.example/'),
+  'Google sign-in, through YouTube': 'https://accounts.google.com/x?continue=' + E('https://www.youtube.com/redirect?q=' + E(evil)),
+  'Google sign-in, through Google': 'https://accounts.google.com/x?continue=' + E('https://www.google.com/url?q=' + E(evil)),
   'login.live.com': 'https://login.live.com/x?redirect_uri=' + E('https://outlook.live.com/owa/?url=' + E(evil)),
 };
+const cont = 'https://accounts.google.com/ServiceLogin?continue=';
+// Harder ones. Heed may not manage to name the other address, but it must not call the link the company's own.
+const TRICKY = [
+  ms + 'https%3A%2F%2Foutlook.office.com%252F%40evil.example%2F', ms + 'https%3A%2F%2Foutlook.office.com%2523%40evil.example%2F',
+  ...['%26', '%20', '%22'].map(x => ms + ol + '&next=https%3A%2F%2Foutlook.office.com' + x + '%40evil.example%2F'),
+  ...[')', ']', "'"].map(x => ms + ol + '&x=' + x + '&next=' + E(evil)),
+  ...['%2F%2Fevil%E3%80%82com%2F', '%2F%2F3232235777%2F', '%01//evil.example/', 'ftp%3A%2F%2Fevil.example%2F', 'https%3Aevil.example', '%2F%5Cevil.example', '%2F%09%2Fevil.example'].map(x => ms + ol + '&next=' + x),
+  ms + ol + '&state=' + E('{"r":"//evil.example/"}'), ms + ol + '&a=' + 'b'.repeat(5000) + '&next=' + E(evil),
+  // The address goes on past a character where Heed stops reading, over a line break, or past the length limit.
+  ...["'", ')', ']', '"', '<'].map(x => ms + 'https://outlook.office.com' + x + '@evil.example/'),
+  ...[2100, 5100].map(n => ms + "https://outlook.office.com/&x='" + 'b'.repeat(n) + '&next=' + E(evil)),
+  ...['\n', '\t', '\r\n'].map(x => ms + 'https://outlook.office.com/' + x + '&next=' + E(evil)),
+  ms + ol + '&next=\n' + E(evil), ms + ol + '&next=\n' + evil, ms + ol + '&ne\nxt=' + E(evil),
+  ms + E('https://outlook.office.com//evil.example/'), ms + ol + '#x', ms + ol + '&%6eext=' + E(evil),
+];
+for (const u of TRICKY) { const l = one(u); assert.ok(l.flagged && !l.ordinary, 'must not be called the company\'s own: ' + u.slice(0, 200)); }
+for (const u of [cont + E(evil), cont + E('https://www.youtube.com/redirect?q=' + E(evil))]) assert.ok(one(u).notes.some(n => n.includes('evil.example')), u);
 for (const [what, u] of Object.entries(HIDDEN)) {
   const l = one(u);
   assert.ok(l.flagged, 'noticed, ' + what);
   assert.ok(l.notes.some(n => n.includes('evil.example')), 'names the other address, ' + what + ': ' + l.notes.join(' | '));
 }
 const OWN = [
-  ms + ol + '&response_type=code&scope=' + E('openid profile https://graph.microsoft.com/User.Read') + '&login_hint=' + E('sam@contoso.com') + '&domain_hint=contoso.com&state=AbC%2F%2Fd9x%3D%3D&nonce=1.2.3',
+  ...['https://www.google.co.uk/', 'https://www.google.de/', 'https://www.google.ca/', 'https://youtu.be/abc', 'https://www.waze.com/', 'https://www.youtube.com/', 'https://forms.gle/abc', 'https://ai.google.dev/', 'https://notebooklm.google/', 'https://www.google.com/maps?q=https://x.com', 'https://www.google.com/search?q=https://www.nytimes.com'].map(x => cont + E(x)),
+  'https://accounts.google.com/o/oauth2/v2/auth?redirect_uri=' + E('https://developers.google.com/oauthplayground') + '&response_type=code&client_id=x&scope=' + E('https://www.googleapis.com/auth/drive.readonly'),
+  'https://accounts.google.com/ServiceLogin?service=youtube&continue=' + E('https://www.youtube.com/signin?action_handle_signin=true&app=desktop&hl=en&next=' + E('/watch?v=abc')) + '&hl=en',
+  'https://accounts.google.com/ServiceLogin?service=mail&continue=' + E('https://mail.google.com/mail/u/0/') + '&followup=' + E('https://mail.google.com/mail/'),
+  'https://accounts.google.com/AccountChooser?Email=' + E('sam@example.com') + '&continue=' + E('https://docs.google.com/document/d/abc/edit?usp=sharing'),
+  ms + ol + '&response_type=code&scope=' + E('openid profile https://graph.microsoft.com/User.Read') + '&login_hint=' + E('sam@contoso.com') + '&domain_hint=contoso.com&state=AbC%2Fd9x%3D%3D&nonce=1.2.3',
   ms + ol + '&post_logout_redirect_uri=' + E('https://www.office.com/'),
   'https://login.live.com/x?redirect_uri=' + E('https://outlook.live.com/owa/'),
 ];
+for (const [a, b] of [['(', ')'], ['', '.'], ['"', '"'], ['Sign in here: ', '\n\nThanks, Sam'], ['', '\nhttps://www.office.com/?a=b']]) assert.ok(!one(a + ms + ol + b).flagged, 'still quiet inside a sentence: ' + a + b);
 for (const u of OWN) assert.ok(!one(u).flagged, 'the company\'s own sign-in stays quiet: ' + one(u).notes.join(' | '));
 
 // Defanged and capital-letter forms.
