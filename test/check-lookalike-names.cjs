@@ -37,7 +37,7 @@ const QUIET = [
   // Genuine company addresses
   'www.paypal.com/signin', 'paypal.me/sam', 'login.live.com', 'login.microsoftonline.com', 'www.office.com', 'www.microsoft.com/en-us', 'microsoft.de',
   'accounts.google.com', 'www.google.co.uk', 'google.fr', 'support.google.com', 'mail.google.com', 'www.amazon.com/gp/css', 'www.amazon.co.uk', 'amazon.com.tr', 'pay.amazon.com',
-  'signin.aws.amazon.com', 'aws.amazon.com', 'amazon.jobs', 'www.chase.com', 'secure.chase.com', 'tools.usps.com', 'www.ups.com/track', 'www.dhl.com', 'www.dhl.de',
+  'signin.aws.amazon.com', 'aws.amazon.com', 'amazon.jobs', 'www.chase.com', 'secure.chase.com', 'tools.usps.com', 'www.ups.com/track', 'www.dhl.com', 'www.dhl.de', 'www.dhlparcel.nl/nl/volg-uw-zending',
   'appleid.apple.com', 'support.apple.com', 'www.icloud.com', 'www.netflix.com/login', 'www.coinbase.com', 'wellsfargo.com', 'www.irs.gov/refunds', 'www.facebook.com/login', 'm.facebook.com',
   'www.citi.com', 'www.costco.com', 'www.homedepot.com', 'www.t-mobile.com', 'www.att.com', 'cash.app', 'amazonpay.com', 'paypalobjects.com', 'googleapis.com', 'facebookmail.com',
   // Companies on someone else's service, and news or fan sites about them
@@ -65,6 +65,39 @@ assert.ok(one('https://login.microsoftonline.com.evil.top/?redirect_uri=' + enco
 assert.ok(one('https://evil.top/?redirect_uri=' + encodeURIComponent('https://outlook.office.com/')).flagged);
 assert.ok(one('https://www.google.com/url?q=' + encodeURIComponent('https://paypa1.com/')).notes.some(n => n.includes('PayPal')), 'seen through a redirect');
 
+// The quiet is only for a link that leads to the company's own page and nowhere else.
+// A second address, or one tucked inside the destination, is pointed out by name.
+const E = encodeURIComponent, evil = 'https://evil.example/', ol = E('https://outlook.office.com/mail');
+const HIDDEN = {
+  'inside the destination': ms + E('https://outlook.office.com/owa/?url=' + E(evil)),
+  'inside, under a name Heed does not know': ms + E('https://outlook.office.com/owa/?zzz=' + E(evil)),
+  'inside, encoded many times': ms + E('https://outlook.office.com/owa/?url=' + Array.from({ length: 14 }).reduce(E, evil)),
+  'second address after': ms + ol + '&next=' + E(evil),
+  'second address, unknown name': ms + ol + '&zzz=' + E(evil),
+  'same name twice': ms + ol + '&redirect_uri=' + E(evil),
+  'second address before': 'https://login.microsoftonline.com/x?zzz=' + E(evil) + '&redirect_uri=' + ol,
+  'after a # sign': ms + ol + '#next=' + E(evil),
+  'without https': ms + ol + '&next=' + E('//evil.example/'),
+  'bare name': ms + ol + '&next=evil.example',
+  'backslashes': ms + ol + '&next=' + E('https:\\\\evil.example/'),
+  'one slash': ms + ol + '&next=' + E('https:/evil.example/'),
+  'broken code beside it': ms + ol + '&a=%zz&next=' + E(evil),
+  'split by a tab': ms + ol + '&next=ht%09tps%3A%2F%2Fevil.example',
+  'real name before an @': ms + ol + '&next=' + E('https://outlook.office.com@evil.example/'),
+  'login.live.com': 'https://login.live.com/x?redirect_uri=' + E('https://outlook.live.com/owa/?url=' + E(evil)),
+};
+for (const [what, u] of Object.entries(HIDDEN)) {
+  const l = one(u);
+  assert.ok(l.flagged, 'noticed, ' + what);
+  assert.ok(l.notes.some(n => n.includes('evil.example')), 'names the other address, ' + what + ': ' + l.notes.join(' | '));
+}
+const OWN = [
+  ms + ol + '&response_type=code&scope=' + E('openid profile https://graph.microsoft.com/User.Read') + '&login_hint=' + E('sam@contoso.com') + '&domain_hint=contoso.com&state=AbC%2F%2Fd9x%3D%3D&nonce=1.2.3',
+  ms + ol + '&post_logout_redirect_uri=' + E('https://www.office.com/'),
+  'https://login.live.com/x?redirect_uri=' + E('https://outlook.live.com/owa/'),
+];
+for (const u of OWN) assert.ok(!one(u).flagged, 'the company\'s own sign-in stays quiet: ' + one(u).notes.join(' | '));
+
 // Defanged and capital-letter forms.
 assert.ok(one('hxxps://paypa1[.]com/x').flagged);
 assert.ok(one('HTTPS://WWW.PAYPAL.COM/').flagged === false, 'all capitals is not a disguise');
@@ -76,6 +109,6 @@ const d = checkMessage('PayPal: sign in at https://paypa1.com now').links[0].not
 assert.ok(/Look closely at the spelling/.test(d) && d.split('type its own address').length === 2, 'spelling kept, advice said once: ' + d);
 // Long or odd input stays quick and never throws.
 const t0 = Date.now();
-for (const s of ['a'.repeat(5000) + '.com', 'https://' + 'paypal-'.repeat(600) + 'login.com', 'https://' + 'l1'.repeat(2000) + '.com', 'https://-.com', 'https://...', 'https://xn--.com']) checkLink(s);
+for (const s of ['a'.repeat(5000) + '.com', 'https://' + 'paypal-'.repeat(600) + 'login.com', 'https://' + 'l1'.repeat(2000) + '.com', 'https://-.com', 'https://...', 'https://xn--.com', ms + ol + '&next=' + '%25'.repeat(1500), ms + ol + '&next=%' + '25'.repeat(2200), ms + ol + '&next=' + '.'.repeat(4500)]) checkLink(s);
 assert.ok(Date.now() - t0 < 500, 'stays quick');
 console.log('PASS: look-alike company addresses noticed, ' + QUIET.length + ' genuine and ordinary ones quiet');

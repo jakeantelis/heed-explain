@@ -45,7 +45,7 @@
     'Citi': ['citi.com', 'citibank.com', 'citicards.com'],
     'FedEx': ['fedex.com'],
     'UPS': ['ups.com'],
-    'DHL': ['dhl.com'],
+    'DHL': ['dhl.com', 'dhlparcel.nl', 'dhlecommerce.nl'],
     'the IRS': ['irs.gov'],
     'Social Security': ['ssa.gov'],
     'Medicare': ['medicare.gov', 'cms.gov', 'mymedicare.gov'],
@@ -135,6 +135,31 @@
 
   // A company's own sign-in page that hands you on to that same company. Kept to exact addresses: pages where strangers can publish are left out.
   const OWN_SIGN_IN = { 'login.microsoftonline.com': ['outlook.office.com', 'www.office.com', 'outlook.office365.com', 'outlook.live.com', 'teams.microsoft.com', 'portal.azure.com', 'www.microsoft365.com', 'myaccount.microsoft.com'], 'login.live.com': ['outlook.live.com', 'www.office.com', 'account.microsoft.com', 'www.xbox.com'], 'accounts.google.com': ['www.youtube.com'] };
+
+  // Microsoft's address for its own data. Sign-in links often list it as a permission, not as a place to go.
+  const SIGN_IN_PERMISSIONS = ['graph.microsoft.com'];
+
+  // The first web address inside a sign-in link that is not one of the company's own, or ''. A link can carry a second destination,
+  // or hide one inside the first, so this reads everything after the website name, under any name and however many times it was encoded.
+  function strangerInside(text, host) {
+    let rest = text.replace(/^https?:[\\/]*/i, '').replace(/^[^\\/?#]*/, '');
+    // Letter by letter, so one broken code cannot stop the rest from being read. Each round makes it shorter, so this always ends.
+    for (let before = ''; before !== rest;) {
+      before = rest;
+      rest = rest.replace(/%([0-7][0-9a-f])/gi, (m, h) => String.fromCharCode(parseInt(h, 16)));
+    }
+    rest = rest.replace(/[\t\r\n]/g, '');
+    const own = [host].concat(OWN_SIGN_IN[host], SIGN_IN_PERMISSIONS);
+    const found = [];
+    for (const m of rest.matchAll(/https?:[\\/]*([^\s\\/?#&"'<>]+)/gi)) found.push(m[1]);
+    for (const m of rest.matchAll(/[=\s][\\/]{2,}([^\s\\/?#&"'<>]+)/g)) if (m[1].includes('.')) found.push(m[1]);
+    for (const m of rest.matchAll(/[?&#]([a-z_]+)=([^\s\\/?#&"'<>:]+\.[^\s\\/?#&"'<>:]+)/gi)) if (REDIRECT_PARAMS.includes(m[1].toLowerCase())) found.push(m[2]);
+    for (const f of found) {
+      const name = f.slice(f.lastIndexOf('@') + 1).replace(/:\d*$/, '').toLowerCase();
+      if (name && !own.includes(name)) return name;
+    }
+    return '';
+  }
 
   const realSite = host => Psl.registrableDomain(host);
 
@@ -272,10 +297,13 @@
       const wrapped = findWrappedTarget(url.search || '');
       if (wrapped) {
         const inner = checkOne(wrapped, d + 1);
+        const toOwn = (OWN_SIGN_IN[host] || []).includes(inner.host);
+        const stranger = toOwn ? strangerInside(text, host) : '';
+        if (stranger) item.notes.push('This link also carries another web address, ' + clip(stranger, 80) + ', which is not one Heed knows for that sign-in page. It could send you there afterward.');
         if (inner.site && inner.site !== item.site) {
           item.wrappedSite = inner.site;
           item.wrappedHost = inner.host;
-          const ownPage = (OWN_SIGN_IN[host] || []).includes(inner.host) && !inner.flagged && /^https:/i.test(wrapped) && !item.notes.length;
+          const ownPage = toOwn && !inner.flagged && /^https:/i.test(wrapped) && !item.notes.length;
           if (ownPage) item.ordinary = 'This is a sign-in page on ' + item.site + ' that then sends you on to ' + inner.site + ', which belongs to the same company.';
           item.notes.unshift(item.ordinary || 'This link passes through ' + item.site + ', then sends you onward to ' + inner.site + '. Look at the final destination, not the first website name.');
           for (const n of inner.notes) {
